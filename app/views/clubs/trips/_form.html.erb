@@ -1,0 +1,34 @@
+<%= form_with model: trip,
+      url: (trip.persisted? ? club_trip_path(current_club, trip) : club_trips_path(current_club)),
+      class: "space-y-4" do |f| %>
+  <% if trip.errors.any? %>
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <%= trip.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, "Trip name", class: "label" %>
+    <%= f.text_field :name, placeholder: "e.g. 2026 Trip", class: "input" %>
+  </div>
+  <div>
+    <%= f.label :starts_on, "Start date", class: "label" %>
+    <%= f.date_field :starts_on, class: "input" %>
+  </div>
+  <div>
+    <%= f.label :deposit_due_date, "Deposit due date (optional)", class: "label" %>
+    <%= f.date_field :deposit_due_date, class: "input" %>
+    <p class="mt-1 text-xs text-stone-500">Set this to turn on the 50% deposit policy and bed-priority tiers.</p>
+  </div>
+  <label class="flex items-center gap-2 text-sm text-stone-700">
+    <%= f.check_box :registration_open, class: "rounded border-stone-300" %> Registration open
+  </label>
+  <label class="flex items-center gap-2 text-sm text-stone-700">
+    <%= f.check_box :completed, class: "rounded border-stone-300" %> Completed
+  </label>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= f.submit(trip.persisted? ? "Save trip" : "Create trip", class: "btn-primary") %>
+    <%= link_to "Cancel", (trip.persisted? ? club_trip_path(current_club, trip) : club_trips_path(current_club)), class: "btn-outline" %>
+  </div>
+<% end %>

@@ -1,0 +1,23 @@
+<%= form_with model: night,
+      url: (night.persisted? ? club_trip_night_path(current_club, @trip, night) : club_trip_nights_path(current_club, @trip)),
+      class: "space-y-4" do |f| %>
+  <% if night.errors.any? %>
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <%= night.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :stay_on, "Date", class: "label" %>
+    <%= f.date_field :stay_on, class: "input" %>
+  </div>
+  <div>
+    <%= f.label :cost, "Cost per golfer ($)", class: "label" %>
+    <%= f.number_field :cost, min: 0, class: "input" %>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= f.submit(night.persisted? ? "Save night" : "Add night", class: "btn-primary") %>
+    <%= link_to "Cancel", club_trip_path(current_club, @trip), class: "btn-outline" %>
+  </div>
+<% end %>

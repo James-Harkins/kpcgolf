@@ -19,6 +19,13 @@ Rails.application.routes.draw do
   # --- Club-scoped app (kpc.golf/c/:club_slug) ---
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard
-    # Phase 1 resources (trips, courses, golfers, payments, settings, members) go here.
+
+    resources :courses, except: [ :show ]
+    resources :trips do
+      member { patch :activate }
+      resources :rounds, except: [ :show ]
+      resources :nights, except: [ :show ]
+    end
+    # Registration, payments, finances, settings, members land here next.
   end
 end

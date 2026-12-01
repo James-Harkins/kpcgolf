@@ -1,0 +1,23 @@
+<%= form_with model: course,
+      url: (course.persisted? ? club_course_path(current_club, course) : club_courses_path(current_club)),
+      class: "space-y-4" do |f| %>
+  <% if course.errors.any? %>
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <%= course.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :name, "Course name", class: "label" %>
+    <%= f.text_field :name, class: "input" %>
+  </div>
+  <div>
+    <%= f.label :address, "Address (optional)", class: "label" %>
+    <%= f.text_field :address, class: "input" %>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= f.submit(course.persisted? ? "Save course" : "Add course", class: "btn-primary") %>
+    <%= link_to "Cancel", club_courses_path(current_club), class: "btn-outline" %>
+  </div>
+<% end %>

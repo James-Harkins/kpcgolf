@@ -1,0 +1,26 @@
+<% content_for :title, "Courses — #{current_club.name}" %>
+
+<div class="flex items-center justify-between">
+  <h1 class="text-2xl font-black tracking-tight">Courses</h1>
+  <%= link_to "Add course", new_club_course_path(current_club), class: "btn-primary" %>
+</div>
+
+<% if @courses.any? %>
+  <ul class="mt-6 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+    <% @courses.each do |course| %>
+      <li class="flex items-center justify-between px-5 py-3">
+        <div>
+          <span class="font-medium"><%= course.name %></span>
+          <% if course.address.present? %><div class="text-sm text-stone-500"><%= course.address %></div><% end %>
+        </div>
+        <div class="flex items-center gap-3">
+          <%= link_to "Edit", edit_club_course_path(current_club, course), class: "text-sm text-emerald-700" %>
+          <%= button_to "Remove", club_course_path(current_club, course), method: :delete,
+                form: { data: { turbo_confirm: "Remove #{course.name}?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% else %>
+  <p class="mt-6 text-stone-500">No courses yet. Add the courses your trips play.</p>
+<% end %>

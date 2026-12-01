@@ -1,6 +1,6 @@
 <% content_for :title, "#{current_club.name} — KPC" %>
 
-<div class="flex items-start justify-between">
+<div class="flex flex-wrap items-start justify-between gap-4">
   <div>
     <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Club dashboard</p>
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= current_club.name %></h1>
@@ -8,19 +8,39 @@
       kpc.golf/c/<%= current_club.slug %> · you're the <%= current_golfer.role %>
     </p>
   </div>
+  <nav class="flex items-center gap-2">
+    <%= link_to "Trips", club_trips_path(current_club), class: "btn-outline" %>
+    <% if current_golfer.admin_or_owner? %>
+      <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
+    <% end %>
+  </nav>
 </div>
 
-<div class="mt-8 rounded-2xl border border-stone-200 bg-white p-6">
-  <h2 class="font-bold">Next up: your first trip</h2>
-  <p class="mt-2 text-sm text-stone-600">
-    Setting up trips, courses, nights, invites, and the payment ledger lands in the next phase.
-    Your club is live and ready.
-  </p>
+<div class="mt-8 card">
+  <% if @active_trip %>
+    <div class="flex items-center justify-between">
+      <div>
+        <h2 class="font-bold">Active trip</h2>
+        <p class="mt-1 text-sm text-stone-600"><%= @active_trip.name %></p>
+      </div>
+      <%= link_to "Manage", club_trip_path(current_club, @active_trip), class: "btn-primary" %>
+    </div>
+  <% else %>
+    <h2 class="font-bold">No active trip yet</h2>
+    <p class="mt-2 text-sm text-stone-600">
+      <% if current_golfer.admin_or_owner? %>
+        <%= link_to "Create a trip", new_club_trip_path(current_club), class: "text-emerald-700 font-semibold" %>
+        and mark it active to start taking registrations.
+      <% else %>
+        Your club owner hasn't set up the next trip yet.
+      <% end %>
+    </p>
+  <% end %>
 
   <% if current_golfer.owner? %>
     <div class="mt-6 border-t border-stone-100 pt-6">
       <h3 class="text-sm font-semibold text-stone-700">Invite token (owner only)</h3>
-      <p class="mt-1 text-xs text-stone-500">Golfers will join your club with this. Full invite links come with Phase 1.</p>
+      <p class="mt-1 text-xs text-stone-500">Golfers will join your club with this. Full invite links come with the registration flow.</p>
       <code class="mt-2 inline-block rounded bg-stone-100 px-2 py-1 text-sm"><%= current_club.invite_token %></code>
     </div>
   <% end %>

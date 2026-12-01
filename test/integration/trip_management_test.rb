@@ -1,0 +1,80 @@
+require "test_helper"
+
+class TripManagementTest < ActionDispatch::IntegrationTest
+  setup do
+    @pw = "longenoughpass1"
+    @owner_a = Account.create!(name: "A", email: "a@example.com", password: @pw)
+    @owner_b = Account.create!(name: "B", email: "b@example.com", password: @pw)
+    @club_a = Club.create!(name: "Club A")
+    @club_b = Club.create!(name: "Club B")
+    Golfer.create!(account: @owner_a, club: @club_a, role: :owner)
+    Golfer.create!(account: @owner_b, club: @club_b, role: :owner)
+  end
+
+  def login(acct)
+    post login_path, params: { email: acct.email, password: @pw }
+  end
+
+  test "owner sets up a trip end to end and the views render" do
+    login(@owner_a)
+
+    get club_trips_path(@club_a)
+    assert_response :success
+    get new_club_trip_path(@club_a)
+    assert_response :success
+
+    assert_difference "@club_a.trips.count", 1 do
+      post club_trips_path(@club_a), params: { trip: { name: "2026 Trip" } }
+    end
+    trip = @club_a.trips.last
+
+    get club_trip_path(@club_a, trip)
+    assert_response :success
+
+    course = @club_a.courses.create!(name: "Pebble")
+    assert_difference "trip.rounds.count", 1 do
+      post club_trip_rounds_path(@club_a, trip), params: { round: { cost: 120, course_id: course.id } }
+    end
+    assert_difference "trip.nights.count", 1 do
+      post club_trip_nights_path(@club_a, trip), params: { night: { cost: 100 } }
+    end
+
+    patch activate_club_trip_path(@club_a, trip)
+    assert trip.reload.active
+  end
+
+  test "a logged-in non-member cannot view or mutate another club's trip" do
+    trip_b = @club_b.trips.create!(name: "B Trip")
+    login(@owner_a)
+
+    get club_trip_path(@club_b, trip_b)
+    assert_response :not_found
+
+    assert_no_difference "trip_b.rounds.count" do
+      post club_trip_rounds_path(@club_b, trip_b), params: { round: { cost: 50 } }
+    end
+    assert_response :not_found
+  end
+
+  test "a default member cannot create trips" do
+    member = Account.create!(name: "M", email: "m@example.com", password: @pw)
+    Golfer.create!(account: member, club: @club_a, role: :default)
+    login(member)
+
+    assert_no_difference "@club_a.trips.count" do
+      post club_trips_path(@club_a), params: { trip: { name: "Sneaky" } }
+    end
+    assert_redirected_to club_dashboard_path(@club_a)
+  end
+
+  test "a round cannot borrow a course from another club" do
+    login(@owner_a)
+    trip_a = @club_a.trips.create!(name: "A Trip")
+    foreign_course = @club_b.courses.create!(name: "B Course")
+
+    assert_no_difference "trip_a.rounds.count" do
+      post club_trip_rounds_path(@club_a, trip_a), params: { round: { cost: 120, course_id: foreign_course.id } }
+    end
+    assert_response :unprocessable_entity
+  end
+end
