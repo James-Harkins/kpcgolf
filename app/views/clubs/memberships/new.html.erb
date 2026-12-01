@@ -1,0 +1,73 @@
+<% content_for :title, "Join #{current_club.name} — KPC" %>
+<% content_for :body_class, "bg-course-2" %>
+
+<div class="mx-auto max-w-md">
+  <div class="card">
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">You're invited</p>
+    <h1 class="mt-1 text-2xl font-black tracking-tight">Join <%= current_club.name %></h1>
+
+    <% if !@valid_invite %>
+      <p class="mt-4 text-sm text-stone-600">
+        This invite link is invalid or expired. Ask whoever runs <%= current_club.name %> for a fresh one.
+      </p>
+    <% elsif current_account %>
+      <p class="mt-2 text-sm text-stone-600">
+        You're signed in as <strong><%= current_account.email %></strong>. Join this club to register for its trips.
+      </p>
+      <%= form_with url: club_join_path(current_club), method: :post, class: "mt-6 space-y-4" do %>
+        <%= hidden_field_tag :token, params[:token] %>
+        <div>
+          <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
+          <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
+        </div>
+        <%= submit_tag "Join #{current_club.name}", class: "btn-primary w-full" %>
+      <% end %>
+    <% else %>
+      <p class="mt-2 text-sm text-stone-600">
+        Create your account to join the club. You'll use it to sign up for trips and track what you owe.
+      </p>
+
+      <%= form_with url: club_join_path(current_club), method: :post, class: "mt-6 space-y-5" do %>
+        <%= hidden_field_tag :token, params[:token] %>
+
+        <% if @account.errors.any? %>
+          <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <%= @account.errors.full_messages.to_sentence %>
+          </div>
+        <% end %>
+
+        <div>
+          <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
+          <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
+        </div>
+
+        <%= fields_for :account, @account do |a| %>
+          <div>
+            <%= a.label :name, "Your name", class: "label" %>
+            <%= a.text_field :name, autocomplete: "name", class: "input" %>
+          </div>
+          <div>
+            <%= a.label :email, "Email", class: "label" %>
+            <%= a.email_field :email, autocomplete: "email", class: "input" %>
+          </div>
+          <div>
+            <%= a.label :password, "Password", class: "label" %>
+            <%= a.password_field :password, autocomplete: "new-password", class: "input" %>
+            <p class="mt-1 text-xs text-stone-500">At least 12 characters.</p>
+          </div>
+          <div>
+            <%= a.label :password_confirmation, "Confirm password", class: "label" %>
+            <%= a.password_field :password_confirmation, autocomplete: "new-password", class: "input" %>
+          </div>
+        <% end %>
+
+        <%= submit_tag "Join #{current_club.name}", class: "btn-primary w-full" %>
+      <% end %>
+
+      <p class="mt-5 border-t border-stone-100 pt-4 text-sm text-stone-600">
+        Already have an account? <%= link_to "Sign in", login_path, class: "font-semibold text-emerald-700" %>,
+        then open this invite link again.
+      </p>
+    <% end %>
+  </div>
+</div>

@@ -21,12 +21,26 @@ Rails.application.routes.draw do
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard
 
+    # Join the club via invite token, then register for the active trip.
+    get  "/join", to: "memberships#new",    as: :join
+    post "/join", to: "memberships#create"
+    get  "/register", to: "registrations#new",    as: :register
+    post "/register", to: "registrations#create"
+
     resources :courses, except: [ :show ]
     resources :trips do
       member { patch :activate }
       resources :rounds, except: [ :show ]
       resources :nights, except: [ :show ]
     end
-    # Registration, payments, finances, settings, members land here next.
+
+    get "/finances", to: "finances#index", as: :finances
+    get "/roster",   to: "rosters#index", as: :roster
+
+    resources :golfer_trips, only: [] do
+      member { patch :mark_paid }
+      resources :payments, only: [ :create, :update, :destroy ]
+    end
+    # Settings and members land here next.
   end
 end
