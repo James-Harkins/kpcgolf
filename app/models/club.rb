@@ -2,6 +2,7 @@ class Club < ApplicationRecord
   has_many :golfers, dependent: :destroy
   has_many :accounts, through: :golfers
   has_many :trips, dependent: :destroy
+  has_many :golfer_trips, through: :trips
   has_many :courses, dependent: :destroy
 
   def active_trip

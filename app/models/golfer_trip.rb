@@ -19,6 +19,13 @@ class GolferTrip < ApplicationRecord
     save!
   end
 
+  # Settle the remaining balance with a single payment, then recompute.
+  def mark_paid!
+    remaining = [ cost - total_paid, 0 ].max
+    payments.create!(amount: remaining) if remaining.positive?
+    recompute_balance!
+  end
+
   # --- Deposit derivation (ported from ~/kpc GolferTrip) ---
 
   def deposit_amount

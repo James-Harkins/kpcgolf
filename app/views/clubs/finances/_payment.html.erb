@@ -1,0 +1,26 @@
+<li class="flex items-center justify-between gap-2 py-2 text-sm">
+  <span class="text-stone-500"><%= payment.created_at.strftime("%b %-d, %Y") %></span>
+  <span class="flex items-center gap-3">
+    <span class="font-medium <%= "text-stone-500" if payment.amount.negative? %>">
+      <%= payment.amount.negative? ? "−#{money(payment.amount.abs)}" : money(payment.amount) %>
+    </span>
+
+    <details class="group/edit">
+      <summary class="cursor-pointer list-none text-xs font-medium text-emerald-700">Edit</summary>
+      <%= form_with url: club_golfer_trip_payment_path(current_club, golfer_trip, payment), method: :patch,
+            class: "mt-2 flex items-center gap-2 rounded-lg border border-stone-200 bg-white p-2" do %>
+        <%= number_field_tag :amount, payment.amount.abs, min: 1,
+              class: "w-24 rounded-lg border border-stone-300 bg-white px-2 py-1" %>
+        <%= select_tag :direction,
+              options_for_select([ [ "Payment", "payment" ], [ "Return", "return" ] ],
+                payment.amount.negative? ? "return" : "payment"),
+              class: "rounded-lg border border-stone-300 bg-white px-2 py-1" %>
+        <%= submit_tag "Save", class: "btn-primary" %>
+      <% end %>
+    </details>
+
+    <%= button_to "✕", club_golfer_trip_payment_path(current_club, golfer_trip, payment), method: :delete,
+          form: { data: { turbo_confirm: "Remove this payment?" } },
+          class: "cursor-pointer text-xs text-red-700" %>
+  </span>
+</li>

@@ -20,6 +20,10 @@ class Golfer < ApplicationRecord
     admin? || owner?
   end
 
+  def display_name
+    nickname.presence || name
+  end
+
   # --- Cost calculation (ported from ~/kpc Golfer) ---
   # Gross = attended night costs + attended round costs, filtered to one trip.
   # Full-trip golfers get the first night comped.

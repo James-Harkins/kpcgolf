@@ -1,0 +1,53 @@
+<% content_for :title, "Finances — #{current_club.name}" %>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Finances</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
+  </div>
+  <nav class="flex items-center gap-2">
+    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    <%= link_to "Roster", club_roster_path(current_club), class: "btn-outline" %>
+  </nav>
+</div>
+
+<% if @trips.size > 1 %>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <% @trips.each do |t| %>
+      <%= link_to t.name, club_finances_path(current_club, trip_id: t.id),
+            class: "rounded-full px-3 py-1 text-sm font-medium #{t == @trip ? 'bg-emerald-700 text-white' : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'}" %>
+    <% end %>
+  </div>
+<% end %>
+
+<% if @trip.nil? %>
+  <div class="mt-8 card">
+    <h2 class="font-bold">No active trip yet</h2>
+    <p class="mt-2 text-sm text-stone-600">Set a trip active to start tracking registrations and payments.</p>
+  </div>
+<% else %>
+  <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Registered golfers</p>
+      <p class="mt-1 text-2xl font-black tracking-tight"><%= @registered_count %></p>
+    </div>
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Collected</p>
+      <p class="mt-1 text-2xl font-black tracking-tight"><%= money(@collected) %></p>
+    </div>
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Outstanding</p>
+      <p class="mt-1 text-2xl font-black tracking-tight"><%= money(@outstanding) %></p>
+    </div>
+  </div>
+
+  <div class="mt-6 space-y-3">
+    <% if @golfer_trips.any? %>
+      <%= render partial: "golfer_trip", collection: @golfer_trips, as: :golfer_trip %>
+    <% else %>
+      <div class="card">
+        <p class="text-sm text-stone-600">No one has registered for <%= @trip.name %> yet.</p>
+      </div>
+    <% end %>
+  </div>
+<% end %>
