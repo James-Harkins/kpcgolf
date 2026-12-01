@@ -1,7 +1,7 @@
 <% content_for :title, "#{@trip.name} · #{current_club.name}" %>
 <% admin = current_golfer.admin_or_owner? %>
 
-<div class="flex flex-wrap items-start justify-between gap-4">
+<div class="card flex flex-wrap items-start justify-between gap-4">
   <div>
     <div class="flex items-center gap-3">
       <h1 class="text-2xl font-black tracking-tight"><%= @trip.name %></h1>
@@ -43,7 +43,7 @@
 <% end %>
 
 <!-- Rounds -->
-<section class="mt-8">
+<section class="mt-8 card">
   <div class="flex items-center justify-between">
     <h2 class="text-lg font-bold">Rounds</h2>
     <% if admin %>
@@ -51,9 +51,9 @@
     <% end %>
   </div>
   <% if @rounds.any? %>
-    <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+    <ul class="mt-3 divide-y divide-stone-100">
       <% @rounds.each do |round| %>
-        <li class="flex items-center justify-between px-5 py-3">
+        <li class="flex items-center justify-between py-3">
           <div>
             <span class="font-medium"><%= round.course&.name || "Round" %></span>
             <% if round.is_tournament_round %><span class="badge ml-2">Tournament</span><% end %>
@@ -78,7 +78,7 @@
 </section>
 
 <!-- Nights -->
-<section class="mt-8">
+<section class="mt-8 card">
   <div class="flex items-center justify-between">
     <h2 class="text-lg font-bold">Nights</h2>
     <% if admin %>
@@ -86,9 +86,9 @@
     <% end %>
   </div>
   <% if @nights.any? %>
-    <ul class="mt-3 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
+    <ul class="mt-3 divide-y divide-stone-100">
       <% @nights.each do |night| %>
-        <li class="flex items-center justify-between px-5 py-3">
+        <li class="flex items-center justify-between py-3">
           <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
           <div class="flex items-center gap-3">
             <span class="font-semibold"><%= money(night.cost) %></span>
