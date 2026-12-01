@@ -2,6 +2,16 @@
 <html class="h-full">
   <head>
     <title><%= content_for(:title) || "KPC" %></title>
+    <script>
+      // Set the theme before paint to avoid a flash; respects the stored choice, else the OS.
+      (function () {
+        try {
+          var t = localStorage.getItem("theme") ||
+            (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+          document.documentElement.setAttribute("data-theme", t);
+        } catch (e) {}
+      })();
+    </script>
     <meta name="viewport" content="width=device-width,initial-scale=1">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <link rel="icon" href="/favicon.ico" type="image/png">
@@ -24,6 +34,8 @@
           <span class="hidden text-sm font-bold italic text-black sm:inline">It's the most wonderful time of the year...</span>
         </div>
         <nav class="flex items-center gap-3 text-sm font-medium">
+          <button type="button" data-controller="theme" data-action="theme#toggle"
+                  class="rounded-md px-2 py-1.5 text-stone-600 hover:bg-stone-100" title="Toggle dark mode">🌙</button>
           <% if logged_in? %>
             <span class="hidden text-stone-500 sm:inline"><%= current_account.email %></span>
             <%= button_to "Sign out", logout_path, method: :delete,
