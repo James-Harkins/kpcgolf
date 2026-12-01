@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_202833) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -23,6 +23,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["email"], name: "index_accounts_on_email", unique: true
+  end
+
+  create_table "bedrooms", force: :cascade do |t|
+    t.bigint "house_id", null: false
+    t.string "name", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["house_id"], name: "index_bedrooms_on_house_id"
+  end
+
+  create_table "beds", force: :cascade do |t|
+    t.bigint "bedroom_id", null: false
+    t.string "description"
+    t.integer "capacity", default: 1, null: false
+    t.integer "rank", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["bedroom_id"], name: "index_beds_on_bedroom_id"
   end
 
   create_table "clubs", force: :cascade do |t|
@@ -80,6 +98,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
     t.datetime "deposit_policy_acknowledged_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "bed_id"
+    t.index ["bed_id"], name: "index_golfer_trips_on_bed_id"
     t.index ["golfer_id", "trip_id"], name: "index_golfer_trips_on_golfer_id_and_trip_id", unique: true
     t.index ["golfer_id"], name: "index_golfer_trips_on_golfer_id"
     t.index ["trip_id"], name: "index_golfer_trips_on_trip_id"
@@ -96,6 +116,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
     t.index ["account_id", "club_id"], name: "index_golfers_on_account_id_and_club_id", unique: true
     t.index ["account_id"], name: "index_golfers_on_account_id"
     t.index ["club_id"], name: "index_golfers_on_club_id"
+  end
+
+  create_table "houses", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.string "name", null: false
+    t.string "address"
+    t.string "url"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["trip_id"], name: "index_houses_on_trip_id"
   end
 
   create_table "nights", force: :cascade do |t|
@@ -152,15 +182,19 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
     t.index ["club_id"], name: "index_trips_on_club_id"
   end
 
+  add_foreign_key "bedrooms", "houses"
+  add_foreign_key "beds", "bedrooms"
   add_foreign_key "courses", "clubs"
   add_foreign_key "golfer_nights", "golfers"
   add_foreign_key "golfer_nights", "nights"
   add_foreign_key "golfer_rounds", "golfers"
   add_foreign_key "golfer_rounds", "rounds"
+  add_foreign_key "golfer_trips", "beds"
   add_foreign_key "golfer_trips", "golfers"
   add_foreign_key "golfer_trips", "trips"
   add_foreign_key "golfers", "accounts"
   add_foreign_key "golfers", "clubs"
+  add_foreign_key "houses", "trips"
   add_foreign_key "nights", "trips"
   add_foreign_key "payments", "golfer_trips"
   add_foreign_key "rounds", "courses"

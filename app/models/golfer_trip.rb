@@ -1,10 +1,15 @@
 class GolferTrip < ApplicationRecord
   belongs_to :golfer
   belongs_to :trip
+  belongs_to :bed, optional: true
 
   has_many :payments, dependent: :destroy
 
   validates :golfer_id, uniqueness: { scope: :trip_id }
+
+  # Only re-check bed invariants when the assignment actually changes.
+  validate :bed_capacity_not_exceeded, if: -> { bed_id.present? && will_save_change_to_bed_id? }
+  validate :bed_belongs_to_same_trip,  if: -> { bed_id.present? && will_save_change_to_bed_id? }
 
   # --- Payments ledger (signed amounts; returns/refunds are negative rows) ---
 
@@ -91,5 +96,18 @@ class GolferTrip < ApplicationRecord
     load = Hash.new(0)
     golfer_trips.each { |gt| gt.occupied_night_ids.each { |nid| load[nid] += 1 } }
     load.values.max.to_i
+  end
+
+  private
+
+  # Per-night, not per-golfer: non-overlapping golfers can share a capacity-1 bed, so
+  # the bed is only over capacity when the peak of any single night exceeds it.
+  def bed_capacity_not_exceeded
+    others = GolferTrip.where(bed_id: bed_id).where.not(id: id).to_a
+    errors.add(:bed, "is already at capacity") if GolferTrip.peak_night_load(others + [ self ]) > bed.capacity
+  end
+
+  def bed_belongs_to_same_trip
+    errors.add(:bed, "belongs to a different trip") unless bed.trip.id == trip_id
   end
 end
