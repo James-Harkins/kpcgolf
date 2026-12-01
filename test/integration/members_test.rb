@@ -1,0 +1,93 @@
+require "test_helper"
+
+class MembersTest < ActionDispatch::IntegrationTest
+  setup do
+    @pw = "longenoughpass1"
+    @club = Club.create!(name: "Club A")
+    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
+    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
+    @member_acct = Account.create!(name: "Member", email: "member@example.com", password: @pw)
+    @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
+  end
+
+  def login(acct)
+    post login_path, params: { email: acct.email, password: @pw }
+  end
+
+  test "the owner lists members" do
+    login(@owner_acct)
+    get club_members_path(@club)
+    assert_response :success
+  end
+
+  test "the owner promotes a default golfer to admin and back" do
+    login(@owner_acct)
+    patch club_member_path(@club, @member), params: { role: "admin" }
+    assert @member.reload.admin?
+
+    patch club_member_path(@club, @member), params: { role: "default" }
+    assert @member.reload.default?
+  end
+
+  test "ownership transfer swaps roles atomically and keeps one owner" do
+    login(@owner_acct)
+    patch club_member_path(@club, @admin), params: { role: "owner" }
+    assert_redirected_to club_dashboard_path(@club)
+    assert @admin.reload.owner?
+    assert @owner.reload.admin?
+    assert_equal 1, @club.golfers.where(role: :owner).count
+  end
+
+  test "the owner cannot change their own role" do
+    login(@owner_acct)
+    patch club_member_path(@club, @owner), params: { role: "admin" }
+    assert @owner.reload.owner?
+  end
+
+  test "a plain role change cannot demote the owner" do
+    login(@owner_acct)
+    patch club_member_path(@club, @owner), params: { role: "default" }
+    assert @owner.reload.owner?
+  end
+
+  test "the owner revokes a membership" do
+    login(@owner_acct)
+    assert_difference "@club.golfers.count", -1 do
+      delete club_member_path(@club, @member)
+    end
+  end
+
+  test "the owner cannot remove themselves" do
+    login(@owner_acct)
+    assert_no_difference "@club.golfers.count" do
+      delete club_member_path(@club, @owner)
+    end
+    assert @owner.reload.owner?
+  end
+
+  test "a non-owner admin cannot manage members" do
+    login(@admin_acct)
+    get club_members_path(@club)
+    assert_redirected_to club_dashboard_path(@club)
+
+    patch club_member_path(@club, @member), params: { role: "admin" }
+    assert_redirected_to club_dashboard_path(@club)
+    assert @member.reload.default?
+  end
+
+  test "another club's owner cannot reach this club's members" do
+    other_club = Club.create!(name: "Club B")
+    other_acct = Account.create!(name: "Other", email: "other@example.com", password: @pw)
+    Golfer.create!(account: other_acct, club: other_club, role: :owner)
+
+    login(other_acct)
+    get club_members_path(@club)
+    assert_response :not_found
+
+    patch club_member_path(@club, @member), params: { role: "admin" }
+    assert_response :not_found
+    assert @member.reload.default?
+  end
+end
