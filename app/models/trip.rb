@@ -41,4 +41,14 @@ class Trip < ApplicationRecord
   def registration_open?
     nights.exists? || rounds.exists?
   end
+
+  # The trip's last day: the latest night or round on the calendar.
+  def ends_on
+    [ nights.maximum(:stay_on), rounds.maximum(:plays_on) ].compact.max
+  end
+
+  # A trip can be marked complete once its end date has arrived and it isn't already done.
+  def completable?
+    ends_on.present? && Date.current >= ends_on && !completed?
+  end
 end

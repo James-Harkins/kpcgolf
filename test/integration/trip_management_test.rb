@@ -86,4 +86,37 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
   end
+
+  test "an admin can mark a trip complete once its end date has passed" do
+    login(@owner_a)
+    trip = @club_a.trips.create!(name: "Past Trip")
+    trip.nights.create!(stay_on: Date.current - 1, cost: 100)
+
+    get club_trip_path(@club_a, trip)
+    assert_select "form[action=?]", complete_club_trip_path(@club_a, trip)
+
+    patch complete_club_trip_path(@club_a, trip)
+    assert trip.reload.completed
+  end
+
+  test "the mark-complete button is hidden before the trip ends" do
+    login(@owner_a)
+    trip = @club_a.trips.create!(name: "Future Trip")
+    trip.nights.create!(stay_on: Date.current + 5, cost: 100)
+
+    get club_trip_path(@club_a, trip)
+    assert_select "form[action=?]", complete_club_trip_path(@club_a, trip), count: 0
+  end
+
+  test "a default member cannot complete a trip" do
+    member = Account.create!(name: "M", email: "mm@example.com", password: @pw)
+    Golfer.create!(account: member, club: @club_a, role: :default)
+    trip = @club_a.trips.create!(name: "T")
+    trip.nights.create!(stay_on: Date.current - 1, cost: 100)
+    login(member)
+
+    patch complete_club_trip_path(@club_a, trip)
+    assert_not trip.reload.completed
+    assert_redirected_to club_dashboard_path(@club_a)
+  end
 end

@@ -29,7 +29,10 @@ Rails.application.routes.draw do
 
     resources :courses, except: [ :show ]
     resources :trips do
-      member { patch :activate }
+      member do
+        patch :activate
+        patch :complete
+      end
       resources :rounds, except: [ :show ]
       resources :nights, except: [ :show ]
     end

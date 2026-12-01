@@ -1,7 +1,7 @@
 module Clubs
   class TripsController < BaseController
     before_action :require_admin, except: [ :index, :show ]
-    before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate ]
+    before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete ]
 
     def index
       @trips = current_club.trips.order(active: :desc, created_at: :desc)
@@ -44,6 +44,11 @@ module Clubs
     def activate
       @trip.activate!
       redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is now the active trip."
+    end
+
+    def complete
+      @trip.update!(completed: true)
+      redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is marked complete."
     end
 
     private
