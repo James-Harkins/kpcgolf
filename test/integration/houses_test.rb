@@ -15,6 +15,19 @@ class HousesTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
+  test "the owner can view the index, new, and edit pages" do
+    house = @trip.houses.create!(name: "Main")
+    house.bedrooms.create!(name: "Master").beds.create!(description: "King", capacity: 2, rank: 1)
+    login(@owner_acct)
+
+    get club_trip_houses_path(@club, @trip)
+    assert_response :success
+    get new_club_trip_house_path(@club, @trip)
+    assert_response :success
+    get edit_club_trip_house_path(@club, @trip, house)
+    assert_response :success
+  end
+
   test "the owner creates a house with beds" do
     login(@owner_acct)
     assert_difference [ "House.count", "Bedroom.count" ], 1 do
