@@ -10,8 +10,10 @@ module Clubs
       amount = signed_amount
       return redirect_back_with_error if amount.nil?
 
-      @golfer_trip.payments.create!(amount: amount)
+      was_paid = @golfer_trip.is_paid?
+      payment = @golfer_trip.payments.create!(amount: amount)
       @golfer_trip.recompute_balance!
+      notify_payment(payment, was_paid)
       redirect_to finances_path, notice: "Recorded #{amount.negative? ? 'return' : 'payment'}."
     end
 
@@ -33,6 +35,13 @@ module Clubs
     end
 
     private
+
+    # The golfer hears about money coming in and about reaching a zero balance, but
+    # not about ledger corrections (edit/destroy), which aren't golfer-facing events.
+    def notify_payment(payment, was_paid)
+      GolferMailer.payment_received(@golfer_trip, payment).deliver_later if payment.amount.positive?
+      GolferMailer.balance_paid(@golfer_trip).deliver_later if !was_paid && @golfer_trip.is_paid?
+    end
 
     def set_golfer_trip
       @golfer_trip = current_club.golfer_trips.find(params[:golfer_trip_id])

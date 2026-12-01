@@ -1,0 +1,15 @@
+You're in!
+
+Hey <%= @golfer.display_name %>, you're locked in for <%= @trip.name %>. Here's what you signed up for:
+<% if @nights.any? %>
+Nights:
+<% @nights.each do |night| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= money(night.cost) %>
+<% end %><% end %><% if @rounds.any? %>
+Rounds:
+<% @rounds.each do |round| %>- <%= round.plays_on.strftime("%A, %B %-d") %>: <%= round.cost.to_i.zero? ? "included" : money(round.cost) %>
+<% end %><% end %>
+Total owed: <%= money(@golfer_trip.balance) %>
+<% if @golfer_trip.is_full_trip %>Whole Enchilada: your first night is comped.
+<% end %>
+<%= render "pay_instructions" %>
+<%= @club.name %> · powered by KPC

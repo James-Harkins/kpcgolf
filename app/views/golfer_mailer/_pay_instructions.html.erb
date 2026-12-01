@@ -1,0 +1,30 @@
+<h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:28px 0 10px; padding-bottom:6px; border-bottom:2px solid #047857;">
+  How to pay
+</h3>
+<p style="color:#333333; font-size:15px; margin:0 0 12px;">
+  Send payment to <strong><%= @club.treasurer_name.presence || "your trip treasurer" %></strong>:
+</p>
+<% if @club.treasurer_venmo.present? || @club.treasurer_paypal.present? || @club.treasurer_email.present? %>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0">
+    <% if @club.treasurer_venmo.present? %>
+      <tr>
+        <td style="padding:9px 12px; font-size:14px; color:#777777; width:72px; border-bottom:1px solid #e8e8e8;">Venmo</td>
+        <td style="padding:9px 12px; font-size:14px; color:#333333; border-bottom:1px solid #e8e8e8;"><%= @club.treasurer_venmo %></td>
+      </tr>
+    <% end %>
+    <% if @club.treasurer_paypal.present? %>
+      <tr style="background-color:#f0fdf4;">
+        <td style="padding:9px 12px; font-size:14px; color:#777777; border-bottom:1px solid #e8e8e8;">PayPal</td>
+        <td style="padding:9px 12px; font-size:14px; color:#333333; border-bottom:1px solid #e8e8e8;"><%= @club.treasurer_paypal %></td>
+      </tr>
+    <% end %>
+    <% if @club.treasurer_email.present? %>
+      <tr>
+        <td style="padding:9px 12px; font-size:14px; color:#777777; border-bottom:1px solid #e8e8e8;">Email</td>
+        <td style="padding:9px 12px; font-size:14px; color:#333333; border-bottom:1px solid #e8e8e8;"><%= @club.treasurer_email %></td>
+      </tr>
+    <% end %>
+  </table>
+<% else %>
+  <p style="color:#777777; font-size:14px; margin:0;">Your treasurer will share payment details soon.</p>
+<% end %>

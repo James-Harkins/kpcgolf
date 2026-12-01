@@ -1,0 +1,7 @@
+How to pay
+Send payment to <%= @club.treasurer_name.presence || "your trip treasurer" %>:
+<% if @club.treasurer_venmo.present? %>Venmo: <%= @club.treasurer_venmo %>
+<% end %><% if @club.treasurer_paypal.present? %>PayPal: <%= @club.treasurer_paypal %>
+<% end %><% if @club.treasurer_email.present? %>Email: <%= @club.treasurer_email %>
+<% end %><% unless @club.treasurer_venmo.present? || @club.treasurer_paypal.present? || @club.treasurer_email.present? %>Your treasurer will share payment details soon.
+<% end %>

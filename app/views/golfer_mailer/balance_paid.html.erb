@@ -1,0 +1,18 @@
+<%= render "card_top", emoji: "🎉", heading: "You're all paid up!", subheading: @trip.name %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+  Hey <strong><%= @golfer.display_name %></strong>, your balance for <strong><%= @trip.name %></strong> is paid in full. You're all squared up.
+</p>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#047857; border-radius:8px; margin-bottom:24px;">
+  <tr>
+    <td style="padding:14px 16px; color:#ffffff; font-size:16px; font-weight:bold;">Remaining balance</td>
+    <td style="padding:14px 16px; color:#ffffff; font-size:16px; font-weight:bold; text-align:right;"><%= money(0) %></td>
+  </tr>
+</table>
+
+<p style="color:#333333; font-size:15px; margin:0; line-height:1.5;">
+  Total paid: <strong><%= money(@golfer_trip.cost) %></strong>. Nothing left to do but show up and have a good time.
+</p>
+
+<%= render "card_bottom" %>

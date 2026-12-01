@@ -1,0 +1,12 @@
+Payment received
+
+Hey <%= @golfer.display_name %>, we logged your payment.
+
+Payment received: <%= money(@payment.amount) %>
+Remaining balance: <%= money(@golfer_trip.balance) %>
+<% if @golfer_trip.balance.positive? %>
+<%= render "pay_instructions" %>
+<% else %>
+That settles your balance. Nothing left but to show up and play.
+<% end %>
+<%= @club.name %> · powered by KPC

@@ -1,0 +1,10 @@
+You're all paid up!
+
+Hey <%= @golfer.display_name %>, your balance for <%= @trip.name %> is paid in full. You're all squared up.
+
+Remaining balance: <%= money(0) %>
+Total paid: <%= money(@golfer_trip.cost) %>
+
+Nothing left to do but show up and have a good time.
+
+<%= @club.name %> · powered by KPC

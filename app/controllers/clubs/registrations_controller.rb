@@ -17,6 +17,7 @@ module Clubs
       reason = selection_error
       return redirect_to(club_register_path(current_club), alert: reason) if reason
 
+      golfer_trip = nil
       ActiveRecord::Base.transaction do
         golfer_trip = GolferTripFacade.create_new_golfer_trip(current_golfer, @trip, registration_params)
         golfer_trip.save!
@@ -24,10 +25,21 @@ module Clubs
         golfer_trip.save!
       end
 
+      send_signup_emails(golfer_trip)
       redirect_to club_dashboard_path(current_club), notice: "You're signed up for #{@trip.name}."
     end
 
     private
+
+    # Confirm the signup to the golfer; notify the committee of a non-admin signup.
+    def send_signup_emails(golfer_trip)
+      GolferMailer.trip_signup(golfer_trip).deliver_later
+      return if current_golfer.admin_or_owner?
+
+      current_club.golfers.where(role: [ :admin, :owner ]).find_each do |admin|
+        GolferMailer.signup_notification(admin, golfer_trip).deliver_later
+      end
+    end
 
     def set_trip
       @trip = current_club.active_trip

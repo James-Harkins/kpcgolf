@@ -1,0 +1,44 @@
+<%= render "card_top", emoji: "⛳", heading: "You're in!", subheading: @trip.name %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+  Hey <strong><%= @golfer.display_name %></strong>, you're locked in for <strong><%= @trip.name %></strong>. Here's what you signed up for:
+</p>
+
+<% if @nights.any? %>
+  <h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid #047857;">Nights</h3>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+    <% @nights.each_with_index do |night, i| %>
+      <tr style="background-color:<%= i.even? ? '#f0fdf4' : '#ffffff' %>;">
+        <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><%= night.stay_on.strftime("%A, %B %-d") %></td>
+        <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= money(night.cost) %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>
+
+<% if @rounds.any? %>
+  <h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid #047857;">Rounds</h3>
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+    <% @rounds.each_with_index do |round, i| %>
+      <tr style="background-color:<%= i.even? ? '#f0fdf4' : '#ffffff' %>;">
+        <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><%= round.plays_on.strftime("%A, %B %-d") %></td>
+        <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= round.cost.to_i.zero? ? "included" : money(round.cost) %></td>
+      </tr>
+    <% end %>
+  </table>
+<% end %>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="background-color:#047857; border-radius:8px; margin-bottom:6px;">
+  <tr>
+    <td style="padding:14px 16px; color:#ffffff; font-size:16px; font-weight:bold;">Total owed</td>
+    <td style="padding:14px 16px; color:#ffffff; font-size:16px; font-weight:bold; text-align:right;"><%= money(@golfer_trip.balance) %></td>
+  </tr>
+</table>
+
+<% if @golfer_trip.is_full_trip %>
+  <p style="color:#777777; font-size:13px; font-style:italic; margin:6px 0 0;">Whole Enchilada: your first night is comped.</p>
+<% end %>
+
+<%= render "pay_instructions" %>
+
+<%= render "card_bottom" %>
