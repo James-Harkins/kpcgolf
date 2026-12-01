@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_210000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_250000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -47,14 +47,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_210000) do
     t.string "name", null: false
     t.string "slug", null: false
     t.string "invite_token", null: false
-    t.string "treasurer_name"
     t.string "treasurer_venmo"
     t.string "treasurer_paypal"
-    t.string "treasurer_email"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "treasurer_id"
     t.index ["invite_token"], name: "index_clubs_on_invite_token", unique: true
     t.index ["slug"], name: "index_clubs_on_slug", unique: true
+    t.index ["treasurer_id"], name: "index_clubs_on_treasurer_id"
   end
 
   create_table "courses", force: :cascade do |t|
@@ -64,6 +64,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_210000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["club_id"], name: "index_courses_on_club_id"
+  end
+
+  create_table "expenses", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.bigint "golfer_id", null: false
+    t.string "description", null: false
+    t.integer "amount", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_id"], name: "index_expenses_on_golfer_id"
+    t.index ["trip_id"], name: "index_expenses_on_trip_id"
   end
 
   create_table "golfer_nights", force: :cascade do |t|
@@ -215,7 +226,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_210000) do
 
   add_foreign_key "bedrooms", "houses"
   add_foreign_key "beds", "bedrooms"
+  add_foreign_key "clubs", "golfers", column: "treasurer_id", on_delete: :nullify
   add_foreign_key "courses", "clubs"
+  add_foreign_key "expenses", "golfers"
+  add_foreign_key "expenses", "trips"
   add_foreign_key "golfer_nights", "golfers"
   add_foreign_key "golfer_nights", "nights"
   add_foreign_key "golfer_rounds", "golfers"
@@ -236,6 +250,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_210000) do
   add_foreign_key "tournament_matchup_results", "rounds"
   add_foreign_key "trip_unlocks", "trips"
   add_foreign_key "trips", "clubs"
-  add_foreign_key "trips", "golfers", column: "captain_a_id"
-  add_foreign_key "trips", "golfers", column: "captain_b_id"
+  add_foreign_key "trips", "golfers", column: "captain_a_id", on_delete: :nullify
+  add_foreign_key "trips", "golfers", column: "captain_b_id", on_delete: :nullify
 end

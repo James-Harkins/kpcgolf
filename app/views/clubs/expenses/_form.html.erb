@@ -1,0 +1,28 @@
+<%= form_with model: expense,
+      url: (expense.persisted? ? club_trip_expense_path(current_club, @trip, expense) : club_trip_expenses_path(current_club, @trip)),
+      class: "space-y-4" do |f| %>
+  <% if expense.errors.any? %>
+    <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+      <%= expense.errors.full_messages.to_sentence %>
+    </div>
+  <% end %>
+
+  <div>
+    <%= f.label :description, "What was it for?", class: "label" %>
+    <%= f.text_field :description, class: "input", placeholder: "House deposit, carts, groceries" %>
+  </div>
+  <div>
+    <%= f.label :amount, "Amount ($)", class: "label" %>
+    <%= f.number_field :amount, class: "input", min: 1 %>
+  </div>
+  <div>
+    <%= f.label :golfer_id, "Paid by", class: "label" %>
+    <%= f.collection_select :golfer_id, @committee, :id, :display_name,
+          { include_blank: "Select a committee member" }, class: "input" %>
+  </div>
+
+  <div class="flex items-center gap-3 pt-2">
+    <%= f.submit(expense.persisted? ? "Save expense" : "Add expense", class: "btn-primary") %>
+    <%= link_to "Cancel", club_trip_expenses_path(current_club, @trip), class: "btn-outline" %>
+  </div>
+<% end %>

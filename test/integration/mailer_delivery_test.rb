@@ -5,7 +5,7 @@ class MailerDeliveryTest < ActionDispatch::IntegrationTest
 
   setup do
     @pw = "longenoughpass1"
-    @club = Club.create!(name: "Club A", treasurer_name: "Paulie", treasurer_venmo: "@paulie")
+    @club = Club.create!(name: "Club A", treasurer_venmo: "@paulie")
     @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
 

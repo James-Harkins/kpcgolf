@@ -4,6 +4,7 @@ module Clubs
   # the treasurer fields so slug and invite_token can never be mass-assigned.
   class SettingsController < BaseController
     before_action :require_owner
+    before_action :set_admins, only: [ :show, :update ]
 
     def show
     end
@@ -23,10 +24,12 @@ module Clubs
 
     private
 
+    def set_admins
+      @admins = current_club.committee.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
+    end
+
     def settings_params
-      params.require(:club).permit(
-        :treasurer_name, :treasurer_venmo, :treasurer_paypal, :treasurer_email
-      )
+      params.require(:club).permit(:treasurer_id, :treasurer_venmo, :treasurer_paypal)
     end
   end
 end

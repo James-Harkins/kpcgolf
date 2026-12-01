@@ -38,6 +38,7 @@ Rails.application.routes.draw do
       end
       resources :nights, except: [ :show ]
       resources :houses, except: [ :show ]
+      resources :expenses, except: [ :show ]
       get   "bed_assignments",      to: "bed_assignments#index", as: :bed_assignments
       get   "bed_assignments/week", to: "bed_assignments#week",  as: :bed_assignments_week
       patch "bed_assignments",      to: "bed_assignments#update"

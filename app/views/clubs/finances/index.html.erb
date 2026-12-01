@@ -9,6 +9,7 @@
     <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
     <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
     <% if @trip %>
+      <%= link_to "Expenses", club_trip_expenses_path(current_club, @trip), class: "btn-outline" %>
       <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
     <% end %>
   </nav>
@@ -38,6 +39,7 @@
       <%= stat.call("Projected revenue", money(@trip.total_projected_revenue)) %>
       <%= stat.call("Collected", money(@trip.total_collected_revenue)) %>
       <%= stat.call("Outstanding", money(@trip.total_outstanding)) %>
+      <%= stat.call("Expenses", money(@trip.total_expenses)) %>
     </div>
 
     <% if @trip.deposit_due_date %>
@@ -47,6 +49,43 @@
       </div>
     <% end %>
   </div>
+
+  <% if @breakdown %>
+    <div class="mt-6 card">
+      <h2 class="font-bold">Committee settlement</h2>
+      <p class="mt-1 text-sm text-stone-600">
+        The committee splits the trip's net cost (<%= money(@trip.total_expenses) %> expenses less <%= money(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
+      </p>
+      <ul class="mt-4 divide-y divide-stone-100">
+        <% @breakdown.each do |b| %>
+          <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+            <span class="text-sm text-stone-800">
+              <%= b[:golfer].display_name %>
+              <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
+            </span>
+            <span class="text-sm text-stone-600">
+              paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
+              <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
+              <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
+              <% else %><span class="text-stone-500">even</span><% end %>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+      <div class="mt-4 subcard">
+        <h3 class="text-sm font-semibold text-stone-700">Settle up</h3>
+        <% if @settlements.any? %>
+          <ul class="mt-2 space-y-1 text-sm text-stone-700">
+            <% @settlements.each do |s| %>
+              <li><strong><%= s[:payer].display_name %></strong> pays <strong><%= s[:payee].display_name %></strong> <%= money(s[:amount]) %></li>
+            <% end %>
+          </ul>
+        <% else %>
+          <p class="mt-2 text-sm text-stone-600">All square. No settlements needed.</p>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
 
   <div class="mt-6 space-y-3">
     <% if @golfer_trips.any? %>

@@ -6,6 +6,7 @@ class Golfer < ApplicationRecord
   has_many :golfer_nights, dependent: :destroy
   has_many :golfer_rounds, dependent: :destroy
   has_many :tournament_assignments, dependent: :destroy
+  has_many :expenses, dependent: :destroy
   has_many :trips, through: :golfer_trips
   has_many :nights, through: :golfer_nights
   has_many :rounds, through: :golfer_rounds

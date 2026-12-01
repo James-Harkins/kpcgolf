@@ -20,13 +20,20 @@ class ClubSettingsTest < ActionDispatch::IntegrationTest
     assert_response :success
 
     patch club_settings_path(@club), params: { club: {
-      treasurer_name: "Paulie", treasurer_email: "paulie@example.com",
-      treasurer_venmo: "@paulie", treasurer_paypal: "paypal.me/paulie"
+      treasurer_id: @admin.id, treasurer_venmo: "@paulie", treasurer_paypal: "paypal.me/paulie"
     } }
     assert_redirected_to club_settings_path(@club)
     @club.reload
-    assert_equal "Paulie", @club.treasurer_name
+    assert_equal @admin, @club.treasurer
     assert_equal "@paulie", @club.treasurer_venmo
+  end
+
+  test "the treasurer must be an admin of this club" do
+    login(@owner_acct)
+    outsider = Golfer.create!(account: Account.create!(name: "Out", email: "out@example.com", password: @pw),
+                              club: Club.create!(name: "Other"), role: :owner)
+    patch club_settings_path(@club), params: { club: { treasurer_id: outsider.id } }
+    assert_nil @club.reload.treasurer
   end
 
   test "settings update cannot mass-assign slug or invite_token" do
@@ -35,7 +42,7 @@ class ClubSettingsTest < ActionDispatch::IntegrationTest
     original_token = @club.invite_token
 
     patch club_settings_path(@club), params: { club: {
-      treasurer_name: "Paulie", slug: "hijacked", invite_token: "hijacked"
+      treasurer_venmo: "@paulie", slug: "hijacked", invite_token: "hijacked"
     } }
 
     @club.reload

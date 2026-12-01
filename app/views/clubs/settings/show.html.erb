@@ -15,7 +15,8 @@
 <div class="mt-8 card">
   <h2 class="font-bold">Treasurer</h2>
   <p class="mt-1 text-sm text-stone-600">
-    These details appear in the payment instructions golfers receive by email, so they know who to pay and how.
+    Pick the committee member who collects payments. Their name and email drive the pay
+    instructions golfers receive, and they anchor the committee settlement.
   </p>
 
   <%= form_with model: current_club, url: club_settings_path(current_club), method: :patch, class: "mt-5 space-y-4" do |f| %>
@@ -26,12 +27,9 @@
     <% end %>
 
     <div>
-      <%= f.label :treasurer_name, "Treasurer name", class: "label" %>
-      <%= f.text_field :treasurer_name, class: "input" %>
-    </div>
-    <div>
-      <%= f.label :treasurer_email, "Treasurer email", class: "label" %>
-      <%= f.email_field :treasurer_email, class: "input" %>
+      <%= f.label :treasurer_id, "Treasurer", class: "label" %>
+      <%= f.collection_select :treasurer_id, @admins, :id, :display_name,
+            { include_blank: "No treasurer selected" }, class: "input" %>
     </div>
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <div>

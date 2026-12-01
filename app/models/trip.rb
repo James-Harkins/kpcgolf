@@ -10,6 +10,7 @@ class Trip < ApplicationRecord
   has_many :bedrooms, through: :houses
   has_many :beds, through: :bedrooms
   has_many :tournament_assignments, dependent: :destroy
+  has_many :expenses, dependent: :destroy
 
   belongs_to :captain_a, class_name: "Golfer", optional: true
   belongs_to :captain_b, class_name: "Golfer", optional: true
@@ -150,6 +151,59 @@ class Trip < ApplicationRecord
     regular_nights = GolferNight.joins(:golfer).where(night_id: nights.select(:id)).where(regular).count
     regular_full_trips = default_golfer_trips.where(is_full_trip: true).count
     regular_nights - regular_full_trips
+  end
+
+  def total_expenses
+    expenses.sum(:amount)
+  end
+
+  # What the committee is out of pocket after golfer revenue: positive = a shortfall the
+  # committee covers, negative = a surplus they share back.
+  def admin_net_deficit
+    total_expenses - total_projected_revenue
+  end
+
+  # Each committee member's fair share of the net cost, what they actually paid (the
+  # treasurer's figure offset by the golfer revenue they collected), and their balance.
+  def admin_cost_breakdown
+    members = club.committee.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
+    return [] if members.empty?
+
+    share = admin_net_deficit.to_f / members.size
+    treasurer = club.treasurer
+
+    members.map do |golfer|
+      paid = expenses.where(golfer_id: golfer.id).sum(:amount)
+      is_treasurer = treasurer.present? && golfer.id == treasurer.id
+      adjusted = is_treasurer ? paid - total_projected_revenue : paid
+      entry = { golfer: golfer, paid: adjusted, fair_share: share, balance: adjusted - share, is_treasurer: is_treasurer }
+      if is_treasurer
+        entry[:expenses_paid] = paid
+        entry[:revenue_collected] = total_projected_revenue
+      end
+      entry
+    end
+  end
+
+  # Greedy creditor/debtor matching: who pays whom to settle the committee up.
+  def admin_settlements
+    breakdown = admin_cost_breakdown
+    creditors = breakdown.select { |b| b[:balance] > 0.5 }
+                         .map { |b| { golfer: b[:golfer], amount: b[:balance].round } }.sort_by { |b| -b[:amount] }
+    debtors   = breakdown.select { |b| b[:balance] < -0.5 }
+                         .map { |b| { golfer: b[:golfer], amount: (-b[:balance]).round } }.sort_by { |b| -b[:amount] }
+
+    settlements = []
+    ci = di = 0
+    while ci < creditors.length && di < debtors.length
+      amount = [ creditors[ci][:amount], debtors[di][:amount] ].min
+      settlements << { payer: debtors[di][:golfer], payee: creditors[ci][:golfer], amount: amount }
+      creditors[ci][:amount] -= amount
+      debtors[di][:amount]   -= amount
+      ci += 1 if creditors[ci][:amount] < 1
+      di += 1 if debtors[di][:amount] < 1
+    end
+    settlements
   end
 
   # Per-night attendance: who's in the house and who's playing that day's round.

@@ -2,11 +2,12 @@ require "test_helper"
 
 class GolferMailerTest < ActionMailer::TestCase
   setup do
-    @club = Club.create!(
-      name: "Fairway Crew",
-      treasurer_name: "Paulie", treasurer_venmo: "@paulie",
-      treasurer_paypal: "paypal.me/paulie", treasurer_email: "paulie@example.com"
+    @club = Club.create!(name: "Fairway Crew", treasurer_venmo: "@paulie", treasurer_paypal: "paypal.me/paulie")
+    paulie = Golfer.create!(
+      account: Account.create!(name: "Paulie Gualtieri", email: "paulie@example.com", password: "longenoughpass1"),
+      club: @club, role: :admin, nickname: "Paulie"
     )
+    @club.update!(treasurer: paulie)
     acct = Account.create!(name: "Tony Soprano", email: "tony@example.com", password: "longenoughpass1")
     @golfer = Golfer.create!(account: acct, club: @club, role: :default, nickname: "T")
     @trip = @club.trips.create!(name: "Myrtle 2026")
@@ -56,7 +57,7 @@ class GolferMailerTest < ActionMailer::TestCase
   end
 
   test "pay instructions degrade gracefully when treasurer fields are blank" do
-    @club.update!(treasurer_name: nil, treasurer_venmo: nil, treasurer_paypal: nil, treasurer_email: nil)
+    @club.update!(treasurer: nil, treasurer_venmo: nil, treasurer_paypal: nil)
     mail = GolferMailer.trip_signup(@gt)
     assert_match "your trip treasurer", mail.body.encoded
   end

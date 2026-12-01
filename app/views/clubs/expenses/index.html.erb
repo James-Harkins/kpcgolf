@@ -1,0 +1,38 @@
+<% content_for :title, "Expenses · #{@trip.name}" %>
+
+<div class="card flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Expenses</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500"><%= money(@trip.total_expenses) %> total</p>
+  </div>
+  <nav class="flex flex-wrap items-center gap-2">
+    <%= link_to "Add expense", new_club_trip_expense_path(current_club, @trip), class: "btn-primary" %>
+    <%= link_to "Finances", club_finances_path(current_club, trip_id: @trip.id), class: "btn-outline" %>
+    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
+  </nav>
+</div>
+
+<div class="mt-8 card">
+  <% if @expenses.any? %>
+    <ul class="divide-y divide-stone-100">
+      <% @expenses.each do |expense| %>
+        <li class="flex flex-wrap items-center justify-between gap-3 py-3 first:pt-0 last:pb-0">
+          <div>
+            <p class="font-medium text-stone-800"><%= expense.description %></p>
+            <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
+          </div>
+          <div class="flex items-center gap-4">
+            <span class="font-semibold"><%= money(expense.amount) %></span>
+            <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm text-emerald-700" %>
+            <%= button_to "Remove", club_trip_expense_path(current_club, @trip, expense), method: :delete,
+                  form: { data: { turbo_confirm: "Remove this expense?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <h2 class="font-bold">No expenses yet</h2>
+    <p class="mt-2 text-sm text-stone-600">Log what each committee member paid for (house, carts, food) and the finances page settles everyone up.</p>
+  <% end %>
+</div>

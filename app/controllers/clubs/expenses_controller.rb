@@ -1,0 +1,62 @@
+module Clubs
+  # Trip expenses paid by committee members, which drive the committee settlement on the
+  # finances page. Admin-only; expenses/settlement is a free feature (no premium gate).
+  # Scoped through current_club.trips so no club touches another's books.
+  class ExpensesController < BaseController
+    before_action :require_admin
+    before_action :set_trip
+    before_action :set_expense, only: [ :edit, :update, :destroy ]
+    before_action :set_committee, only: [ :new, :create, :edit, :update ]
+
+    def index
+      @expenses = @trip.expenses.includes(:golfer).order(created_at: :desc)
+    end
+
+    def new
+      @expense = @trip.expenses.new
+    end
+
+    def create
+      @expense = @trip.expenses.new(expense_params)
+      if @expense.save
+        redirect_to club_trip_expenses_path(current_club, @trip), notice: "Expense added."
+      else
+        render :new, status: :unprocessable_entity
+      end
+    end
+
+    def edit
+    end
+
+    def update
+      if @expense.update(expense_params)
+        redirect_to club_trip_expenses_path(current_club, @trip), notice: "Expense updated."
+      else
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    def destroy
+      @expense.destroy
+      redirect_to club_trip_expenses_path(current_club, @trip), notice: "Expense removed."
+    end
+
+    private
+
+    def set_trip
+      @trip = current_club.trips.find(params[:trip_id])
+    end
+
+    def set_expense
+      @expense = @trip.expenses.find(params[:id])
+    end
+
+    def set_committee
+      @committee = current_club.committee.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
+    end
+
+    def expense_params
+      params.require(:expense).permit(:description, :amount, :golfer_id)
+    end
+  end
+end

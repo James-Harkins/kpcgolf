@@ -92,6 +92,11 @@ def build_completed_trip(club, name, start, course_names, golfers)
     golfer_trip.recompute_balance!
   end
 
+  committee = golfers.select(&:admin_or_owner?)
+  [ [ "House deposit", 2400 ], [ "Golf carts", 900 ], [ "Welcome dinner", 650 ], [ "Beer and snacks", 320 ] ].each_with_index do |(desc, amount), i|
+    trip.expenses.create!(golfer: committee[i % committee.size], description: desc, amount: amount)
+  end
+
   run_tournament(trip, golfers, rounds)
   assign_beds(trip)
   trip.update!(completed: true)
@@ -125,8 +130,8 @@ ROSTERS = {
   "North Jersey" => { domain: "dimeo.test", members: [
     [ "Tony Soprano", "Tony", "tony", :owner ],
     [ "Christopher Moltisanti", "Christopher", "christopher", :default ],
-    [ "Peter Gualtieri", "Paulie Walnuts", "paulie", :default ],
-    [ "Silvio Dante", "Silvio", "silvio", :default ],
+    [ "Peter Gualtieri", "Paulie Walnuts", "paulie", :admin ],
+    [ "Silvio Dante", "Silvio", "silvio", :admin ],
     [ "Bobby Baccalieri", "Bobby Bacala", "bobby", :default ],
     [ "Ralph Cifaretto", "Ralphie", "ralph", :default ],
     [ "Furio Giunta", "Furio", "furio", :default ],
@@ -139,8 +144,8 @@ ROSTERS = {
   ] },
   "New York" => { domain: "lupertazzi.test", members: [
     [ "Carmine Lupertazzi", "Carmine", "carmine", :owner ],
-    [ "John Sacrimoni", "Johnny Sack", "johnny", :default ],
-    [ "Phil Leotardo", "Phil", "phil", :default ],
+    [ "John Sacrimoni", "Johnny Sack", "johnny", :admin ],
+    [ "Phil Leotardo", "Phil", "phil", :admin ],
     [ "Carmine Lupertazzi Jr.", "Little Carmine", "carmine.jr", :default ],
     [ "Billy Leotardo", "Billy", "billy", :default ],
     [ "Gerry Torciano", "Gerry", "gerry", :default ],
@@ -168,6 +173,7 @@ ROSTERS.each do |club_name, data|
   puts "\n#{club_name} (#{data[:domain]})"
   club = Club.create!(name: club_name)
   golfers = data[:members].map { |full, nick, local, role| make_golfer(club, full, nick, local, data[:domain], role) }
+  club.update!(treasurer: golfers.first, treasurer_venmo: "@#{data[:domain].split('.').first}", treasurer_paypal: "paypal.me/#{data[:domain].split('.').first}")
 
   TRIPS.fetch(club_name).each do |kind, name, start, courses|
     if kind == :completed

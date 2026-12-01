@@ -5,6 +5,9 @@ class Club < ApplicationRecord
   has_many :golfer_trips, through: :trips
   has_many :courses, dependent: :destroy
 
+  # The committee member who collects golfer payments; chosen from the club's admins.
+  belongs_to :treasurer, class_name: "Golfer", optional: true
+
   def active_trip
     trips.find_by(active: true)
   end
@@ -16,9 +19,24 @@ class Club < ApplicationRecord
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9-]+\z/ }
   validates :invite_token, presence: true, uniqueness: true
+  validate :treasurer_is_a_club_admin
 
   def owner
     golfers.find_by(role: :owner)
+  end
+
+  # Committee = the free-riding organizers (owner + admins) who split the real trip cost.
+  def committee
+    golfers.where(role: [ :owner, :admin ])
+  end
+
+  # Derived from the selected treasurer golfer so mailers/pay instructions have a name/email.
+  def treasurer_name
+    treasurer&.display_name
+  end
+
+  def treasurer_email
+    treasurer&.email
   end
 
   def regenerate_invite_token!
@@ -48,5 +66,14 @@ class Club < ApplicationRecord
 
   def ensure_invite_token
     self.invite_token ||= self.class.generate_invite_token
+  end
+
+  # The treasurer must be an admin or owner of this same club (guards a forged id).
+  def treasurer_is_a_club_admin
+    return if treasurer.nil?
+
+    unless treasurer.club_id == id && treasurer.admin_or_owner?
+      errors.add(:treasurer, "must be an admin of this club")
+    end
   end
 end

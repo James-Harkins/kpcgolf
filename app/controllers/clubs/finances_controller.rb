@@ -13,6 +13,11 @@ module Clubs
         .sort_by { |gt| gt.golfer.display_name.downcase }
       @nights = @trip.nights.order(:stay_on).to_a
       @rounds_by_date = @trip.rounds.index_by(&:plays_on)
+
+      return unless @trip.total_expenses.positive?
+
+      @breakdown = @trip.admin_cost_breakdown
+      @settlements = @trip.admin_settlements
     end
   end
 end
