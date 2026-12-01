@@ -21,5 +21,7 @@
     <% end %>
   </ul>
 <% else %>
-  <p class="mt-6 text-stone-500">No trips yet.<% if current_golfer.admin_or_owner? %> Create your first one to get started.<% end %></p>
+  <div class="mt-6 card">
+    <p class="text-stone-600">No trips yet.<% if current_golfer.admin_or_owner? %> Create your first one to get started.<% end %></p>
+  </div>
 <% end %>
