@@ -9,7 +9,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     @member_acct = Account.create!(name: "M", email: "m@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
-    @trip = @club.trips.create!(name: "2026", registration_open: true)
+    @trip = @club.trips.create!(name: "2026")
     @trip.activate!
     @course = @club.courses.create!(name: "Pebble")
     @n1 = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
@@ -76,19 +76,23 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert gt.reserved_all_week
   end
 
-  test "default golfers are blocked while registration is closed but admins are not" do
-    @trip.update!(registration_open: false)
+  test "registration is closed until the trip has nights or rounds" do
+    @trip.nights.destroy_all
+    @trip.rounds.destroy_all
 
     login(@member_acct)
     assert_no_difference "GolferTrip.count" do
       post club_register_path(@club), params: { full_trip: "1" }
     end
     assert_redirected_to club_dashboard_path(@club)
+  end
 
-    login(@owner_acct)
-    assert_difference "GolferTrip.count", 1 do
-      post club_register_path(@club), params: { full_trip: "1" }
-    end
+  test "registration opens automatically once a round exists" do
+    @trip.nights.destroy_all
+    @trip.rounds.destroy_all
+    assert_not @trip.registration_open?
+    @trip.rounds.create!(course: @course, cost: 120)
+    assert @trip.registration_open?
   end
 
   test "a golfer can't register twice or with no selection" do
@@ -108,7 +112,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
   test "a non-member cannot reach another club's registration" do
     other = Club.create!(name: "Club B")
-    other_trip = other.trips.create!(name: "B", registration_open: true)
+    other_trip = other.trips.create!(name: "B")
     other_trip.activate!
     login(@member_acct)
 

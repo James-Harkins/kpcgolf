@@ -53,7 +53,7 @@ module Clubs
     end
 
     def trip_params
-      params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :registration_open, :completed)
+      params.require(:trip).permit(:name, :starts_on, :deposit_due_date)
     end
   end
 end

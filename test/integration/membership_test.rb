@@ -61,7 +61,8 @@ class MembershipTest < ActionDispatch::IntegrationTest
   end
 
   test "joining lands on trip registration when a trip is open" do
-    trip = @club.trips.create!(name: "2026", registration_open: true)
+    trip = @club.trips.create!(name: "2026")
+    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
     trip.activate!
 
     post club_join_path(@club), params: {

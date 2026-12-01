@@ -9,7 +9,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     @member_acct = Account.create!(name: "M", email: "m@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
-    @trip = @club.trips.create!(name: "2026", registration_open: true)
+    @trip = @club.trips.create!(name: "2026")
     @trip.activate!
     @gt = GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300)
   end

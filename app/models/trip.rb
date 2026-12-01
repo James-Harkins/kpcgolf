@@ -36,4 +36,9 @@ class Trip < ApplicationRecord
   def first_night
     nights.order(:stay_on).first
   end
+
+  # Registration is open once there's an itinerary to sign up for; no manual toggle.
+  def registration_open?
+    nights.exists? || rounds.exists?
+  end
 end

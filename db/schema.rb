@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_151949) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_184048) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -144,7 +144,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_151949) do
     t.string "name", null: false
     t.date "starts_on"
     t.boolean "completed", default: false, null: false
-    t.boolean "registration_open", default: false, null: false
     t.date "deposit_due_date"
     t.boolean "active", default: false, null: false
     t.datetime "created_at", null: false
