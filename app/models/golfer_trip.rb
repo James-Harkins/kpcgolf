@@ -82,6 +82,10 @@ class GolferTrip < ApplicationRecord
     golfer.nights.where(trip_id: trip_id).count
   end
 
+  def rounds_playing
+    golfer.rounds.where(trip_id: trip_id).count
+  end
+
   # Max, over all nights, of how many of the given golfer_trips occupy that night.
   def self.peak_night_load(golfer_trips)
     load = Hash.new(0)

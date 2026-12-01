@@ -10,6 +10,7 @@
   </div>
   <nav class="flex items-center gap-2">
     <%= link_to "Trips", club_trips_path(current_club), class: "btn-outline" %>
+    <%= link_to "Roster", club_roster_path(current_club), class: "btn-outline" %>
     <% if current_golfer.admin_or_owner? %>
       <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
       <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
@@ -40,6 +41,17 @@
         <% end %>
       </div>
     </div>
+
+    <% if @my_golfer_trip %>
+      <div class="mt-4 subcard">
+        <h3 class="text-sm font-semibold text-stone-700">Your reservation</h3>
+        <p class="mt-1 text-sm text-stone-600">
+          <%= pluralize(@my_golfer_trip.nights_attending, "night") %> ·
+          <%= pluralize(@my_golfer_trip.rounds_playing, "round") %>
+          <% if @my_golfer_trip.is_full_trip %> · Whole Enchilada 🌯<% end %>
+        </p>
+      </div>
+    <% end %>
   <% else %>
     <h2 class="font-bold">No active trip yet</h2>
     <p class="mt-2 text-sm text-stone-600">

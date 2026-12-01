@@ -1,0 +1,55 @@
+<% content_for :title, "Roster — #{current_club.name}" %>
+<% admin = current_golfer.admin_or_owner? %>
+
+<div class="flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Roster</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
+    <% if @trip %>
+      <p class="mt-1 text-sm text-stone-500"><%= @golfer_trips.size %> signed up</p>
+    <% end %>
+  </div>
+  <nav class="flex items-center gap-2">
+    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    <% if admin %>
+      <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
+    <% end %>
+  </nav>
+</div>
+
+<% if @trip.nil? %>
+  <div class="mt-8 card">
+    <h2 class="font-bold">No active trip yet</h2>
+    <p class="mt-2 text-sm text-stone-600">Once your club sets a trip active and golfers sign up, they'll show here.</p>
+  </div>
+<% elsif @golfer_trips.empty? %>
+  <div class="mt-8 card">
+    <p class="text-sm text-stone-600">No one has signed up for <%= @trip.name %> yet.</p>
+  </div>
+<% else %>
+  <div class="mt-6 card">
+    <ul class="divide-y divide-stone-100">
+      <% @golfer_trips.each do |gt| %>
+        <li class="flex items-center justify-between gap-3 py-3">
+          <div>
+            <span class="font-semibold"><%= gt.golfer.display_name %></span>
+            <% if gt.golfer.admin_or_owner? %><span class="badge ml-1">Committee</span><% end %>
+            <% if gt.is_full_trip %><span class="badge ml-1">Whole Enchilada</span><% end %>
+            <div class="text-sm text-stone-500">
+              <%= pluralize(gt.nights_attending, "night") %> · <%= pluralize(gt.rounds_playing, "round") %>
+            </div>
+          </div>
+          <% if admin && !gt.golfer.admin_or_owner? %>
+            <span class="text-sm text-stone-600">
+              <% if gt.is_paid %>
+                <span class="badge">Paid</span>
+              <% else %>
+                Owes <strong><%= money(gt.balance) %></strong>
+              <% end %>
+            </span>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+<% end %>
