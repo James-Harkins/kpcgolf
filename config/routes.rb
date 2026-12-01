@@ -53,7 +53,6 @@ Rails.application.routes.draw do
     end
 
     get "/finances", to: "finances#index", as: :finances
-    get "/roster",   to: "rosters#index", as: :roster
 
     resources :golfer_trips, only: [] do
       member { patch :mark_paid }
@@ -64,6 +63,7 @@ Rails.application.routes.draw do
     get   "/settings",        to: "settings#show",   as: :settings
     patch "/settings",        to: "settings#update"
     post  "/settings/invite", to: "settings#regenerate_invite", as: :regenerate_invite
-    resources :members, only: [ :index, :update, :destroy ]
+    # The club roster (all members, with owner-only role management).
+    resources :members, only: [ :index, :update, :destroy ], path: "roster"
   end
 end

@@ -1,8 +1,8 @@
-<% content_for :title, "Members · #{current_club.name}" %>
+<% content_for :title, "Roster · #{current_club.name}" %>
 
 <div class="card flex flex-wrap items-start justify-between gap-4">
   <div>
-    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Members</p>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Roster</p>
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= current_club.name %></h1>
     <p class="mt-1 text-sm text-stone-500"><%= pluralize(@members.size, "member") %></p>
   </div>
