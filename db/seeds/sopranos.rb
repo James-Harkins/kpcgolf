@@ -1,0 +1,184 @@
+# Two-club demo scenario: the DiMeo (North Jersey) and Lupertazzi (New York) families,
+# each run by its boss, with historical completed trips (houses, beds, tournaments,
+# scores) plus one upcoming active trip. Dev/demo only; destructive (wipes the DB).
+#
+# Run: RBENV_VERSION=3.4.10 rbenv exec ruby bin/rails runner db/seeds/sopranos.rb
+abort("Refusing to run the Sopranos seed in production.") if Rails.env.production?
+
+srand(1821)
+PASSWORD = "longenoughpass1".freeze
+
+puts "Wiping existing data..."
+Account.destroy_all
+Club.destroy_all
+
+def make_golfer(club, full, nick, local, domain, role)
+  account = Account.create!(name: full, email: "#{local}@#{domain}", password: PASSWORD)
+  Golfer.create!(account: account, club: club, nickname: nick, role: role)
+end
+
+def build_house(trip, golfers)
+  house = trip.houses.create!(name: "#{trip.name.split.first} House", address: "1 Fairway Drive", url: "https://www.airbnb.com")
+  rank = 1
+  master = house.bedrooms.create!(name: "Master Suite")
+  master.beds.create!(description: "King, private bath", capacity: 1, rank: rank)
+  rank += 1
+  golfers.drop(1).each_slice(2).with_index do |_pair, i|
+    bedroom = house.bedrooms.create!(name: "Bedroom #{i + 2}")
+    bedroom.beds.create!(description: "Two queens", capacity: 2, rank: rank)
+    rank += 1
+  end
+  house
+end
+
+def assign_beds(trip)
+  slots = trip.beds.order(:rank).flat_map { |bed| Array.new(bed.capacity, bed) }
+  trip.bed_priority_order.each_with_index do |golfer_trip, i|
+    golfer_trip.update!(bed: slots[i]) if slots[i]
+  end
+end
+
+def register(trip, golfer, nights, rounds)
+  golfer_trip = GolferTrip.create!(golfer: golfer, trip: trip, is_full_trip: true)
+  nights.each { |night| golfer.golfer_nights.create!(night: night) }
+  rounds.each { |round| golfer.golfer_rounds.create!(round: round) }
+  if golfer.admin_or_owner?
+    golfer_trip.update!(cost: 0, balance: 0, is_paid: true, reserved_all_week: true)
+  else
+    cost = golfer.trip_net_total_cost(trip.id)
+    golfer_trip.update!(cost: cost, balance: cost)
+  end
+  golfer_trip
+end
+
+def add_itinerary(trip, start, course_names, night_cost, round_cost)
+  courses = course_names.map { |name| trip.club.courses.find_or_create_by!(name: name) }
+  nights = (0..3).map { |i| trip.nights.create!(stay_on: start + i, cost: night_cost) }
+  rounds = (0..3).map do |i|
+    trip.rounds.create!(plays_on: start + i, course: courses[i % courses.size], cost: round_cost,
+                        tee_time: format("%02d:30", 8 + i), is_tournament_round: i >= 2)
+  end
+  [ nights, rounds ]
+end
+
+def run_tournament(trip, golfers, rounds)
+  non_tournament = rounds.reject(&:is_tournament_round)
+  golfers.each do |golfer|
+    non_tournament.each { |round| golfer.golfer_rounds.find_by(round: round).update!(score: rand(74..101)) }
+  end
+  trip.update!(captain_a_id: golfers[0].id, captain_b_id: golfers[1].id,
+               team_a_name: "Team #{golfers[0].display_name}", team_b_name: "Team #{golfers[1].display_name}")
+  TournamentAssignment.generate_for_trip(trip)
+  trip.rounds.tournament.each do |round|
+    TournamentAssignment.where(trip: trip, round: round).distinct.pluck(:matchup_group).each do |group|
+      round.tournament_matchup_results.create!(matchup_group: group, result: %w[A B tie A B].sample)
+    end
+  end
+end
+
+def build_completed_trip(club, name, start, course_names, golfers)
+  trip = club.trips.create!(name: name, deposit_due_date: start - 21)
+  nights, rounds = add_itinerary(trip, start, course_names, 160, 135)
+  build_house(trip, golfers)
+
+  golfers.each_with_index do |golfer, idx|
+    golfer_trip = register(trip, golfer, nights, rounds)
+    next if golfer.admin_or_owner?
+
+    deposit = golfer_trip.deposit_amount
+    deposit_date = trip.deposit_due_date + (idx.odd? ? -6 : 5) # spread on-time vs late deposits
+    golfer_trip.payments.create!(amount: deposit, created_at: deposit_date.to_time)
+    golfer_trip.payments.create!(amount: golfer_trip.cost - deposit, created_at: (start - 3).to_time)
+    golfer_trip.recompute_balance!
+  end
+
+  run_tournament(trip, golfers, rounds)
+  assign_beds(trip)
+  trip.update!(completed: true)
+  puts "  #{name}: #{golfers.size} golfers, tournament + beds set, paid up."
+  trip
+end
+
+def build_active_trip(club, name, start, course_names, golfers)
+  trip = club.trips.create!(name: name, deposit_due_date: Date.current + 20)
+  nights, rounds = add_itinerary(trip, start, course_names, 175, 150)
+  build_house(trip, golfers)
+
+  golfers.each_with_index do |golfer, idx|
+    golfer_trip = register(trip, golfer, nights, rounds)
+    next if golfer.admin_or_owner?
+
+    case idx % 4
+    when 1 then golfer_trip.payments.create!(amount: golfer_trip.cost)            # paid in full
+    when 2 then golfer_trip.payments.create!(amount: golfer_trip.deposit_amount)  # deposit met
+    when 3 then golfer_trip.payments.create!(amount: golfer_trip.deposit_amount / 2) # partial, deposit unmet
+    end
+    golfer_trip.recompute_balance!
+  end
+
+  trip.activate!
+  puts "  #{name}: active, registration open, beds entered but unassigned."
+  trip
+end
+
+ROSTERS = {
+  "North Jersey" => { domain: "dimeo.test", members: [
+    [ "Tony Soprano", "Tony", "tony", :owner ],
+    [ "Christopher Moltisanti", "Christopher", "christopher", :default ],
+    [ "Peter Gualtieri", "Paulie Walnuts", "paulie", :default ],
+    [ "Silvio Dante", "Silvio", "silvio", :default ],
+    [ "Bobby Baccalieri", "Bobby Bacala", "bobby", :default ],
+    [ "Ralph Cifaretto", "Ralphie", "ralph", :default ],
+    [ "Furio Giunta", "Furio", "furio", :default ],
+    [ "Vito Spatafore", "Vito", "vito", :default ],
+    [ "Richie Aprile", "Richie", "richie", :default ],
+    [ "Eugene Pontecorvo", "Eugene", "eugene", :default ],
+    [ "Patsy Parisi", "Patsy", "patsy", :default ],
+    [ "Salvatore Bonpensiero", "Big Pussy", "pussy", :default ],
+    [ "Gigi Cestone", "Gigi", "gigi", :default ]
+  ] },
+  "New York" => { domain: "lupertazzi.test", members: [
+    [ "Carmine Lupertazzi", "Carmine", "carmine", :owner ],
+    [ "John Sacrimoni", "Johnny Sack", "johnny", :default ],
+    [ "Phil Leotardo", "Phil", "phil", :default ],
+    [ "Carmine Lupertazzi Jr.", "Little Carmine", "carmine.jr", :default ],
+    [ "Billy Leotardo", "Billy", "billy", :default ],
+    [ "Gerry Torciano", "Gerry", "gerry", :default ],
+    [ "Rusty Millio", "Rusty", "rusty", :default ],
+    [ "Angelo Garepe", "Angelo", "angelo", :default ],
+    [ "Butch DeConcini", "Butch", "butch", :default ],
+    [ "Faustino Santoro", "Doc", "doc", :default ]
+  ] }
+}.freeze
+
+TRIPS = {
+  "North Jersey" => [
+    [ :completed, "Atlantic City 2024", Date.new(2024, 6, 3), [ "Atlantic City Country Club", "Seaview Bay" ] ],
+    [ :completed, "Myrtle Beach 2025", Date.new(2025, 6, 2), [ "TPC Myrtle Beach", "Caledonia Golf & Fish Club" ] ],
+    [ :active,    "Scottsdale 2027",   Date.new(2027, 5, 10), [ "TPC Scottsdale", "Troon North" ] ]
+  ],
+  "New York" => [
+    [ :completed, "Hilton Head 2024", Date.new(2024, 5, 20), [ "Harbour Town Golf Links", "Palmetto Dunes" ] ],
+    [ :completed, "Pinehurst 2025",   Date.new(2025, 5, 19), [ "Pinehurst No. 2", "Pinehurst No. 4" ] ],
+    [ :active,    "Pebble Beach 2027", Date.new(2027, 5, 17), [ "Pebble Beach Golf Links", "Spyglass Hill" ] ]
+  ]
+}.freeze
+
+ROSTERS.each do |club_name, data|
+  puts "\n#{club_name} (#{data[:domain]})"
+  club = Club.create!(name: club_name)
+  golfers = data[:members].map { |full, nick, local, role| make_golfer(club, full, nick, local, data[:domain], role) }
+
+  TRIPS.fetch(club_name).each do |kind, name, start, courses|
+    if kind == :completed
+      build_completed_trip(club, name, start, courses, golfers)
+    else
+      build_active_trip(club, name, start, courses, golfers)
+    end
+  end
+end
+
+puts "\nDone. Two clubs seeded:"
+Club.find_each do |club|
+  puts "  #{club.name}  ->  kpc.golf/c/#{club.slug}  (boss: #{club.owner.display_name} / #{club.owner.email}, pass: #{PASSWORD})"
+end
