@@ -1,0 +1,82 @@
+<% content_for :title, "Sign up — #{@trip.name}" %>
+<% admin = current_golfer.admin_or_owner? %>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card">
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Trip registration</p>
+    <h1 class="mt-1 text-2xl font-black tracking-tight">Sign up for <%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500">
+      <%= @trip.starts_on ? @trip.starts_on.strftime("%B %-d, %Y") : "Dates TBD" %>
+      <% if admin %> · you ride free as <%= current_golfer.role %><% end %>
+    </p>
+
+    <%= form_with url: club_register_path(current_club), method: :post, class: "mt-6 space-y-6" do %>
+      <% if @nights.any? %>
+        <fieldset>
+          <legend class="font-bold">Nights</legend>
+          <p class="text-xs text-stone-500">Staying every night comps your first night.</p>
+          <div class="mt-3 space-y-2">
+            <% @nights.each do |night| %>
+              <label class="subcard flex items-center justify-between">
+                <span class="flex items-center gap-3">
+                  <%= check_box_tag "nights[]", night.id, false, class: "rounded border-stone-300" %>
+                  <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
+                </span>
+                <span class="font-semibold"><%= money(night.cost) %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+
+      <% if @rounds.any? %>
+        <fieldset>
+          <legend class="font-bold">Rounds</legend>
+          <div class="mt-3 space-y-2">
+            <% @rounds.each do |round| %>
+              <label class="subcard flex items-center justify-between">
+                <span class="flex items-center gap-3">
+                  <%= check_box_tag "rounds[]", round.id, false, class: "rounded border-stone-300" %>
+                  <span>
+                    <span class="font-medium"><%= round.course&.name || "Round" %></span>
+                    <span class="block text-sm text-stone-500">
+                      <%= round.plays_on&.strftime("%a %b %-d") %><% if round.tee_time.present? %> · <%= round.tee_time %><% end %>
+                    </span>
+                  </span>
+                </span>
+                <span class="font-semibold"><%= money(round.cost) %></span>
+              </label>
+            <% end %>
+          </div>
+        </fieldset>
+      <% end %>
+
+      <% if @nights.none? && @rounds.none? %>
+        <p class="text-sm text-stone-600">The organizer hasn't added any nights or rounds yet. Check back soon.</p>
+      <% end %>
+
+      <% if @trip.deposit_due_date.present? && !admin %>
+        <label class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700">
+          <%= check_box_tag "deposit_policy_acknowledged", "1", false, required: true, class: "mt-0.5 rounded border-stone-300" %>
+          <span>
+            I'll pay my 50% deposit by <strong><%= @trip.deposit_due_date.strftime("%B %-d, %Y") %></strong>.
+            Deposits paid on time earn better bed priority.
+          </span>
+        </label>
+      <% end %>
+
+      <% if @nights.any? || @rounds.any? %>
+        <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
+          <%= submit_tag "Sign me up", class: "btn-primary" %>
+          <%= submit_tag "Whole Enchilada 🌯", name: "full_trip", value: "1", class: "btn-outline",
+                data: { turbo_confirm: "Sign up for every night and round?" } %>
+          <span class="text-xs text-stone-500">Whole Enchilada = every night + round.</span>
+        </div>
+      <% end %>
+    <% end %>
+  </div>
+
+  <div class="mt-4 text-center">
+    <%= link_to "← Back to dashboard", club_dashboard_path(current_club), class: "text-sm text-stone-500" %>
+  </div>
+</div>

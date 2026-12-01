@@ -1,0 +1,134 @@
+require "test_helper"
+
+class RegistrationTest < ActionDispatch::IntegrationTest
+  setup do
+    @pw = "longenoughpass1"
+    @club = Club.create!(name: "Club A")
+    @owner_acct = Account.create!(name: "O", email: "o@example.com", password: @pw)
+    @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
+    @member_acct = Account.create!(name: "M", email: "m@example.com", password: @pw)
+    @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
+
+    @trip = @club.trips.create!(name: "2026", registration_open: true)
+    @trip.activate!
+    @course = @club.courses.create!(name: "Pebble")
+    @n1 = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    @n2 = @trip.nights.create!(stay_on: Date.new(2026, 6, 2), cost: 100)
+    @r1 = @trip.rounds.create!(course: @course, plays_on: Date.new(2026, 6, 1), cost: 120)
+  end
+
+  def login(acct)
+    post login_path, params: { email: acct.email, password: @pw }
+  end
+
+  test "the registration form renders for a member" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    login(@member_acct)
+    get club_register_path(@club)
+    assert_response :success
+    assert_select "legend", text: "Nights"
+  end
+
+  test "a default golfer registers for a subset and the cost is the sum" do
+    login(@member_acct)
+    assert_difference "GolferTrip.count", 1 do
+      post club_register_path(@club), params: { nights: [ @n1.id ], rounds: [ @r1.id ] }
+    end
+    gt = @member.golfer_trips.find_by(trip: @trip)
+    assert_equal 220, gt.cost
+    assert_equal 220, gt.balance
+    assert_not gt.is_paid
+    assert_not gt.is_full_trip
+    assert_redirected_to club_dashboard_path(@club)
+  end
+
+  test "Whole Enchilada selects everything and comps the first night" do
+    login(@member_acct)
+    post club_register_path(@club), params: { full_trip: "1" }
+    gt = @member.golfer_trips.find_by(trip: @trip)
+    assert gt.is_full_trip
+    assert_equal 2, @member.golfer_nights.count
+    assert_equal 1, @member.golfer_rounds.count
+    assert_equal 220, gt.cost # 100 + 100 + 120 - 100 (first night comped)
+  end
+
+  test "deposit policy must be acknowledged when a deposit date is set" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    login(@member_acct)
+
+    assert_no_difference "GolferTrip.count" do
+      post club_register_path(@club), params: { nights: [ @n1.id ] }
+    end
+    assert_redirected_to club_register_path(@club)
+
+    assert_difference "GolferTrip.count", 1 do
+      post club_register_path(@club), params: { nights: [ @n1.id ], deposit_policy_acknowledged: "1" }
+    end
+    assert @member.golfer_trips.find_by(trip: @trip).deposit_policy_acknowledged_at.present?
+  end
+
+  test "owners ride free and hold a spot all week" do
+    login(@owner_acct)
+    post club_register_path(@club), params: { full_trip: "1" }
+    gt = @owner.golfer_trips.find_by(trip: @trip)
+    assert_equal 0, gt.cost
+    assert gt.is_paid
+    assert gt.reserved_all_week
+  end
+
+  test "default golfers are blocked while registration is closed but admins are not" do
+    @trip.update!(registration_open: false)
+
+    login(@member_acct)
+    assert_no_difference "GolferTrip.count" do
+      post club_register_path(@club), params: { full_trip: "1" }
+    end
+    assert_redirected_to club_dashboard_path(@club)
+
+    login(@owner_acct)
+    assert_difference "GolferTrip.count", 1 do
+      post club_register_path(@club), params: { full_trip: "1" }
+    end
+  end
+
+  test "a golfer can't register twice or with no selection" do
+    login(@member_acct)
+    post club_register_path(@club), params: { full_trip: "1" }
+
+    assert_no_difference "GolferTrip.count" do
+      post club_register_path(@club), params: { nights: [ @n1.id ] }
+    end
+
+    @member.golfer_trips.destroy_all
+    assert_no_difference "GolferTrip.count" do
+      post club_register_path(@club), params: {}
+    end
+    assert_redirected_to club_register_path(@club)
+  end
+
+  test "a non-member cannot reach another club's registration" do
+    other = Club.create!(name: "Club B")
+    other_trip = other.trips.create!(name: "B", registration_open: true)
+    other_trip.activate!
+    login(@member_acct)
+
+    get club_register_path(other)
+    assert_response :not_found
+    assert_no_difference "GolferTrip.count" do
+      post club_register_path(other), params: { full_trip: "1" }
+    end
+    assert_response :not_found
+  end
+
+  test "a forged night id from another trip is ignored" do
+    other = Club.create!(name: "Club B")
+    other_trip = other.trips.create!(name: "B")
+    foreign_night = other_trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 999)
+    login(@member_acct)
+
+    post club_register_path(@club), params: { nights: [ @n1.id, foreign_night.id ] }
+    gt = @member.golfer_trips.find_by(trip: @trip)
+    assert_equal 100, gt.cost
+    assert_not @member.golfer_nights.exists?(night_id: foreign_night.id)
+  end
+end

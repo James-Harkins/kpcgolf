@@ -18,12 +18,26 @@
 
 <div class="mt-8 card">
   <% if @active_trip %>
-    <div class="flex items-center justify-between">
+    <div class="flex flex-wrap items-center justify-between gap-3">
       <div>
         <h2 class="font-bold">Active trip</h2>
         <p class="mt-1 text-sm text-stone-600"><%= @active_trip.name %></p>
       </div>
-      <%= link_to "Manage", club_trip_path(current_club, @active_trip), class: "btn-primary" %>
+      <div class="flex items-center gap-2">
+        <% if @my_golfer_trip %>
+          <% unless current_golfer.admin_or_owner? %>
+            <span class="text-sm text-stone-600">
+              Balance <strong><%= money(@my_golfer_trip.balance) %></strong>
+              <%= @my_golfer_trip.is_paid ? "· paid" : "" %>
+            </span>
+          <% end %>
+        <% elsif @active_trip.registration_open? || current_golfer.admin_or_owner? %>
+          <%= link_to "Sign up", club_register_path(current_club), class: "btn-primary" %>
+        <% end %>
+        <% if current_golfer.admin_or_owner? %>
+          <%= link_to "Manage", club_trip_path(current_club, @active_trip), class: "btn-outline" %>
+        <% end %>
+      </div>
     </div>
   <% else %>
     <h2 class="font-bold">No active trip yet</h2>
