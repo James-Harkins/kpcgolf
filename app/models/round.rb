@@ -3,6 +3,8 @@ class Round < ApplicationRecord
   belongs_to :course, optional: true
 
   has_many :golfer_rounds, dependent: :destroy
+  has_many :tournament_assignments, dependent: :destroy
+  has_many :tournament_matchup_results, dependent: :destroy
 
   scope :tournament, -> { where(is_tournament_round: true) }
   scope :non_tournament, -> { where(is_tournament_round: false) }

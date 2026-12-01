@@ -9,6 +9,10 @@ class Trip < ApplicationRecord
   has_many :houses, dependent: :destroy
   has_many :bedrooms, through: :houses
   has_many :beds, through: :bedrooms
+  has_many :tournament_assignments, dependent: :destroy
+
+  belongs_to :captain_a, class_name: "Golfer", optional: true
+  belongs_to :captain_b, class_name: "Golfer", optional: true
 
   validates :name, presence: true
 
