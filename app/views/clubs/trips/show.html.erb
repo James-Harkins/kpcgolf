@@ -26,6 +26,22 @@
   <% end %>
 </div>
 
+<% if admin && @rounds.empty? && @nights.empty? %>
+  <div class="mt-8 subcard">
+    <h2 class="font-bold">Set your prices</h2>
+    <p class="mt-2 text-sm text-stone-600">
+      Add each <strong>round</strong> and <strong>night</strong> with a <strong>cost per golfer</strong> —
+      the greens fee for a round, each golfer's share of the house for a night. When golfers register
+      they pick which rounds and nights they're in, and KPC adds up their share automatically
+      (staying every night comps the first). You ride free as an organizer.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <%= link_to "Add a round", new_club_trip_round_path(current_club, @trip), class: "btn-primary" %>
+      <%= link_to "Add a night", new_club_trip_night_path(current_club, @trip), class: "btn-outline" %>
+    </div>
+  </div>
+<% end %>
+
 <!-- Rounds -->
 <section class="mt-8">
   <div class="flex items-center justify-between">
