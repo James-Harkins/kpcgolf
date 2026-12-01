@@ -1,0 +1,108 @@
+<% content_for :title, "Bed week · #{@trip.name}" %>
+
+<div class="card flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Bed week</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500">
+      Names colored by deposit tier. A reserved bed shows "away" on nights its golfer is gone; otherwise it shows "open".
+    </p>
+  </div>
+  <nav class="flex items-center gap-2">
+    <%= link_to "Edit assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
+  </nav>
+</div>
+
+<% if @houses.empty? %>
+  <div class="mt-6 card">
+    <h2 class="font-bold">No houses yet</h2>
+    <p class="mt-2 text-sm text-stone-600">Add houses and beds before the week grid can show anything.</p>
+  </div>
+<% else %>
+  <% @houses.each do |house| %>
+    <div class="mt-6 card">
+      <h2 class="text-lg font-bold"><%= house.name %></h2>
+      <% house.bedrooms.each do |bedroom| %>
+        <h3 class="mt-4 text-sm font-semibold text-stone-700"><%= bedroom.name %></h3>
+        <div class="mt-2 overflow-x-auto">
+          <table class="w-full text-sm">
+            <thead>
+              <tr class="text-stone-500">
+                <th class="py-2 pr-3 text-left font-medium">Bed</th>
+                <% @nights.each do |night| %>
+                  <th class="py-2 px-2 text-center font-medium"><%= night.stay_on.strftime("%a %-m/%-d") %></th>
+                <% end %>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-stone-100">
+              <% bedroom.beds.sort_by(&:rank).each do |bed| %>
+                <% @slot_grids[bed.id].each_with_index do |slot_nights, slot_index| %>
+                  <tr>
+                    <td class="py-2 pr-3">
+                      <span class="font-semibold">#<%= bed.rank %></span> <%= bed.description %>
+                      <% if bed.capacity > 1 %><span class="text-xs text-stone-400">(slot <%= slot_index + 1 %>)</span><% end %>
+                    </td>
+                    <% @nights.each do |night| %>
+                      <% occupant = slot_nights[night.id] %>
+                      <% if occupant.nil? %>
+                        <td class="py-2 px-2 text-center text-stone-300 italic">open</td>
+                      <% elsif @attending.include?([ occupant.golfer_id, night.id ]) %>
+                        <td class="py-2 px-2 text-center <%= tier_class(occupant.bed_priority_tier) %>"><%= occupant.golfer.display_name %></td>
+                      <% else %>
+                        <td class="py-2 px-2 text-center bg-stone-50 <%= tier_class(occupant.bed_priority_tier) %>">
+                          <%= occupant.golfer.display_name %>
+                          <span class="block text-xs font-normal italic text-stone-400">away</span>
+                        </td>
+                      <% end %>
+                    <% end %>
+                  </tr>
+                <% end %>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      <% end %>
+    </div>
+  <% end %>
+
+  <div class="mt-6 card">
+    <h2 class="text-lg font-bold">Not yet assigned a bed</h2>
+    <div class="mt-3 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-stone-500">
+            <th class="py-2 pr-3 text-left font-medium">Golfer</th>
+            <% @nights.each do |night| %>
+              <th class="py-2 px-2 text-center font-medium"><%= night.stay_on.strftime("%a %-m/%-d") %></th>
+            <% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+          <% if @unassigned.empty? %>
+            <tr><td class="py-2 text-stone-400" colspan="<%= @nights.length + 1 %>">Everyone registered has a bed.</td></tr>
+          <% end %>
+          <% @unassigned.each do |golfer_trip| %>
+            <tr>
+              <td class="py-2 pr-3 <%= tier_class(golfer_trip.bed_priority_tier) %>"><%= golfer_trip.golfer.display_name %></td>
+              <% @nights.each do |night| %>
+                <% if @attending.include?([ golfer_trip.golfer_id, night.id ]) %>
+                  <td class="py-2 px-2 text-center bg-amber-50 text-amber-700">needs bed</td>
+                <% else %>
+                  <td class="py-2 px-2 text-center text-stone-300">-</td>
+                <% end %>
+              <% end %>
+            </tr>
+          <% end %>
+          <tr class="font-semibold">
+            <td class="py-2 pr-3">Attending / spots</td>
+            <% @nights.each do |night| %>
+              <% count = @attending_by_night.fetch(night.id, 0) %>
+              <td class="py-2 px-2 text-center <%= "text-red-600" if count > @total_spots %>"><%= count %> / <%= @total_spots %></td>
+            <% end %>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+<% end %>

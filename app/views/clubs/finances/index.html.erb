@@ -5,9 +5,12 @@
     <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Finances</p>
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
   </div>
-  <nav class="flex items-center gap-2">
+  <nav class="flex flex-wrap items-center gap-2">
     <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
     <%= link_to "Roster", club_roster_path(current_club), class: "btn-outline" %>
+    <% if @trip %>
+      <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
+    <% end %>
   </nav>
 </div>
 
