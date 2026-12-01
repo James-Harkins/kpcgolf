@@ -4,6 +4,7 @@ Rails.application.routes.draw do
 
   # --- Public apex (kpc.golf) ---
   root "pages#home"
+  get "/the-kpc-model", to: "pages#kpc_model", as: :kpc_model
 
   # Start your club (the funnel) + auth
   get  "/start",  to: "clubs#new",     as: :start

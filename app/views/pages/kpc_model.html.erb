@@ -1,0 +1,106 @@
+<% content_for :title, "The KPC Model — KPC" %>
+
+<div class="card">
+  <section>
+    <h1 class="text-3xl font-black tracking-tight sm:text-4xl">The KPC Model</h1>
+    <p class="mt-4 text-stone-700">
+      Every rule here exists for one reason: to make a big group trip <strong>efficient, fair, and
+      hassle-free</strong>. None of it is complicated once you see the why. Here's how a KPC trip runs.
+    </p>
+  </section>
+
+  <div class="mt-6 space-y-3">
+    <div class="subcard">
+      <h2 class="text-lg font-bold">1 · Pay for what you play</h2>
+      <p class="mt-2 text-stone-700">
+        Everyone picks their own rounds and nights, and your number is built from exactly that — your golf,
+        your lodging, your meals. The guy who flies in for two rounds and the guy who plays all five both pay
+        a fair share, and nobody's quietly subsidizing anybody. No "let's just split it evenly" math that
+        punishes whoever did less.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">2 · Meals are handled</h2>
+      <p class="mt-2 text-stone-700">
+        A couple of the guys run the shopping and do the cooking, and it's baked right into your cost — no
+        nightly "where do you want to eat," no $80 steakhouse tab, no herding 25 drunk golfers to a
+        restaurant. You eat like kings in the house for a fraction of what going out would run you. That's
+        the whole point of one big house: buy in bulk, cook for the group, split it down.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">3 · Go all-in, save a night</h2>
+      <p class="mt-2 text-stone-700">
+        Do the Whole Enchilada — every night, every round — and your first night's lodging is on the house.
+        The full-week guys are what make the house economics work in the first place, so they get the break.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">4 · Beds are earned, not grabbed</h2>
+      <p class="mt-2 text-stone-700">
+        The best beds go to whoever stays the most nights <em>and</em> pays their deposit earliest — not
+        whoever shouts first or commits last. Nobody can book a big house on promises; money down early is
+        what makes the trip real. So the guys who make it real get the good rooms. Everyone sees the same
+        rules up front.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">5 · The house fills by the night, not the head</h2>
+      <p class="mt-2 text-stone-700">
+        A guy who leaves Thursday and a guy who rolls in Friday can share a bed — because they're never
+        there the same night. More buddies get to come, and you're not paying for empty pillows. The app
+        counts spots per night, so the house runs at full value instead of full price.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">6 · The committee earns their keep</h2>
+      <p class="mt-2 text-stone-700">
+        The handful of guys who book the house, run the groceries, cook, and chase the money don't pay
+        retail — they split the trip's real cost evenly between them, which comes in under what everyone
+        else pays, and they get first crack at the beds. It's not a freebie; it's a fair cut for doing the
+        work nobody else wants to do.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">7 · It ends in a battle</h2>
+      <p class="mt-2 text-stone-700">
+        The last rounds turn into a tournament — the app seeds balanced teams off everyone's scores so the
+        matchups are actually close, then tracks the results. You leave with a champion and a story that
+        outlives the hangover, not just 25 guys hacking it around.
+      </p>
+    </div>
+
+    <div class="subcard">
+      <h2 class="text-lg font-bold">8 · One ledger, zero chasing</h2>
+      <p class="mt-2 text-stone-700">
+        Deposits, balances, who's square and who still owes — all in one place, updated the second a payment
+        lands. Nobody has to be the guy playing Venmo detective in August.
+      </p>
+    </div>
+  </div>
+</div>
+
+<section class="mt-8 rounded-2xl bg-emerald-700/90 px-6 py-8 text-white backdrop-blur-sm sm:px-10">
+  <div class="sm:flex sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-2xl font-bold">That's the system. It's just fair.</h2>
+      <p class="mt-2 max-w-xl text-emerald-50">Spin up your club and run your next trip on it — free.</p>
+    </div>
+    <div class="mt-5 flex items-center gap-3 sm:mt-0">
+      <%= link_to "Start your club", start_path,
+            class: "inline-block rounded-lg bg-white px-5 py-3 font-semibold text-emerald-800 hover:bg-emerald-50" %>
+      <%= link_to "Have us run it", concierge_path,
+            class: "inline-block rounded-lg px-5 py-3 font-semibold text-white/90 hover:bg-white/10" %>
+    </div>
+  </div>
+</section>
+
+<p class="mt-6 text-center text-xs italic text-stone-500">
+  P.S. a "kitchen pass" is the permission slip from home. The rest of the name writes itself.
+</p>

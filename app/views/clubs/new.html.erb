@@ -1,53 +1,52 @@
 <% content_for :title, "Start your club — KPC" %>
+<% content_for :body_class, "bg-course-2" %>
 
 <div class="mx-auto max-w-md">
-  <h1 class="text-2xl font-bold">Start your club</h1>
-  <p class="mt-2 text-sm text-stone-600">
-    Your club is your crew — it owns your trips, golfers, and courses. You'll be the owner.
-  </p>
+  <div class="card">
+    <h1 class="text-2xl font-bold">Start your club</h1>
+    <p class="mt-2 text-sm text-stone-600">
+      Your club is your crew: it covers your trips, golfers, and courses. You'll be the owner.
+      You can appoint other admins from your crew, but anyone who signs up for your club will come in
+      as a default golfer who pays retail.
+    </p>
 
-  <%= form_with url: clubs_path, method: :post, class: "mt-6 space-y-5" do %>
-    <% unless logged_in? %>
-      <%= fields_for :account, @account do |a| %>
+    <%= form_with url: clubs_path, method: :post, class: "mt-6 space-y-5" do %>
+      <% unless logged_in? %>
+        <%= fields_for :account, @account do |a| %>
+          <div>
+            <%= a.label :name, "Your name", class: "label" %>
+            <%= a.text_field :name, autofocus: true, autocomplete: "name", class: "input" %>
+          </div>
+          <div>
+            <%= a.label :email, "Email", class: "label" %>
+            <%= a.email_field :email, autocomplete: "email", class: "input" %>
+          </div>
+          <div>
+            <%= a.label :password, "Password", class: "label" %>
+            <%= a.password_field :password, autocomplete: "new-password", class: "input" %>
+            <p class="mt-1 text-xs text-stone-500">At least 12 characters.</p>
+          </div>
+          <div>
+            <%= a.label :password_confirmation, "Confirm password", class: "label" %>
+            <%= a.password_field :password_confirmation, autocomplete: "new-password", class: "input" %>
+          </div>
+        <% end %>
+      <% end %>
+
+      <%= fields_for :club, @club do |c| %>
         <div>
-          <%= a.label :name, "Your name", class: "block text-sm font-medium text-stone-700" %>
-          <%= a.text_field :name, autofocus: true, autocomplete: "name",
-                class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-        </div>
-        <div>
-          <%= a.label :email, "Email", class: "block text-sm font-medium text-stone-700" %>
-          <%= a.email_field :email, autocomplete: "email",
-                class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-        </div>
-        <div>
-          <%= a.label :password, "Password", class: "block text-sm font-medium text-stone-700" %>
-          <%= a.password_field :password, autocomplete: "new-password",
-                class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-          <p class="mt-1 text-xs text-stone-500">At least 12 characters.</p>
-        </div>
-        <div>
-          <%= a.label :password_confirmation, "Confirm password", class: "block text-sm font-medium text-stone-700" %>
-          <%= a.password_field :password_confirmation, autocomplete: "new-password",
-                class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
+          <%= c.label :name, "Club name", class: "label" %>
+          <%= c.text_field :name, placeholder: "e.g. Mike's Crew", autofocus: logged_in?, class: "input" %>
         </div>
       <% end %>
+
+      <%= submit_tag "Create club", class: "btn-primary w-full" %>
     <% end %>
 
-    <%= fields_for :club, @club do |c| %>
-      <div>
-        <%= c.label :name, "Club name", class: "block text-sm font-medium text-stone-700" %>
-        <%= c.text_field :name, placeholder: "e.g. Mike's Crew", autofocus: logged_in?,
-              class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-      </div>
+    <% unless logged_in? %>
+      <p class="mt-5 border-t border-stone-100 pt-4 text-sm text-stone-600">
+        Already have an account? <%= link_to "Sign in", login_path, class: "font-semibold text-emerald-700" %>.
+      </p>
     <% end %>
-
-    <%= submit_tag "Create club",
-          class: "w-full cursor-pointer rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white hover:bg-emerald-800" %>
-  <% end %>
-
-  <% unless logged_in? %>
-    <p class="mt-4 text-sm text-stone-600">
-      Already have an account? <%= link_to "Sign in", login_path, class: "font-semibold text-emerald-700" %>.
-    </p>
-  <% end %>
+  </div>
 </div>

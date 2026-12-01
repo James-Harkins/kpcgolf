@@ -1,34 +1,32 @@
 <% content_for :title, "Concierge — KPC" %>
+<% content_for :body_class, "bg-course-3" %>
 
 <div class="mx-auto max-w-md">
-  <h1 class="text-2xl font-bold">Let us run your trip</h1>
-  <p class="mt-2 text-sm text-stone-600">
-    Tell us about your group and we'll get back to you about handling the house, tee times,
-    meals, and the money — start to finish.
-  </p>
+  <div class="card">
+    <h1 class="text-2xl font-bold">Let us run your trip</h1>
+    <p class="mt-2 text-sm text-stone-600">
+      Tell us about your group and we'll get back to you about handling the house, tee times,
+      meals, and the money, from start to finish. You just show up, cook, and settle in.
+    </p>
 
-  <%= form_with model: @inquiry, url: concierge_path, method: :post, scope: :concierge_inquiry, class: "mt-6 space-y-4" do |f| %>
-    <div>
-      <%= f.label :name, "Your name", class: "block text-sm font-medium text-stone-700" %>
-      <%= f.text_field :name, autofocus: true,
-            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-    </div>
-    <div>
-      <%= f.label :email, "Email", class: "block text-sm font-medium text-stone-700" %>
-      <%= f.email_field :email,
-            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-    </div>
-    <div>
-      <%= f.label :group_size, "Roughly how many guys?", class: "block text-sm font-medium text-stone-700" %>
-      <%= f.text_field :group_size, placeholder: "e.g. 20–30",
-            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-    </div>
-    <div>
-      <%= f.label :message, "What are you thinking?", class: "block text-sm font-medium text-stone-700" %>
-      <%= f.text_area :message, rows: 4,
-            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
-    </div>
-    <%= f.submit "Send inquiry",
-          class: "w-full cursor-pointer rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white hover:bg-emerald-800" %>
-  <% end %>
+    <%= form_with model: @inquiry, url: concierge_path, method: :post, scope: :concierge_inquiry, class: "mt-6 space-y-4" do |f| %>
+      <div>
+        <%= f.label :name, "Your name", class: "label" %>
+        <%= f.text_field :name, autofocus: true, class: "input" %>
+      </div>
+      <div>
+        <%= f.label :email, "Email", class: "label" %>
+        <%= f.email_field :email, class: "input" %>
+      </div>
+      <div>
+        <%= f.label :group_size, "Roughly how many guys?", class: "label" %>
+        <%= f.text_field :group_size, placeholder: "e.g. 20–30", class: "input" %>
+      </div>
+      <div>
+        <%= f.label :message, "What are you thinking?", class: "label" %>
+        <%= f.text_area :message, rows: 4, class: "input" %>
+      </div>
+      <%= f.submit "Send inquiry", class: "btn-primary w-full" %>
+    <% end %>
+  </div>
 </div>

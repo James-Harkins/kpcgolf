@@ -1,51 +1,62 @@
 <% content_for :title, "KPC — plan your buddies' golf trip" %>
 
+<%# Looping video background (ported from the KPC deployment) + readability scrim. %>
+<video autoplay muted loop playsinline id="bg-video" poster="/course_1.jpg">
+  <source src="/golf_course_1.mp4" type="video/mp4">
+</video>
+<div id="bg-scrim"></div>
+
 <section class="py-10 sm:py-16">
   <div class="max-w-2xl">
-    <p class="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-700">The trip commissioner's operating system</p>
-    <h1 class="text-4xl font-black leading-tight tracking-tight sm:text-5xl">
-      Run the trip. Skip the spreadsheet.
+    <p class="mb-3 text-sm font-semibold uppercase tracking-wide text-emerald-300">The Golf Tripper's operating system</p>
+    <h1 class="text-4xl font-black leading-tight tracking-tight text-white sm:text-5xl">
+      Ditch your spreadsheet.
     </h1>
-    <p class="mt-5 text-lg text-stone-600">
-      KPC handles the part nobody wants to do: who's in, which rounds and nights, what everyone
-      owes, and who's actually paid. You rally the guys — KPC does the math.
+    <p class="mt-5 text-lg text-stone-100">
+      KPC handles the part no one wants to manage: who's in, which rounds and nights, what everyone
+      owes, and who's actually paid. You rally the bros and KPC does the math.
     </p>
     <div class="mt-8 flex flex-wrap items-center gap-3">
       <%= link_to "Start your club", start_path,
-            class: "rounded-lg bg-emerald-700 px-5 py-3 text-base font-semibold text-white hover:bg-emerald-800" %>
+            class: "rounded-lg bg-emerald-600 px-5 py-3 text-base font-semibold text-white hover:bg-emerald-500" %>
       <%= link_to "Want us to run it for you?", concierge_path,
-            class: "rounded-lg px-5 py-3 text-base font-semibold text-emerald-700 hover:bg-emerald-50" %>
+            class: "rounded-lg px-5 py-3 text-base font-semibold text-white/90 hover:bg-white/10" %>
+    </div>
+    <p class="mt-4">
+      <%= link_to "See the KPC Model →", kpc_model_path, class: "text-sm font-semibold text-emerald-300 hover:text-emerald-200" %>
+    </p>
+  </div>
+</section>
+
+<section class="my-6 rounded-2xl bg-black/35 p-6 backdrop-blur-sm sm:p-8">
+  <div class="grid gap-6 sm:grid-cols-3">
+    <div>
+      <h3 class="font-bold text-white">Register &amp; split costs</h3>
+      <p class="mt-2 text-sm text-stone-200">
+        Golfers pick their rounds and nights. KPC calculates each guy's share automatically.
+      </p>
+    </div>
+    <div>
+      <h3 class="font-bold text-white">Track every payment</h3>
+      <p class="mt-2 text-sm text-stone-200">
+        Running ledger per golfer: deposits, balances, due dates. No more chasing anyone down on Venmo.
+      </p>
+    </div>
+    <div>
+      <h3 class="font-bold text-white">Built for the annual trip</h3>
+      <p class="mt-2 text-sm text-stone-200">
+        Beds by payment priority, an end-of-trip tournament, year-over-year history. The whole thing.
+      </p>
     </div>
   </div>
 </section>
 
-<section class="grid gap-6 border-t border-stone-200 py-12 sm:grid-cols-3">
-  <div>
-    <h3 class="font-bold">Register & split costs</h3>
-    <p class="mt-2 text-sm text-stone-600">
-      Golfers pick their rounds and nights; KPC calculates each guy's share automatically.
-    </p>
-  </div>
-  <div>
-    <h3 class="font-bold">Track every payment</h3>
-    <p class="mt-2 text-sm text-stone-600">
-      A running ledger per golfer — deposits, balances, who still owes. No more chasing Venmo.
-    </p>
-  </div>
-  <div>
-    <h3 class="font-bold">Built for the annual trip</h3>
-    <p class="mt-2 text-sm text-stone-600">
-      Beds by payment priority, an end-of-trip tournament, year-over-year history. The whole thing.
-    </p>
-  </div>
-</section>
-
-<section class="rounded-2xl bg-emerald-700 px-6 py-8 text-white sm:px-10">
+<section class="mt-6 rounded-2xl bg-emerald-700/90 px-6 py-8 text-white backdrop-blur-sm sm:px-10">
   <div class="sm:flex sm:items-center sm:justify-between">
     <div>
-      <h2 class="text-2xl font-bold">Don't want to be the commissioner?</h2>
+      <h2 class="text-2xl font-bold">Don't want to run the show?</h2>
       <p class="mt-2 max-w-xl text-emerald-50">
-        We'll source the house, lock tee times, plan the meals, and handle the money — you just show up.
+        We'll source the house, lock tee times, plan the meals, and handle the money. All you have to do is show up.
       </p>
     </div>
     <%= link_to "Ask about concierge", concierge_path,

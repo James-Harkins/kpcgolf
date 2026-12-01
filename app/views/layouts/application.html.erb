@@ -14,16 +14,20 @@
     <%= javascript_importmap_tags %>
   </head>
 
-  <body class="h-full bg-stone-50 text-stone-900 antialiased">
+  <body class="h-full text-stone-900 antialiased <%= content_for(:body_class) %>">
     <header class="border-b border-stone-200 bg-white">
       <div class="mx-auto flex h-16 max-w-5xl items-center justify-between px-5">
-        <%= link_to "KPC", root_path, class: "text-xl font-black tracking-tight text-emerald-700" %>
+        <div class="flex items-baseline gap-3">
+          <%= link_to "KPC", root_path, class: "text-xl font-black tracking-tight text-emerald-700" %>
+          <span class="hidden text-sm font-bold italic text-black sm:inline">It's the most wonderful time of the year...</span>
+        </div>
         <nav class="flex items-center gap-3 text-sm font-medium">
           <% if logged_in? %>
             <span class="hidden text-stone-500 sm:inline"><%= current_account.email %></span>
             <%= button_to "Sign out", logout_path, method: :delete,
                   class: "rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100" %>
           <% else %>
+            <%= link_to "The KPC Model", kpc_model_path, class: "hidden rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100 sm:inline" %>
             <%= link_to "Sign in", login_path, class: "rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100" %>
             <%= link_to "Start your club", start_path,
                   class: "rounded-md bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800" %>

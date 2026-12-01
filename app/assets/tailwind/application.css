@@ -14,12 +14,57 @@
     @apply block text-sm font-medium text-stone-700;
   }
   .input {
-    @apply mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600;
+    @apply mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 focus:border-emerald-600;
   }
   .card {
     @apply rounded-2xl border border-stone-200 bg-white p-6;
   }
+  .subcard {
+    @apply rounded-xl border border-stone-200 bg-stone-50 p-5;
+  }
   .badge {
     @apply inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800;
   }
+}
+
+/* Static golf-course background on every page (the landing's video sits on top of it). */
+body {
+  background:
+    linear-gradient(rgba(245, 245, 244, 0.45), rgba(245, 245, 244, 0.6)),
+    url("/course_1.jpg") center / cover no-repeat fixed;
+}
+
+/* Per-page background overrides (login/register), ported from the KPC deployment. */
+.bg-course-2 {
+  background:
+    linear-gradient(rgba(245, 245, 244, 0.45), rgba(245, 245, 244, 0.6)),
+    url("/course_2.jpg") center / cover no-repeat fixed;
+}
+.bg-course-3 {
+  background:
+    linear-gradient(rgba(245, 245, 244, 0.45), rgba(245, 245, 244, 0.6)),
+    url("/course_3.jpg") center / cover no-repeat fixed;
+}
+.bg-course-4 {
+  background:
+    linear-gradient(rgba(245, 245, 244, 0.45), rgba(245, 245, 244, 0.6)),
+    url("/course_4.jpg") center / cover no-repeat fixed;
+}
+
+/* Full-viewport looping video background (home page), ported from the KPC deployment. */
+#bg-video {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  object-fit: cover;
+  z-index: -10;
+}
+
+#bg-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: -9;
+  background: linear-gradient(to bottom, rgba(12, 20, 14, 0.55), rgba(12, 20, 14, 0.78));
 }
