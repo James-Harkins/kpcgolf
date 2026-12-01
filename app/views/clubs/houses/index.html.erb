@@ -1,0 +1,62 @@
+<% content_for :title, "Houses · #{@trip.name}" %>
+
+<div class="card flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Houses</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500">
+      <%= pluralize(@trip.total_bed_spots, "bed spot") %> across <%= pluralize(@houses.size, "house") %>
+    </p>
+  </div>
+  <nav class="flex flex-wrap items-center gap-2">
+    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Bed assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Add house", new_club_trip_house_path(current_club, @trip), class: "btn-primary" %>
+  </nav>
+</div>
+
+<% if @houses.any? %>
+  <% @houses.each do |house| %>
+    <div class="mt-6 card">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-bold"><%= house.name %></h2>
+          <% if house.address.present? %><p class="text-sm text-stone-500"><%= house.address %></p><% end %>
+          <% if house.url.present? %>
+            <p class="text-sm"><%= link_to "Listing", house.url, class: "text-emerald-700", target: "_blank", rel: "noopener" %></p>
+          <% end %>
+        </div>
+        <div class="flex items-center gap-2">
+          <%= link_to "Edit", edit_club_trip_house_path(current_club, @trip, house), class: "btn-outline" %>
+          <%= button_to "Remove", club_trip_house_path(current_club, @trip, house), method: :delete,
+                form: { data: { turbo_confirm: "Remove #{house.name} and its beds?" } }, class: "btn-danger" %>
+        </div>
+      </div>
+
+      <% if house.beds.any? %>
+        <ul class="mt-4 divide-y divide-stone-100">
+          <% house.bedrooms.each do |bedroom| %>
+            <% bedroom.beds.sort_by(&:rank).each do |bed| %>
+              <li class="flex items-center justify-between py-2 text-sm">
+                <span><span class="font-semibold">#<%= bed.rank %></span> · <%= bedroom.name %> · <%= bed.description %></span>
+                <span class="badge">sleeps <%= bed.capacity %></span>
+              </li>
+            <% end %>
+          <% end %>
+        </ul>
+      <% else %>
+        <p class="mt-3 text-sm text-stone-500">No beds in this house yet.</p>
+      <% end %>
+    </div>
+  <% end %>
+<% else %>
+  <div class="mt-6 card">
+    <h2 class="font-bold">No houses yet</h2>
+    <p class="mt-2 text-sm text-stone-600">
+      Add the rental houses and their beds, then rank the beds so KPC can order golfers by deposit priority when you assign them.
+    </p>
+    <div class="mt-4">
+      <%= link_to "Add a house", new_club_trip_house_path(current_club, @trip), class: "btn-primary" %>
+    </div>
+  </div>
+<% end %>

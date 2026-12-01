@@ -112,6 +112,22 @@
   <% end %>
 </section>
 
+<% if admin %>
+  <section class="mt-8 card">
+    <h2 class="text-lg font-bold">Lodging</h2>
+    <p class="mt-1 text-sm text-stone-600">
+      Enter the houses and beds, then assign golfers by deposit priority and check the week grid.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <% if current_golfer.owner? %>
+        <%= link_to "Houses", club_trip_houses_path(current_club, @trip), class: "btn-outline" %>
+      <% end %>
+      <%= link_to "Bed assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
+      <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
+    </div>
+  </section>
+<% end %>
+
 <div class="mt-8">
   <%= link_to "← All trips", club_trips_path(current_club), class: "text-sm text-stone-500" %>
 </div>
