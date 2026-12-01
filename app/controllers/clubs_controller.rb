@@ -1,0 +1,35 @@
+class ClubsController < ApplicationController
+  # "Start your club" — the public funnel. Creates the account (if new) + club +
+  # owner golfer in one transaction, then signs the owner in.
+  def new
+    @account = current_account || Account.new
+    @club = Club.new
+  end
+
+  def create
+    @account = current_account || Account.new(account_params)
+    @club = Club.new(club_params)
+
+    ActiveRecord::Base.transaction do
+      @account.save! unless @account.persisted?
+      @club.save!
+      Golfer.create!(account: @account, club: @club, role: :owner)
+    end
+
+    log_in(@account) unless logged_in?
+    redirect_to club_dashboard_path(@club), notice: "Your club is live — let's set up your first trip."
+  rescue ActiveRecord::RecordInvalid
+    flash.now[:alert] = (@account.errors.full_messages + @club.errors.full_messages).to_sentence
+    render :new, status: :unprocessable_entity
+  end
+
+  private
+
+  def account_params
+    params.require(:account).permit(:name, :email, :password, :password_confirmation)
+  end
+
+  def club_params
+    params.require(:club).permit(:name)
+  end
+end

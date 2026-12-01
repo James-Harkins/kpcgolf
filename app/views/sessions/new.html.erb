@@ -1,0 +1,24 @@
+<% content_for :title, "Sign in — KPC" %>
+
+<div class="mx-auto max-w-sm">
+  <h1 class="text-2xl font-bold">Sign in</h1>
+
+  <%= form_with url: login_path, method: :post, class: "mt-6 space-y-4" do %>
+    <div>
+      <%= label_tag :email, "Email", class: "block text-sm font-medium text-stone-700" %>
+      <%= email_field_tag :email, params[:email], autofocus: true, autocomplete: "email",
+            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
+    </div>
+    <div>
+      <%= label_tag :password, "Password", class: "block text-sm font-medium text-stone-700" %>
+      <%= password_field_tag :password, nil, autocomplete: "current-password",
+            class: "mt-1 w-full rounded-lg border border-stone-300 px-3 py-2 focus:border-emerald-600 focus:ring-emerald-600" %>
+    </div>
+    <%= submit_tag "Sign in",
+          class: "w-full cursor-pointer rounded-lg bg-emerald-700 px-4 py-2.5 font-semibold text-white hover:bg-emerald-800" %>
+  <% end %>
+
+  <p class="mt-4 text-sm text-stone-600">
+    New here? <%= link_to "Start your club", start_path, class: "font-semibold text-emerald-700" %>.
+  </p>
+</div>

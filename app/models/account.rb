@@ -1,0 +1,38 @@
+class Account < ApplicationRecord
+  has_secure_password
+
+  has_many :golfers, dependent: :destroy
+  has_many :clubs, through: :golfers
+
+  before_validation :normalize_email
+
+  validates :name, presence: true
+  validates :email, presence: true,
+                    uniqueness: { case_sensitive: false },
+                    format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :password, length: { minimum: 12 }, allow_nil: true
+
+  # Password reset: SHA-256 hashed token, 2-hour expiry (ported pattern from ~/kpc Golfer).
+  def generate_password_reset!
+    token = SecureRandom.urlsafe_base64
+    update!(reset_digest: Digest::SHA256.hexdigest(token), reset_sent_at: Time.current)
+    token
+  end
+
+  def password_reset_valid?(token)
+    return false if reset_digest.blank? || reset_sent_at.blank?
+    return false if reset_sent_at < 2.hours.ago
+
+    ActiveSupport::SecurityUtils.secure_compare(reset_digest, Digest::SHA256.hexdigest(token))
+  end
+
+  def clear_password_reset!
+    update!(reset_digest: nil, reset_sent_at: nil)
+  end
+
+  private
+
+  def normalize_email
+    self.email = email.to_s.downcase.strip
+  end
+end

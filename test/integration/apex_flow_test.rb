@@ -1,0 +1,60 @@
+require "test_helper"
+
+class ApexFlowTest < ActionDispatch::IntegrationTest
+  test "landing page renders with the start CTA" do
+    get root_path
+    assert_response :success
+    assert_select "a", text: "Start your club"
+  end
+
+  test "start your club creates account, club and owner golfer, then signs in" do
+    assert_difference [ "Account.count", "Club.count", "Golfer.count" ], 1 do
+      post clubs_path, params: {
+        account: { name: "Mike", email: "mike@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
+        club: { name: "Mikes Crew" }
+      }
+    end
+    club = Club.last
+    assert_redirected_to club_dashboard_path(club)
+    assert_equal "owner", Golfer.last.role
+    follow_redirect!
+    assert_response :success
+  end
+
+  test "invalid signup re-renders the form without creating records" do
+    assert_no_difference "Account.count" do
+      post clubs_path, params: {
+        account: { name: "Mike", email: "bad", password: "short" },
+        club: { name: "" }
+      }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "sign in then sign out" do
+    acct = Account.create!(name: "Mike", email: "mike@example.com", password: "longenoughpass1")
+    club = Club.create!(name: "Crew")
+    Golfer.create!(account: acct, club: club, role: :owner)
+
+    post login_path, params: { email: "mike@example.com", password: "longenoughpass1" }
+    assert_redirected_to club_dashboard_path(club)
+
+    delete logout_path
+    assert_redirected_to root_path
+  end
+
+  test "bad credentials are rejected" do
+    Account.create!(name: "Mike", email: "mike@example.com", password: "longenoughpass1")
+    post login_path, params: { email: "mike@example.com", password: "wrongpassword1" }
+    assert_response :unprocessable_entity
+  end
+
+  test "concierge inquiry enqueues an email to the concierge inbox" do
+    assert_enqueued_emails 1 do
+      post concierge_path, params: {
+        concierge_inquiry: { name: "Mike", email: "mike@example.com", group_size: "24", message: "Run my trip please" }
+      }
+    end
+    assert_redirected_to root_path
+  end
+end
