@@ -43,6 +43,15 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert trip.reload.active
   end
 
+  test "the night form renders with the cost estimator" do
+    login(@owner_a)
+    trip = @club_a.trips.create!(name: "2026 Trip")
+    get new_club_trip_night_path(@club_a, trip)
+    assert_response :success
+    assert_select "[data-controller='cost-estimator']"
+    assert_select "summary", text: /Estimate it/
+  end
+
   test "a logged-in non-member cannot view or mutate another club's trip" do
     trip_b = @club_b.trips.create!(name: "B Trip")
     login(@owner_a)
