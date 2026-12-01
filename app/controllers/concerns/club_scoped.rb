@@ -29,7 +29,7 @@ module ClubScoped
     @current_golfer ||= current_account.golfers.find_by(club: @current_club)
   end
 
-  # A logged-in account with no membership in this club gets a 404 — we don't
+  # A logged-in account with no membership in this club gets a 404; we don't
   # reveal that the club exists.
   def require_club_member
     return if current_golfer.present?

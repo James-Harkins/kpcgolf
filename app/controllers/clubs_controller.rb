@@ -1,5 +1,5 @@
 class ClubsController < ApplicationController
-  # "Start your club" — the public funnel. Creates the account (if new) + club +
+  # "Start your club": the public funnel. Creates the account (if new) + club +
   # owner golfer in one transaction, then signs the owner in.
   def new
     @account = current_account || Account.new
@@ -17,7 +17,7 @@ class ClubsController < ApplicationController
     end
 
     log_in(@account) unless logged_in?
-    redirect_to club_dashboard_path(@club), notice: "Your club is live — let's set up your first trip."
+    redirect_to club_dashboard_path(@club), notice: "Your club is live. Let's set up your first trip."
   rescue ActiveRecord::RecordInvalid
     flash.now[:alert] = (@account.errors.full_messages + @club.errors.full_messages).to_sentence
     render :new, status: :unprocessable_entity

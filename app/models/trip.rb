@@ -10,7 +10,7 @@ class Trip < ApplicationRecord
   validates :name, presence: true
 
   # Premium features gated behind a per-trip unlock (Phase 4 billing). Expenses/settlement
-  # is intentionally NOT here — it's free.
+  # is intentionally NOT here; it's free.
   FEATURES = %w[beds tournament history email_automation].freeze
 
   def self.monetization_enabled?

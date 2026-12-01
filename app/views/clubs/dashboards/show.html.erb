@@ -1,4 +1,4 @@
-<% content_for :title, "#{current_club.name} — KPC" %>
+<% content_for :title, "#{current_club.name} · KPC" %>
 
 <div class="flex flex-wrap items-start justify-between gap-4">
   <div>
@@ -67,7 +67,7 @@
   <% if current_golfer.admin_or_owner? %>
     <div class="mt-6 border-t border-stone-100 pt-6">
       <h3 class="text-sm font-semibold text-stone-700">Invite link</h3>
-      <p class="mt-1 text-xs text-stone-500">Send this to your crew — it's how golfers join <%= current_club.name %> and sign up for trips.</p>
+      <p class="mt-1 text-xs text-stone-500">Send this to your crew; it's how golfers join <%= current_club.name %> and sign up for trips.</p>
       <code class="mt-2 block overflow-x-auto rounded bg-stone-100 px-2 py-1 text-sm"><%= club_join_url(current_club, token: current_club.invite_token) %></code>
     </div>
   <% end %>

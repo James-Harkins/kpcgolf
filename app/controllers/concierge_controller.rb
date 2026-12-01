@@ -12,7 +12,7 @@ class ConciergeController < ApplicationController
         group_size: @inquiry.group_size,
         message: @inquiry.message
       ).deliver_later
-      redirect_to root_path, notice: "Thanks — we'll be in touch about running your trip."
+      redirect_to root_path, notice: "Thanks, we'll be in touch about running your trip."
     else
       flash.now[:alert] = @inquiry.errors.full_messages.to_sentence
       render :new, status: :unprocessable_entity

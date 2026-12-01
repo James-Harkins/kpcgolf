@@ -1,4 +1,4 @@
-<% content_for :title, "#{@trip.name} — #{current_club.name}" %>
+<% content_for :title, "#{@trip.name} · #{current_club.name}" %>
 <% admin = current_golfer.admin_or_owner? %>
 
 <div class="flex flex-wrap items-start justify-between gap-4">
@@ -30,7 +30,7 @@
   <div class="mt-8 subcard">
     <h2 class="font-bold">Set your prices</h2>
     <p class="mt-2 text-sm text-stone-600">
-      Add each <strong>round</strong> and <strong>night</strong> with a <strong>cost per golfer</strong> —
+      Add each <strong>round</strong> and <strong>night</strong> with a <strong>cost per golfer</strong>:
       the greens fee for a round, each golfer's share of the house for a night. When golfers register
       they pick which rounds and nights they're in, and KPC adds up their share automatically
       (staying every night comps the first). You ride free as an organizer.
