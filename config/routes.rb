@@ -44,6 +44,11 @@ Rails.application.routes.draw do
       member { patch :mark_paid }
       resources :payments, only: [ :create, :update, :destroy ]
     end
-    # Settings and members land here next.
+
+    # Owner-only club administration.
+    get   "/settings",        to: "settings#show",   as: :settings
+    patch "/settings",        to: "settings#update"
+    post  "/settings/invite", to: "settings#regenerate_invite", as: :regenerate_invite
+    resources :members, only: [ :index, :update, :destroy ]
   end
 end
