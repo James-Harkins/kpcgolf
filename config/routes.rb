@@ -33,12 +33,23 @@ Rails.application.routes.draw do
         patch :activate
         patch :complete
       end
-      resources :rounds, except: [ :show ]
+      resources :rounds, except: [ :show ] do
+        resource :scores, only: [ :edit, :update ], controller: "scores"
+      end
       resources :nights, except: [ :show ]
       resources :houses, except: [ :show ]
       get   "bed_assignments",      to: "bed_assignments#index", as: :bed_assignments
       get   "bed_assignments/week", to: "bed_assignments#week",  as: :bed_assignments_week
       patch "bed_assignments",      to: "bed_assignments#update"
+
+      # Tournament (premium :tournament unlock) and the scoreboard.
+      get   "tournament",          to: "tournaments#index",          as: :tournament
+      post  "tournament/generate", to: "tournaments#generate",       as: :generate_tournament
+      post  "tournament/redraw",   to: "tournaments#redraw",         as: :redraw_tournament
+      patch "tournament/captains", to: "tournaments#update_captains", as: :tournament_captains
+      patch "tournament/assignments/:id", to: "tournament_assignments#update", as: :tournament_assignment
+      patch "tournament/results/:round_id", to: "tournament_matchup_results#update", as: :tournament_matchup_result
+      get   "scoreboard",          to: "scoreboards#index",          as: :scoreboard
     end
 
     get "/finances", to: "finances#index", as: :finances

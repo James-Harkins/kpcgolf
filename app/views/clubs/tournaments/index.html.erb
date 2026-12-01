@@ -1,0 +1,149 @@
+<% content_for :title, "Tournament · #{@trip.name}" %>
+
+<div class="card flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Tournament</p>
+    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500"><%= pluralize(@tournament_rounds.size, "tournament round") %></p>
+  </div>
+  <nav class="flex flex-wrap items-center gap-2">
+    <%= link_to "Scoreboard", club_trip_scoreboard_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+  </nav>
+</div>
+
+<% if @tournament_rounds.empty? %>
+  <div class="mt-8 card">
+    <h2 class="font-bold">No tournament rounds yet</h2>
+    <p class="mt-2 text-sm text-stone-600">Mark one or more of this trip's rounds as tournament rounds, then enter stroke scores on the other rounds so teams can be seeded.</p>
+  </div>
+<% else %>
+  <% if @team_points %>
+    <div class="mt-8 card">
+      <h2 class="font-bold">Standings</h2>
+      <div class="mt-3 grid grid-cols-2 gap-3">
+        <div class="subcard text-center">
+          <p class="text-sm font-semibold text-stone-600"><%= @team_a_name %></p>
+          <p class="mt-1 text-3xl font-black tracking-tight text-emerald-700"><%= @team_points["A"] %></p>
+        </div>
+        <div class="subcard text-center">
+          <p class="text-sm font-semibold text-stone-600"><%= @team_b_name %></p>
+          <p class="mt-1 text-3xl font-black tracking-tight text-emerald-700"><%= @team_points["B"] %></p>
+        </div>
+      </div>
+    </div>
+  <% end %>
+
+  <div class="mt-6 card">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-bold">Seeding &amp; teams</h2>
+      <%= button_to (@has_assignments ? "Regenerate teams" : "Generate teams"),
+            club_trip_generate_tournament_path(current_club, @trip), class: "btn-primary",
+            data: (@has_assignments ? { turbo_confirm: "Regenerate all pairings from current scores?" } : {}) %>
+    </div>
+
+    <% if @ranked_players.any? %>
+      <ul class="mt-4 divide-y divide-stone-100">
+        <% @ranked_players.each_with_index do |row, i| %>
+          <li class="flex items-center justify-between gap-3 py-2 first:pt-0 last:pb-0">
+            <span class="text-sm text-stone-800"><span class="text-stone-400"><%= i + 1 %>.</span> <%= row[:golfer]&.display_name %></span>
+            <span class="text-sm text-stone-500">
+              <%= row[:avg_score] ? "avg #{row[:avg_score].round(1)}" : "unranked" %>
+              <span class="badge ml-1"><%= row[:source] %></span>
+            </span>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="mt-4 text-sm text-stone-600">No one is signed up for the tournament rounds yet, or no scores have been entered to seed from.</p>
+    <% end %>
+  </div>
+
+  <div class="mt-6 card">
+    <h2 class="font-bold">Captains</h2>
+    <p class="mt-1 text-sm text-stone-600">Optional. Named captains are guaranteed to land on opposite teams, and the team names follow them.</p>
+    <%= form_with url: club_trip_tournament_captains_path(current_club, @trip), method: :patch, class: "mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3 sm:items-end" do %>
+      <div>
+        <label class="label"><%= @team_a_name %> captain</label>
+        <select name="captain_a_id" class="input">
+          <option value="">None</option>
+          <% @trip_golfers.each do |g| %>
+            <option value="<%= g.id %>" <%= "selected" if @trip.captain_a_id == g.id %>><%= g.display_name %></option>
+          <% end %>
+        </select>
+      </div>
+      <div>
+        <label class="label"><%= @team_b_name %> captain</label>
+        <select name="captain_b_id" class="input">
+          <option value="">None</option>
+          <% @trip_golfers.each do |g| %>
+            <option value="<%= g.id %>" <%= "selected" if @trip.captain_b_id == g.id %>><%= g.display_name %></option>
+          <% end %>
+        </select>
+      </div>
+      <div><%= submit_tag "Save captains", class: "btn-outline w-full" %></div>
+    <% end %>
+  </div>
+
+  <% @tournament_rounds.each do |round| %>
+    <% groups = @assignments_by_round[round] %>
+    <div class="mt-6 card">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h2 class="font-bold"><%= round.plays_on.strftime("%A, %B %-d") %></h2>
+          <% if round.course %><p class="text-sm text-stone-500"><%= round.course.name %></p><% end %>
+        </div>
+        <% if groups.present? %>
+          <%= button_to "Redraw", club_trip_redraw_tournament_path(current_club, @trip, round_id: round.id),
+                class: "btn-outline", data: { turbo_confirm: "Redraw pairings for this round only?" } %>
+        <% end %>
+      </div>
+
+      <% if groups.blank? %>
+        <p class="mt-3 text-sm text-stone-600">No pairings yet. Generate teams above.</p>
+      <% else %>
+        <div class="mt-4 space-y-3">
+          <% groups.sort.each do |group_num, assignments| %>
+            <% a_side = assignments.select { |x| x.team == "A" }.sort_by { |x| x.golfer.display_name.to_s } %>
+            <% b_side = assignments.select { |x| x.team == "B" }.sort_by { |x| x.golfer.display_name.to_s } %>
+            <div class="subcard">
+              <div class="flex items-center justify-between">
+                <span class="text-sm font-semibold text-stone-700">Match <%= group_num %></span>
+                <span class="badge"><%= assignments.first.match_type %></span>
+              </div>
+              <div class="mt-2 grid grid-cols-[1fr_auto_1fr] items-center gap-2 text-sm">
+                <div class="text-right"><% a_side.each do |x| %><div><%= x.golfer.display_name %></div><% end %></div>
+                <div class="text-xs font-bold text-stone-400">vs</div>
+                <div><% b_side.each do |x| %><div><%= x.golfer.display_name %></div><% end %></div>
+              </div>
+              <% if (result = @results_by_round.dig(round.id, group_num)) %>
+                <p class="mt-2 text-center text-xs font-semibold text-emerald-700">
+                  Result: <%= result.result == "tie" ? "Tie" : (result.result == "A" ? @team_a_name : @team_b_name) %>
+                </p>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
+
+        <%= form_with url: club_trip_tournament_matchup_result_path(current_club, @trip, round_id: round.id), method: :patch, class: "mt-4" do %>
+          <div class="space-y-2">
+            <% groups.sort.each do |group_num, _assignments| %>
+              <% current = @results_by_round.dig(round.id, group_num)&.result %>
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm text-stone-600">Match <%= group_num %> winner</span>
+                <select name="results[<%= group_num %>]" class="input max-w-[12rem]">
+                  <option value="">Not played</option>
+                  <option value="A" <%= "selected" if current == "A" %>><%= @team_a_name %></option>
+                  <option value="tie" <%= "selected" if current == "tie" %>>Tie</option>
+                  <option value="B" <%= "selected" if current == "B" %>><%= @team_b_name %></option>
+                </select>
+              </div>
+            <% end %>
+          </div>
+          <div class="mt-3"><%= submit_tag "Save results", class: "btn-primary" %></div>
+        <% end %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

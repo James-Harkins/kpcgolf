@@ -70,6 +70,9 @@
           <div class="flex items-center gap-3">
             <span class="font-semibold"><%= money(round.cost) %></span>
             <% if admin %>
+              <% unless round.is_tournament_round %>
+                <%= link_to "Scores", edit_club_trip_round_scores_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
+              <% end %>
               <%= link_to "Edit", edit_club_trip_round_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
               <%= button_to "Remove", club_trip_round_path(current_club, @trip, round), method: :delete,
                     form: { data: { turbo_confirm: "Remove this round?" } }, class: "text-sm text-red-700 cursor-pointer" %>
@@ -124,6 +127,17 @@
       <% end %>
       <%= link_to "Bed assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
       <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
+    </div>
+  </section>
+
+  <section class="mt-8 card">
+    <h2 class="text-lg font-bold">Tournament</h2>
+    <p class="mt-1 text-sm text-stone-600">
+      Flag rounds as tournament rounds, enter stroke scores on the others, then generate balanced teams and track the results.
+    </p>
+    <div class="mt-4 flex flex-wrap gap-2">
+      <%= link_to "Tournament", club_trip_tournament_path(current_club, @trip), class: "btn-outline" %>
+      <%= link_to "Scoreboard", club_trip_scoreboard_path(current_club, @trip), class: "btn-outline" %>
     </div>
   </section>
 <% end %>
