@@ -5,7 +5,7 @@
     <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Club dashboard</p>
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= current_club.name %></h1>
     <p class="mt-1 text-sm text-stone-500">
-      kpc.golf/c/<%= current_club.slug %> · you're the <%= current_golfer.role %>
+      kpc.golf/c/<%= current_club.slug %><% if current_golfer.admin_or_owner? %> · you're the <%= current_golfer.role %><% end %>
     </p>
   </div>
   <nav class="flex items-center gap-2">
