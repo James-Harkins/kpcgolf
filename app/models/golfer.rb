@@ -2,6 +2,13 @@ class Golfer < ApplicationRecord
   belongs_to :account
   belongs_to :club
 
+  has_many :golfer_trips, dependent: :destroy
+  has_many :golfer_nights, dependent: :destroy
+  has_many :golfer_rounds, dependent: :destroy
+  has_many :trips, through: :golfer_trips
+  has_many :nights, through: :golfer_nights
+  has_many :rounds, through: :golfer_rounds
+
   # Per-club role. `owner` replaces the single site admin; `admin` is the club committee.
   enum :role, { default: 0, admin: 1, owner: 2 }
 
@@ -11,5 +18,35 @@ class Golfer < ApplicationRecord
 
   def admin_or_owner?
     admin? || owner?
+  end
+
+  # --- Cost calculation (ported from ~/kpc Golfer) ---
+  # Gross = attended night costs + attended round costs, filtered to one trip.
+  # Full-trip golfers get the first night comped.
+
+  def trip_nights_total_cost(trip_id)
+    nights.where(trip_id: trip_id).sum(:cost)
+  end
+
+  def trip_rounds_total_cost(trip_id)
+    rounds.where(trip_id: trip_id).sum(:cost)
+  end
+
+  def trip_gross_total_cost(trip_id)
+    trip_nights_total_cost(trip_id) + trip_rounds_total_cost(trip_id)
+  end
+
+  def trip_net_total_cost(trip_id)
+    golfer_trip = golfer_trips.find_by(trip_id: trip_id)
+    if golfer_trip&.is_full_trip
+      trip_gross_total_cost(trip_id) - trip_first_night_cost(golfer_trip)
+    else
+      trip_gross_total_cost(trip_id)
+    end
+  end
+
+  # Canonicalized to date order (the admin-edit path's rule in ~/kpc), nil-safe.
+  def trip_first_night_cost(golfer_trip)
+    golfer_trip.trip.nights.order(:stay_on).first&.cost || 0
   end
 end

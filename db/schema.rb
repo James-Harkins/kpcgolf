@@ -10,9 +10,9 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[7.2].define(version: 2026_12_01_145653) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_151949) do
   # These are extensions that must be enabled in order to support this database
-  enable_extension "plpgsql"
+  enable_extension "pg_catalog.plpgsql"
 
   create_table "accounts", force: :cascade do |t|
     t.string "email", null: false
@@ -39,6 +39,52 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_145653) do
     t.index ["slug"], name: "index_clubs_on_slug", unique: true
   end
 
+  create_table "courses", force: :cascade do |t|
+    t.bigint "club_id", null: false
+    t.string "name", null: false
+    t.string "address"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["club_id"], name: "index_courses_on_club_id"
+  end
+
+  create_table "golfer_nights", force: :cascade do |t|
+    t.bigint "golfer_id", null: false
+    t.bigint "night_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_id", "night_id"], name: "index_golfer_nights_on_golfer_id_and_night_id", unique: true
+    t.index ["golfer_id"], name: "index_golfer_nights_on_golfer_id"
+    t.index ["night_id"], name: "index_golfer_nights_on_night_id"
+  end
+
+  create_table "golfer_rounds", force: :cascade do |t|
+    t.bigint "golfer_id", null: false
+    t.bigint "round_id", null: false
+    t.integer "score"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_id", "round_id"], name: "index_golfer_rounds_on_golfer_id_and_round_id", unique: true
+    t.index ["golfer_id"], name: "index_golfer_rounds_on_golfer_id"
+    t.index ["round_id"], name: "index_golfer_rounds_on_round_id"
+  end
+
+  create_table "golfer_trips", force: :cascade do |t|
+    t.bigint "golfer_id", null: false
+    t.bigint "trip_id", null: false
+    t.integer "cost", default: 0, null: false
+    t.integer "balance", default: 0, null: false
+    t.boolean "is_paid", default: false, null: false
+    t.boolean "is_full_trip", default: false, null: false
+    t.boolean "reserved_all_week", default: false, null: false
+    t.datetime "deposit_policy_acknowledged_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_id", "trip_id"], name: "index_golfer_trips_on_golfer_id_and_trip_id", unique: true
+    t.index ["golfer_id"], name: "index_golfer_trips_on_golfer_id"
+    t.index ["trip_id"], name: "index_golfer_trips_on_trip_id"
+  end
+
   create_table "golfers", force: :cascade do |t|
     t.bigint "account_id", null: false
     t.bigint "club_id", null: false
@@ -52,6 +98,74 @@ ActiveRecord::Schema[7.2].define(version: 2026_12_01_145653) do
     t.index ["club_id"], name: "index_golfers_on_club_id"
   end
 
+  create_table "nights", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.date "stay_on"
+    t.integer "cost", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["trip_id"], name: "index_nights_on_trip_id"
+  end
+
+  create_table "payments", force: :cascade do |t|
+    t.bigint "golfer_trip_id", null: false
+    t.integer "amount", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_trip_id"], name: "index_payments_on_golfer_trip_id"
+  end
+
+  create_table "rounds", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.bigint "course_id"
+    t.date "plays_on"
+    t.integer "cost", default: 0, null: false
+    t.string "tee_time"
+    t.boolean "is_tournament_round", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["course_id"], name: "index_rounds_on_course_id"
+    t.index ["trip_id"], name: "index_rounds_on_trip_id"
+  end
+
+  create_table "trip_unlocks", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.string "feature", null: false
+    t.datetime "purchased_at"
+    t.integer "price_cents"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["trip_id", "feature"], name: "index_trip_unlocks_on_trip_id_and_feature", unique: true
+    t.index ["trip_id"], name: "index_trip_unlocks_on_trip_id"
+  end
+
+  create_table "trips", force: :cascade do |t|
+    t.bigint "club_id", null: false
+    t.string "name", null: false
+    t.date "starts_on"
+    t.boolean "completed", default: false, null: false
+    t.boolean "registration_open", default: false, null: false
+    t.date "deposit_due_date"
+    t.boolean "active", default: false, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["club_id", "active"], name: "index_trips_on_club_id_and_active"
+    t.index ["club_id"], name: "index_trips_on_club_id"
+  end
+
+  add_foreign_key "courses", "clubs"
+  add_foreign_key "golfer_nights", "golfers"
+  add_foreign_key "golfer_nights", "nights"
+  add_foreign_key "golfer_rounds", "golfers"
+  add_foreign_key "golfer_rounds", "rounds"
+  add_foreign_key "golfer_trips", "golfers"
+  add_foreign_key "golfer_trips", "trips"
   add_foreign_key "golfers", "accounts"
   add_foreign_key "golfers", "clubs"
+  add_foreign_key "nights", "trips"
+  add_foreign_key "payments", "golfer_trips"
+  add_foreign_key "rounds", "courses"
+  add_foreign_key "rounds", "trips"
+  add_foreign_key "trip_unlocks", "trips"
+  add_foreign_key "trips", "clubs"
 end

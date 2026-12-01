@@ -1,7 +1,12 @@
 class Club < ApplicationRecord
   has_many :golfers, dependent: :destroy
   has_many :accounts, through: :golfers
-  # Trips, courses, etc. are added in Phase 1 and all scope through the club.
+  has_many :trips, dependent: :destroy
+  has_many :courses, dependent: :destroy
+
+  def active_trip
+    trips.find_by(active: true)
+  end
 
   before_validation :set_slug, on: :create
   before_validation :ensure_invite_token, on: :create
