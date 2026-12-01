@@ -23,11 +23,45 @@
 
   <% unless free %>
     <div class="mt-4 border-t border-stone-100 pt-4">
-      <div class="flex flex-wrap gap-x-6 gap-y-1 text-sm text-stone-600">
+      <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-stone-600">
         <span>Cost <strong class="text-stone-900"><%= money(golfer_trip.cost) %></strong></span>
         <span>Paid <strong class="text-stone-900"><%= money(golfer_trip.total_paid) %></strong></span>
         <span>Balance <strong class="text-stone-900"><%= money(golfer_trip.balance) %></strong></span>
+        <% if @trip.deposit_due_date %>
+          <span>Deposit <strong class="text-stone-900"><%= money(golfer_trip.deposit_amount) %></strong>
+            <% if golfer_trip.deposit_met_by_deadline? %><span class="badge">on time</span>
+            <% elsif golfer_trip.deposit_met? %><span class="badge">late</span>
+            <% else %><span class="text-red-700">not met</span><% end %>
+          </span>
+        <% end %>
       </div>
+
+      <% night_ids = golfer_trip.golfer.nights.where(trip_id: @trip.id).ids.to_set %>
+      <% round_ids = golfer_trip.golfer.rounds.where(trip_id: @trip.id).ids.to_set %>
+      <% if @nights.any? %>
+        <div class="mt-3">
+          <div class="flex gap-1">
+            <% @nights.each do |night| %>
+              <div class="flex-1 text-center text-[10px] text-stone-500"><%= night.stay_on.strftime("%a") %></div>
+            <% end %>
+          </div>
+          <div class="mt-1 flex gap-1" title="Nights">
+            <% @nights.each do |night| %>
+              <div class="h-2 flex-1 rounded <%= night_ids.include?(night.id) ? "bg-sky-500" : "bg-stone-200" %>"></div>
+            <% end %>
+          </div>
+          <div class="mt-1 flex gap-1" title="Rounds">
+            <% @nights.each do |night| %>
+              <% round = @rounds_by_date[night.stay_on] %>
+              <div class="h-2 flex-1 rounded <%= round && round_ids.include?(round.id) ? "bg-orange-500" : "bg-stone-200" %>"></div>
+            <% end %>
+          </div>
+          <div class="mt-2 flex gap-3 text-[10px] text-stone-500">
+            <span><span class="mr-1 inline-block h-2 w-2 rounded bg-sky-500 align-middle"></span>nights</span>
+            <span><span class="mr-1 inline-block h-2 w-2 rounded bg-orange-500 align-middle"></span>rounds</span>
+          </div>
+        </div>
+      <% end %>
 
       <% if golfer_trip.payments.any? %>
         <ul class="mt-3 divide-y divide-stone-100">

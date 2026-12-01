@@ -7,13 +7,12 @@ module Clubs
     def index
       @trip = params[:trip_id].present? ? current_club.trips.find(params[:trip_id]) : current_club.active_trip
       @trips = current_club.trips.order(active: :desc, created_at: :desc)
-      @golfer_trips = @trip ? @trip.golfer_trips.includes(:golfer, :payments).to_a : []
-      @golfer_trips.sort_by! { |gt| gt.golfer.display_name.downcase }
+      return unless @trip
 
-      billable = @golfer_trips.reject { |gt| gt.golfer.admin_or_owner? }
-      @registered_count = billable.size
-      @collected = billable.sum(&:total_paid)
-      @outstanding = billable.sum(&:balance)
+      @golfer_trips = @trip.golfer_trips.includes(:golfer, :payments).to_a
+        .sort_by { |gt| gt.golfer.display_name.downcase }
+      @nights = @trip.nights.order(:stay_on).to_a
+      @rounds_by_date = @trip.rounds.index_by(&:plays_on)
     end
   end
 end

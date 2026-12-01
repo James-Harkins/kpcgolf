@@ -109,4 +109,58 @@ class Trip < ApplicationRecord
 
     open_bed_spots_by_night.select { |_night, open| open.zero? }.map { |night, _open| night.id }
   end
+
+  # --- Finance & attendance stats (ported from ~/kpc) ---
+  # Committee golfers (owner/admin) ride free, so revenue/deposit/man-night figures
+  # count only default golfers.
+
+  def default_golfer_trips
+    golfer_trips.joins(:golfer).where(golfers: { role: Golfer.roles[:default] })
+  end
+
+  def registered_default_golfer_count
+    default_golfer_trips.count
+  end
+
+  def total_projected_revenue
+    golfer_trips.sum(:cost)
+  end
+
+  def total_collected_revenue
+    Payment.where(golfer_trip_id: golfer_trips.select(:id)).sum(:amount)
+  end
+
+  def total_outstanding
+    golfer_trips.sum(:balance)
+  end
+
+  def projected_deposit_total
+    default_golfer_trips.includes(:payments).sum(&:deposit_amount)
+  end
+
+  # Per golfer, anything paid beyond the deposit doesn't count, and returns can't
+  # push a golfer below zero.
+  def collected_deposit_total
+    default_golfer_trips.includes(:payments).sum { |gt| gt.total_paid.clamp(0, gt.deposit_amount) }
+  end
+
+  # Default golfers' nights, less the comped first night on each full-trip registration.
+  def total_man_nights
+    regular = { golfers: { role: Golfer.roles[:default] } }
+    regular_nights = GolferNight.joins(:golfer).where(night_id: nights.select(:id)).where(regular).count
+    regular_full_trips = default_golfer_trips.where(is_full_trip: true).count
+    regular_nights - regular_full_trips
+  end
+
+  # Per-night attendance: who's in the house and who's playing that day's round.
+  def attendance_calendar
+    nights.order(:stay_on).map do |night|
+      round = rounds.find { |r| r.plays_on == night.stay_on }
+      {
+        date: night.stay_on,
+        house_list: night.golfer_nights.includes(:golfer).map { |gn| gn.golfer.display_name }.sort,
+        round_list: round ? round.golfer_rounds.includes(:golfer).map { |gr| gr.golfer.display_name }.sort : nil
+      }
+    end
+  end
 end
