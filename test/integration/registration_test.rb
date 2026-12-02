@@ -24,7 +24,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
   test "the registration form renders for a member" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     login(@member_acct)
-    get club_register_path(@club)
+    get club_trip_register_path(@club, @trip)
     assert_response :success
     assert_select "legend", text: "Nights"
   end
@@ -32,7 +32,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
   test "a default golfer registers for a subset and the cost is the sum" do
     login(@member_acct)
     assert_difference "GolferTrip.count", 1 do
-      post club_register_path(@club), params: { nights: [ @n1.id ], rounds: [ @r1.id ] }
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ], rounds: [ @r1.id ] }
     end
     gt = @member.golfer_trips.find_by(trip: @trip)
     assert_equal 220, gt.cost
@@ -44,7 +44,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
   test "Whole Enchilada selects everything and comps the first night" do
     login(@member_acct)
-    post club_register_path(@club), params: { full_trip: "1" }
+    post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
     gt = @member.golfer_trips.find_by(trip: @trip)
     assert gt.is_full_trip
     assert_equal 2, @member.golfer_nights.count
@@ -57,19 +57,19 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     login(@member_acct)
 
     assert_no_difference "GolferTrip.count" do
-      post club_register_path(@club), params: { nights: [ @n1.id ] }
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ] }
     end
-    assert_redirected_to club_register_path(@club)
+    assert_redirected_to club_trip_register_path(@club, @trip)
 
     assert_difference "GolferTrip.count", 1 do
-      post club_register_path(@club), params: { nights: [ @n1.id ], deposit_policy_acknowledged: "1" }
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ], deposit_policy_acknowledged: "1" }
     end
     assert @member.golfer_trips.find_by(trip: @trip).deposit_policy_acknowledged_at.present?
   end
 
   test "owners ride free and hold a spot all week" do
     login(@owner_acct)
-    post club_register_path(@club), params: { full_trip: "1" }
+    post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
     gt = @owner.golfer_trips.find_by(trip: @trip)
     assert_equal 0, gt.cost
     assert gt.is_paid
@@ -82,7 +82,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
     login(@member_acct)
     assert_no_difference "GolferTrip.count" do
-      post club_register_path(@club), params: { full_trip: "1" }
+      post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
     end
     assert_redirected_to club_dashboard_path(@club)
   end
@@ -97,17 +97,17 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
   test "a golfer can't register twice or with no selection" do
     login(@member_acct)
-    post club_register_path(@club), params: { full_trip: "1" }
+    post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
 
     assert_no_difference "GolferTrip.count" do
-      post club_register_path(@club), params: { nights: [ @n1.id ] }
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ] }
     end
 
     @member.golfer_trips.destroy_all
     assert_no_difference "GolferTrip.count" do
-      post club_register_path(@club), params: {}
+      post club_trip_register_path(@club, @trip), params: {}
     end
-    assert_redirected_to club_register_path(@club)
+    assert_redirected_to club_trip_register_path(@club, @trip)
   end
 
   test "a non-member cannot reach another club's registration" do
@@ -116,10 +116,10 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     other_trip.activate!
     login(@member_acct)
 
-    get club_register_path(other)
+    get club_trip_register_path(other, other_trip)
     assert_response :not_found
     assert_no_difference "GolferTrip.count" do
-      post club_register_path(other), params: { full_trip: "1" }
+      post club_trip_register_path(other, other_trip), params: { full_trip: "1" }
     end
     assert_response :not_found
   end
@@ -130,7 +130,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     foreign_night = other_trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 999)
     login(@member_acct)
 
-    post club_register_path(@club), params: { nights: [ @n1.id, foreign_night.id ] }
+    post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id, foreign_night.id ] }
     gt = @member.golfer_trips.find_by(trip: @trip)
     assert_equal 100, gt.cost
     assert_not @member.golfer_nights.exists?(night_id: foreign_night.id)

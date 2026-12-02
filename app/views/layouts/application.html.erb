@@ -37,6 +37,9 @@
           <button type="button" data-controller="theme" data-action="theme#toggle"
                   class="rounded-md px-2 py-1.5 text-stone-600 hover:bg-stone-100" title="Toggle dark mode">🌙</button>
           <% if logged_in? %>
+            <% if current_account.golfers.many? %>
+              <%= link_to "My clubs", clubs_path, class: "rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100" %>
+            <% end %>
             <span class="hidden text-stone-500 sm:inline"><%= current_account.email %></span>
             <%= button_to "Sign out", logout_path, method: :delete,
                   class: "rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100" %>

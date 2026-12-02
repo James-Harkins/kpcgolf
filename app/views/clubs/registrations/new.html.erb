@@ -10,7 +10,7 @@
       <% if admin %> · you ride free as <%= current_golfer.role %><% end %>
     </p>
 
-    <%= form_with url: club_register_path(current_club), method: :post, class: "mt-6 space-y-6" do %>
+    <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6" do %>
       <% if @nights.any? %>
         <fieldset>
           <legend class="font-bold">Nights</legend>

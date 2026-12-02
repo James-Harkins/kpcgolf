@@ -60,7 +60,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
     assert_redirected_to club_dashboard_path(@club)
   end
 
-  test "joining lands on trip registration when a trip is open" do
+  test "joining lands on the dashboard, which lists trips open for registration" do
     trip = @club.trips.create!(name: "2026")
     trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
     trip.activate!
@@ -69,7 +69,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
       token: @token,
       account: { first_name: "Golfer", email: "g@example.com", password: @pw, password_confirmation: @pw }
     }
-    assert_redirected_to club_register_path(@club)
+    assert_redirected_to club_dashboard_path(@club)
   end
 
   test "the join page 404s on an unknown club slug" do

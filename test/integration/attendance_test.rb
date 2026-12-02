@@ -22,14 +22,14 @@ class AttendanceTest < ActionDispatch::IntegrationTest
 
   test "an admin views attendance" do
     login(@owner_acct)
-    get club_attendance_path(@club)
+    get club_attendance_path(@club, trip_id: @trip.id)
     assert_response :success
     assert_match @member.display_name, response.body
   end
 
   test "finances renders the richer summary" do
     login(@owner_acct)
-    get club_finances_path(@club)
+    get club_finances_path(@club, trip_id: @trip.id)
     assert_response :success
     assert_match "Man-nights", response.body
     assert_match "Financial summary", response.body
@@ -39,7 +39,7 @@ class AttendanceTest < ActionDispatch::IntegrationTest
 
   test "a default golfer cannot view attendance" do
     login(@member_acct)
-    get club_attendance_path(@club)
+    get club_attendance_path(@club, trip_id: @trip.id)
     assert_redirected_to club_dashboard_path(@club)
   end
 

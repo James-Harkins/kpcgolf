@@ -97,13 +97,21 @@ class PlannerLogicTest < ActiveSupport::TestCase
     end
   end
 
-  test "activate! makes exactly one trip active per club" do
-    other = @club.trips.create!(name: "Old Trip")
+  test "a club can run several active trips at once" do
+    other = @club.trips.create!(name: "Second Trip")
     other.activate!
     @trip.activate!
 
     assert @trip.reload.active
-    assert_not other.reload.active
-    assert_equal @trip, @club.active_trip
+    assert other.reload.active
+    assert_includes @club.active_trips, @trip
+    assert_includes @club.active_trips, other
+  end
+
+  test "a completed trip drops out of active_trips" do
+    @trip.activate!
+    assert_includes @club.active_trips, @trip
+    @trip.update!(completed: true)
+    assert_not_includes @club.active_trips, @trip
   end
 end

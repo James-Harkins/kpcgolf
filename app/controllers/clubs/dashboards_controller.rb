@@ -1,8 +1,9 @@
 module Clubs
   class DashboardsController < BaseController
     def show
-      @active_trip = current_club.active_trip
-      @my_golfer_trip = @active_trip && current_golfer.golfer_trips.find_by(trip: @active_trip)
+      @active_trips = current_club.active_trips.to_a
+      @my_golfer_trips = current_golfer.golfer_trips
+        .where(trip_id: @active_trips.map(&:id)).index_by(&:trip_id)
     end
   end
 end

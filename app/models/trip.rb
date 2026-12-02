@@ -34,12 +34,10 @@ class Trip < ApplicationRecord
     trip_unlocks.exists?(feature: feature.to_s)
   end
 
-  # Makes this the club's single active trip.
+  # Marks this trip active so it shows as a live hub on the dashboard. A club can run
+  # several trips at once, so activating one does not deactivate the others.
   def activate!
-    transaction do
-      club.trips.where.not(id: id).update_all(active: false)
-      update!(active: true)
-    end
+    update!(active: true)
   end
 
   def first_night

@@ -8,7 +8,8 @@ Rails.application.routes.draw do
 
   # Start your club (the funnel) + auth
   get  "/start",  to: "clubs#new",     as: :start
-  post "/clubs",  to: "clubs#create",  as: :clubs
+  get  "/clubs",  to: "clubs#index",   as: :clubs
+  post "/clubs",  to: "clubs#create"
   get  "/login",  to: "sessions#new",  as: :login
   post "/login",  to: "sessions#create"
   delete "/logout", to: "sessions#destroy", as: :logout
@@ -24,11 +25,9 @@ Rails.application.routes.draw do
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard
 
-    # Join the club via invite token, then register for the active trip.
+    # Join the club via invite token, then register for a trip from the dashboard.
     get  "/join", to: "memberships#new",    as: :join
     post "/join", to: "memberships#create"
-    get  "/register", to: "registrations#new",    as: :register
-    post "/register", to: "registrations#create"
 
     resources :courses, except: [ :show ]
     resources :trips, except: [ :index ] do
@@ -38,6 +37,9 @@ Rails.application.routes.draw do
         patch :settle
         patch :unsettle
       end
+      # Each member signs up per trip; a club can have several trips open at once.
+      get  "register", to: "registrations#new",    as: :register
+      post "register", to: "registrations#create"
       resources :rounds, except: [ :show ] do
         resource :scores, only: [ :edit, :update ], controller: "scores"
       end

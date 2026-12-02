@@ -1,4 +1,12 @@
 class ClubsController < ApplicationController
+  before_action :require_account, only: :index
+
+  # The club picker: every club this account belongs to, with a quick link into each.
+  # It's where a multi-club golfer lands after signing in.
+  def index
+    @memberships = current_account.golfers.includes(:club).sort_by { |g| g.club.name.downcase }
+  end
+
   # "Start your club": the public funnel. Creates the account (if new) + club +
   # owner golfer in one transaction, then signs the owner in.
   def new

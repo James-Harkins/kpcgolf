@@ -21,7 +21,7 @@
   </div>
 
   <% if @trip.nil? %>
-    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No active trip. Finances track the active trip; past trips are on the Previous trips page.</p>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">Pick a trip from the dashboard to see its finances. Completed trips are on the Previous trips page.</p>
   <% else %>
     <% stat = ->(label, value, note = nil) {
          n = note ? "<p class='mt-0.5 text-[11px] italic text-stone-400'>#{note}</p>" : ""

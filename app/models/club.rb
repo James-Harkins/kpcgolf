@@ -8,8 +8,10 @@ class Club < ApplicationRecord
   # The committee member who collects golfer payments; chosen from the club's admins.
   belongs_to :treasurer, class_name: "Golfer", optional: true
 
-  def active_trip
-    trips.find_by(active: true)
+  # Trips that are live now: activated and not yet completed. A club can run several
+  # concurrently, and each is its own hub on the dashboard.
+  def active_trips
+    trips.where(active: true, completed: false).order(:starts_on, :id)
   end
 
   before_validation :set_slug, on: :create

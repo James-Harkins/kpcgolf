@@ -13,7 +13,7 @@
   </div>
 
   <% if @trip.nil? %>
-    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No active trip. Attendance tracks the active trip; past trips are on the Previous trips page.</p>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">Pick a trip from the dashboard to see its attendance. Completed trips are on the Previous trips page.</p>
   <% else %>
     <% if @show_open_beds %>
       <div class="mt-6 overflow-x-auto border-t border-stone-100 pt-6">

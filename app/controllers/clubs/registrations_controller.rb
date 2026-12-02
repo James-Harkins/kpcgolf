@@ -15,7 +15,7 @@ module Clubs
       return redirect_blocked if registration_blocked?
 
       reason = selection_error
-      return redirect_to(club_register_path(current_club), alert: reason) if reason
+      return redirect_to(club_trip_register_path(current_club, @trip), alert: reason) if reason
 
       golfer_trip = nil
       ActiveRecord::Base.transaction do
@@ -42,7 +42,7 @@ module Clubs
     end
 
     def set_trip
-      @trip = current_club.active_trip
+      @trip = current_club.trips.find(params[:trip_id])
     end
 
     def registration_blocked?
@@ -50,7 +50,7 @@ module Clubs
     end
 
     def block_reason
-      return "No trip is open for registration right now." if @trip.nil?
+      return "#{@trip.name} is finished." if @trip.completed?
       if !@trip.registration_open? && !current_golfer.admin_or_owner?
         return "Registration for #{@trip.name} isn't open yet."
       end

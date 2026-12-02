@@ -35,6 +35,13 @@ class ApplicationController < ActionController::Base
     @current_account = nil
   end
 
+  # Where to send an account after it authenticates: straight into its club when it has
+  # exactly one, otherwise the club picker (which also handles the no-club case).
+  def post_auth_path
+    memberships = current_account.golfers.includes(:club).to_a
+    memberships.one? ? club_dashboard_path(memberships.first.club) : clubs_path
+  end
+
   # On the public signup paths, a "has already been taken" email error confirms to a
   # stranger that an address is registered. Swap it for a neutral nudge to sign in or
   # reset, which pairs with the forgot-password link, so we don't leak account existence.

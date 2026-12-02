@@ -26,7 +26,7 @@ class MailerDeliveryTest < ActionDispatch::IntegrationTest
     login(@member_acct)
     assert_enqueued_email_with GolferMailer, :trip_signup, args: ->(a) { a[0].golfer == @member } do
       assert_enqueued_email_with GolferMailer, :signup_notification, args: ->(a) { a[0] == @owner } do
-        post club_register_path(@club), params: { nights: [ @night.id ], rounds: [ @round.id ] }
+        post club_trip_register_path(@club, @trip), params: { nights: [ @night.id ], rounds: [ @round.id ] }
       end
     end
   end

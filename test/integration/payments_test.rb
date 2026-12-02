@@ -105,7 +105,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     login(@owner_acct)
     @gt.payments.create!(amount: 100)
     @gt.recompute_balance!
-    get club_finances_path(@club)
+    get club_finances_path(@club, trip_id: @trip.id)
     assert_response :success
     assert_select "summary", text: /#{@member.display_name}/
   end

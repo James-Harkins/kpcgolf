@@ -57,15 +57,10 @@ module Clubs
       { club: current_club, role: :default, nickname: params[:nickname].presence }
     end
 
-    # After joining, drop the golfer straight into trip registration if a trip is open;
-    # otherwise the dashboard.
+    # After joining, land on the dashboard, which lists every trip open for registration
+    # (a club can run several at once, so there's no single trip to jump straight into).
     def post_join_path
-      trip = current_club.active_trip
-      if trip&.registration_open?
-        club_register_path(current_club)
-      else
-        club_dashboard_path(current_club)
-      end
+      club_dashboard_path(current_club)
     end
 
     def account_params

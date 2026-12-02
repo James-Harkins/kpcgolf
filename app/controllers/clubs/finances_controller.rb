@@ -5,7 +5,7 @@ module Clubs
     before_action :require_admin
 
     def index
-      @trip = current_club.active_trip
+      @trip = current_club.trips.find(params[:trip_id]) if params[:trip_id].present?
       return unless @trip
 
       # Owners/admins ride free and square up via the committee settlement, so only
