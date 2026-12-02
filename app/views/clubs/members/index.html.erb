@@ -25,7 +25,7 @@
         </div>
 
         <div class="flex flex-wrap items-center justify-end gap-2">
-          <span class="badge"><%= member.role %></span>
+          <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
 
           <% unless member == current_golfer %>
             <% if member.default? %>

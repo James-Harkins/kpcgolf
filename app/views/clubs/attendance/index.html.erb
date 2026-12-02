@@ -56,42 +56,10 @@
     </div>
   <% end %>
 
-  <% if @nights.any? && @golfers.any? %>
-    <div class="mt-6 card overflow-x-auto">
-      <h2 class="font-bold">Who's in</h2>
-      <div class="mt-4 min-w-[28rem]">
-        <div class="flex items-end gap-1 pl-28">
-          <% @nights.each do |night| %>
-            <div class="flex-1 text-center text-[11px] text-stone-500"><%= night.stay_on.strftime("%a") %><br><%= night.stay_on.day %></div>
-          <% end %>
-        </div>
-        <% @golfers.each do |golfer| %>
-          <% night_ids = golfer.nights.where(trip_id: @trip.id).ids.to_set %>
-          <% round_ids = golfer.rounds.where(trip_id: @trip.id).ids.to_set %>
-          <div class="mt-2 flex items-center gap-1">
-            <div class="w-28 shrink-0 truncate pr-2 text-sm text-stone-700"><%= golfer.display_name %></div>
-            <div class="flex-1">
-              <div class="flex gap-1">
-                <% @nights.each do |night| %>
-                  <div class="h-2 flex-1 rounded <%= night_ids.include?(night.id) ? "bg-sky-500" : "bg-stone-200" %>"></div>
-                <% end %>
-              </div>
-              <div class="mt-1 flex gap-1">
-                <% @nights.each do |night| %>
-                  <% round = @rounds_by_date[night.stay_on] %>
-                  <div class="h-2 flex-1 rounded <%= round && round_ids.include?(round.id) ? "bg-orange-500" : "bg-stone-200" %>"></div>
-                <% end %>
-              </div>
-            </div>
-          </div>
-        <% end %>
-        <div class="mt-4 flex gap-4 pl-28 text-[11px] text-stone-500">
-          <span><span class="mr-1 inline-block h-2 w-2 rounded bg-sky-500 align-middle"></span>nights</span>
-          <span><span class="mr-1 inline-block h-2 w-2 rounded bg-orange-500 align-middle"></span>rounds</span>
-        </div>
-      </div>
-    </div>
-  <% end %>
+  <div class="mt-6 card">
+    <h2 class="font-bold">Who's in</h2>
+    <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: @trip %></div>
+  </div>
 
   <% @calendar.each do |day| %>
     <div class="mt-6 card">

@@ -8,11 +8,9 @@
       kpc.golf/c/<%= current_club.slug %><% if current_golfer.admin_or_owner? %> · you're the <%= current_golfer.role %><% end %>
     </p>
   </div>
-  <nav class="flex items-center gap-2">
+  <nav class="flex flex-wrap items-center gap-2">
     <%= link_to "Trips", club_trips_path(current_club), class: "btn-outline" %>
     <% if current_golfer.admin_or_owner? %>
-      <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
-      <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
       <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
       <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
     <% end %>
@@ -30,7 +28,7 @@
         <h2 class="font-bold">Active trip</h2>
         <p class="mt-1 text-sm text-stone-600"><%= @active_trip.name %></p>
       </div>
-      <div class="flex items-center gap-2">
+      <div class="flex flex-wrap items-center gap-2">
         <% if @my_golfer_trip %>
           <% unless current_golfer.admin_or_owner? %>
             <span class="text-sm text-stone-600">
@@ -42,10 +40,19 @@
           <%= link_to "Sign up", club_register_path(current_club), class: "btn-primary" %>
         <% end %>
         <% if current_golfer.admin_or_owner? %>
+          <%= link_to "Finances", club_finances_path(current_club, trip_id: @active_trip.id), class: "btn-outline" %>
+          <%= link_to "Attendance", club_attendance_path(current_club, trip_id: @active_trip.id), class: "btn-outline" %>
           <%= link_to "Manage", club_trip_path(current_club, @active_trip), class: "btn-outline" %>
         <% end %>
       </div>
     </div>
+
+    <% if current_golfer.admin_or_owner? %>
+      <div class="mt-5 subcard">
+        <h3 class="text-sm font-semibold text-stone-700">Attendance</h3>
+        <div class="mt-3"><%= render "clubs/shared/attendance_grid", trip: @active_trip %></div>
+      </div>
+    <% end %>
 
     <% if @my_golfer_trip %>
       <div class="mt-4 subcard">

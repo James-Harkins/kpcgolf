@@ -10,13 +10,19 @@
 <% if @trips.any? %>
   <ul class="mt-6 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
     <% @trips.each do |trip| %>
-      <li class="flex items-center justify-between px-5 py-4">
+      <li class="flex flex-wrap items-center justify-between gap-2 px-5 py-4">
         <div class="flex items-center gap-3">
           <%= link_to trip.name, club_trip_path(current_club, trip), class: "font-semibold text-emerald-700" %>
           <% if trip.active %><span class="badge">Active</span><% end %>
           <% if trip.completed %><span class="text-xs text-stone-400">completed</span><% end %>
         </div>
-        <span class="text-sm text-stone-500"><%= trip.starts_on&.strftime("%b %-d, %Y") %></span>
+        <div class="flex items-center gap-3 text-sm">
+          <span class="text-stone-500"><%= trip.starts_on&.strftime("%b %-d, %Y") %></span>
+          <% if current_golfer.admin_or_owner? %>
+            <%= link_to "Finances", club_finances_path(current_club, trip_id: trip.id), class: "text-emerald-700" %>
+            <%= link_to "Attendance", club_attendance_path(current_club, trip_id: trip.id), class: "text-emerald-700" %>
+          <% end %>
+        </div>
       </li>
     <% end %>
   </ul>
