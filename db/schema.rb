@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_250000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_01_260000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -194,6 +194,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_250000) do
     t.index ["round_id"], name: "index_tournament_matchup_results_on_round_id"
   end
 
+  create_table "trip_financial_summaries", force: :cascade do |t|
+    t.bigint "trip_id", null: false
+    t.integer "total_revenue", default: 0, null: false
+    t.integer "total_expenses", default: 0, null: false
+    t.integer "net", default: 0, null: false
+    t.integer "committee_count", default: 0, null: false
+    t.integer "man_nights", default: 0, null: false
+    t.integer "registered_count", default: 0, null: false
+    t.integer "attendee_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["trip_id"], name: "index_trip_financial_summaries_on_trip_id", unique: true
+  end
+
   create_table "trip_unlocks", force: :cascade do |t|
     t.bigint "trip_id", null: false
     t.string "feature", null: false
@@ -248,6 +262,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_250000) do
   add_foreign_key "tournament_assignments", "rounds"
   add_foreign_key "tournament_assignments", "trips"
   add_foreign_key "tournament_matchup_results", "rounds"
+  add_foreign_key "trip_financial_summaries", "trips"
   add_foreign_key "trip_unlocks", "trips"
   add_foreign_key "trips", "clubs"
   add_foreign_key "trips", "golfers", column: "captain_a_id", on_delete: :nullify

@@ -11,6 +11,7 @@ class Trip < ApplicationRecord
   has_many :beds, through: :bedrooms
   has_many :tournament_assignments, dependent: :destroy
   has_many :expenses, dependent: :destroy
+  has_one :trip_financial_summary, dependent: :destroy
 
   belongs_to :captain_a, class_name: "Golfer", optional: true
   belongs_to :captain_b, class_name: "Golfer", optional: true
@@ -58,6 +59,28 @@ class Trip < ApplicationRecord
   # A trip can be marked complete once its end date has arrived and it isn't already done.
   def completable?
     ends_on.present? && Date.current >= ends_on && !completed?
+  end
+
+  # Mark complete and freeze a snapshot of the trip's financials for the history page.
+  def complete!
+    transaction do
+      update!(completed: true)
+      capture_financial_summary!
+    end
+  end
+
+  # Freeze the current financial picture into a TripFinancialSummary (idempotent).
+  def capture_financial_summary!
+    summary = trip_financial_summary || build_trip_financial_summary
+    summary.update!(
+      total_revenue: total_projected_revenue,
+      total_expenses: total_expenses,
+      net: total_projected_revenue - total_expenses,
+      committee_count: club.committee.count,
+      man_nights: total_man_nights,
+      registered_count: registered_default_golfer_count,
+      attendee_count: golfers.distinct.count
+    )
   end
 
   # --- Bed assignment (Phase 2 moat) ---

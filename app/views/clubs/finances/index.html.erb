@@ -8,6 +8,7 @@
   <nav class="flex flex-wrap items-center gap-2">
     <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
     <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
+    <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
     <% if @trip %>
       <%= link_to "Expenses", club_trip_expenses_path(current_club, @trip), class: "btn-outline" %>
       <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>

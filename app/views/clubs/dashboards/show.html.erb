@@ -13,6 +13,7 @@
     <% if current_golfer.admin_or_owner? %>
       <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
       <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
+      <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
       <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
     <% end %>
     <% if current_golfer.owner? %>

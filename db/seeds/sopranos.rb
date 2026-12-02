@@ -93,13 +93,14 @@ def build_completed_trip(club, name, start, course_names, golfers)
   end
 
   committee = golfers.select(&:admin_or_owner?)
-  [ [ "House deposit", 2400 ], [ "Golf carts", 900 ], [ "Welcome dinner", 650 ], [ "Beer and snacks", 320 ] ].each_with_index do |(desc, amount), i|
+  [ [ "House deposit", 2400 ], [ "Golf carts", 900 ], [ "Welcome dinner", 650 ], [ "Beer and snacks", 320 ],
+    [ "Greens fees overage", 480 ], [ "Caddie tips", 400 ], [ "Closing night steaks", 540 ] ].each_with_index do |(desc, amount), i|
     trip.expenses.create!(golfer: committee[i % committee.size], description: desc, amount: amount)
   end
 
   run_tournament(trip, golfers, rounds)
   assign_beds(trip)
-  trip.update!(completed: true)
+  trip.complete! # marks complete and freezes the financial snapshot
   puts "  #{name}: #{golfers.size} golfers, tournament + beds set, paid up."
   trip
 end

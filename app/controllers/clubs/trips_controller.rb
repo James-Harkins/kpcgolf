@@ -47,7 +47,7 @@ module Clubs
     end
 
     def complete
-      @trip.update!(completed: true)
+      @trip.complete!
       redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is marked complete."
     end
 
