@@ -181,6 +181,52 @@ class Trip < ApplicationRecord
     end
   end
 
+  # --- Automated reminder fan-out (driven by emails.rake, scoped to this trip) ---
+
+  # One month out: a reminder to every registered golfer (paid or unpaid variant).
+  # One week out: a final balance notice to anyone who still owes. No-op otherwise.
+  def dispatch_trip_reminders(today: Date.current)
+    return unless starts_on
+
+    if today == starts_on - 1.month
+      gts = golfer_trips.to_a
+      paid_ids   = gts.select { |gt| gt.balance.to_i.zero? }.map(&:golfer_id)
+      unpaid_ids = gts.reject { |gt| gt.balance.to_i.zero? }.map(&:golfer_id)
+      BulkMailJob.perform_later("trip_reminder_paid", paid_ids, self) if paid_ids.any?
+      BulkMailJob.perform_later("trip_reminder_unpaid", unpaid_ids, self) if unpaid_ids.any?
+    elsif today == starts_on - 1.week
+      unpaid_ids = golfer_trips.where("balance > 0").pluck(:golfer_id)
+      BulkMailJob.perform_later("balance_final_notice", unpaid_ids, self) if unpaid_ids.any?
+    end
+  end
+
+  # One week before the deposit deadline: a reminder to default golfers who haven't
+  # met their 50% deposit. On the deadline itself: a last-day final call. No-op otherwise.
+  def dispatch_deposit_reminders(today: Date.current)
+    return unless deposit_due_date
+
+    mailer_method =
+      if today == deposit_due_date - 1.week then "deposit_reminder"
+      elsif today == deposit_due_date then "deposit_final_call"
+      end
+    return unless mailer_method
+
+    ids = default_golfer_trips.includes(:payments).reject(&:deposit_met?).map(&:golfer_id)
+    BulkMailJob.perform_later(mailer_method, ids, self) if ids.any?
+  end
+
+  # The weekly bed-availability blast to unregistered golfers plus a count report to the
+  # committee. No-ops entirely once the trip is completed, started, closed, bedless, or full.
+  def dispatch_bed_availability
+    return unless bed_availability_emailable?
+
+    recipient_ids = bed_alert_recipients.ids
+    BulkMailJob.perform_later("bed_availability", recipient_ids, self) if recipient_ids.any?
+
+    committee_ids = club.committee.ids
+    BulkMailJob.perform_later("bed_count_report", committee_ids, self) if committee_ids.any?
+  end
+
   # --- Finance & attendance stats (ported from ~/kpc) ---
   # Committee golfers (owner/admin) ride free, so revenue/deposit/man-night figures
   # count only default golfers.

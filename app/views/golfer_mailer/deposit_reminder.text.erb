@@ -1,0 +1,10 @@
+Deposit due soon
+
+Hey <%= @golfer.display_name %>, your 50% deposit for <%= @trip.name %> is due <%= @due_date.strftime("%B %-d") %>. Paying by the deadline locks in your bed priority, so get it in before then.
+
+Deposit: <%= money(@deposit_amount) %>
+Paid so far: <%= money(@paid_so_far) %>
+Still owed: <%= money(@deposit_remaining) %>
+
+<%= render "pay_instructions" %>
+<%= @club.name %> · powered by KPC

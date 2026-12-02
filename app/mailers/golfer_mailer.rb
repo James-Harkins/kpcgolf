@@ -55,7 +55,107 @@ class GolferMailer < ApplicationMailer
     mail(to: account.email, subject: "Reset your KPC password")
   end
 
+  # --- Automated reminders (fanned out per club's active trips by emails.rake) ---
+  # Each takes (golfer, trip) so BulkMailJob can fan a batch out with one shared trip.
+
+  # One month out, to golfers who are paid in full.
+  def trip_reminder_paid(golfer, trip)
+    assign_trip_context(golfer, trip)
+    load_itinerary
+    mail(to: @golfer.email, subject: "One month out: #{@trip.name}")
+  end
+
+  # One month out, to golfers who still owe a balance.
+  def trip_reminder_unpaid(golfer, trip)
+    assign_trip_context(golfer, trip)
+    load_itinerary
+    mail(to: @golfer.email, subject: "One month out (balance due): #{@trip.name}")
+  end
+
+  # One week out, to golfers who still owe a balance.
+  def balance_final_notice(golfer, trip)
+    assign_trip_context(golfer, trip)
+    load_itinerary
+    mail(to: @golfer.email, subject: "One week out, balance due: #{@trip.name}")
+  end
+
+  # One week before the deposit deadline, to golfers who haven't met their deposit.
+  def deposit_reminder(golfer, trip)
+    assign_trip_context(golfer, trip)
+    load_deposit
+    mail(to: @golfer.email, subject: "Deposit due #{@due_date.strftime('%B %-d')} for #{@trip.name}")
+  end
+
+  # On the deposit deadline itself, to golfers who still haven't met it.
+  def deposit_final_call(golfer, trip)
+    assign_trip_context(golfer, trip)
+    load_deposit
+    mail(to: @golfer.email, subject: "Deposit due today for #{@trip.name}")
+  end
+
+  # The weekly bed-availability blast to an unregistered golfer.
+  def bed_availability(golfer, trip)
+    @golfer        = golfer
+    @trip          = trip
+    @club          = trip.club
+    @open_spots    = trip.open_bed_spots
+    @any_open      = trip.open_bed_spots_any_night.positive?
+    @open_by_night = trip.open_bed_spots_by_night
+    @register_url  = club_trip_register_url(@club, @trip)
+    @opt_out_url   = bed_alert_opt_out_url(token: BedAlertOptOut.token_for(golfer, trip))
+    subject =
+      if @open_spots.positive?
+        "#{@open_spots} #{'bed'.pluralize(@open_spots)} left for #{@trip.name}"
+      elsif @any_open
+        "No full-week beds left for #{@trip.name}"
+      else
+        "The house is full for #{@trip.name}"
+      end
+    mail(to: @golfer.email, subject: subject)
+  end
+
+  # The weekly bed-count report to a committee member.
+  def bed_count_report(admin, trip)
+    @admin               = admin
+    @trip                = trip
+    @club                = trip.club
+    @registered_count    = trip.golfer_trips.count
+    @recipient_count     = trip.bed_alert_recipients.count
+    @total_spots         = trip.total_bed_spots
+    @open_spots          = trip.open_bed_spots
+    @open_by_night       = trip.open_bed_spots_by_night
+    @bed_assignments_url = club_trip_bed_assignments_url(@club, @trip)
+    mail(to: @admin.email, subject: "Weekly bed count: #{@open_spots} full-week #{'bed'.pluralize(@open_spots)} open for #{@trip.name}")
+  end
+
+  # To the committee when a signup takes the trip from open full-week beds to none.
+  def bed_capacity_reached(admin, trip)
+    @admin               = admin
+    @trip                = trip
+    @club                = trip.club
+    @registered_count    = trip.golfer_trips.count
+    @open_by_night       = trip.open_bed_spots_by_night
+    @any_open            = trip.open_bed_spots_any_night.positive?
+    @bed_assignments_url = club_trip_bed_assignments_url(@club, @trip)
+    mail(to: @admin.email, subject: "No full-week beds left for #{@trip.name}")
+  end
+
   private
+
+  # Context for a (golfer, trip) reminder: the golfer's registration on that trip.
+  def assign_trip_context(golfer, trip)
+    @golfer      = golfer
+    @trip        = trip
+    @club        = trip.club
+    @golfer_trip = golfer.golfer_trips.find_by(trip_id: trip.id)
+  end
+
+  def load_deposit
+    @deposit_amount    = @golfer_trip.deposit_amount
+    @paid_so_far       = @golfer_trip.total_paid
+    @deposit_remaining = [ @deposit_amount - @paid_so_far, 0 ].max
+    @due_date          = @trip.deposit_due_date
+  end
 
   def assign_context(golfer_trip)
     @golfer_trip = golfer_trip

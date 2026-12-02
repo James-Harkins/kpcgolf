@@ -1,0 +1,26 @@
+<%= render "card_top", emoji: "🛏️", heading: "No full-week beds left", subheading: @trip.name %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+  Hey <strong><%= @admin.display_name %></strong>, a signup just took <strong><%= @trip.name %></strong> to zero open full-week beds. <%= @registered_count %> golfers are registered.
+  <% if @any_open %>
+    Some individual nights still have room, so partial-stay golfers can still get in.
+  <% else %>
+    Every night is now full.
+  <% end %>
+</p>
+
+<h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid #047857;">Open beds by night</h3>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+  <% @open_by_night.each_with_index do |(night, open), i| %>
+    <tr style="background-color:<%= i.even? ? '#f0fdf4' : '#ffffff' %>;">
+      <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><%= night.stay_on.strftime("%A, %B %-d") %></td>
+      <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= open.positive? ? "#{open} open" : "full" %></td>
+    </tr>
+  <% end %>
+</table>
+
+<p style="margin:0;">
+  <a href="<%= @bed_assignments_url %>" style="display:inline-block; background-color:#047857; color:#ffffff; text-decoration:none; font-weight:bold; font-size:15px; padding:12px 20px; border-radius:8px;">Bed assignments</a>
+</p>
+
+<%= render "card_bottom" %>

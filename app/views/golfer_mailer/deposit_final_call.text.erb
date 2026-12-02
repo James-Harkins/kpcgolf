@@ -1,0 +1,10 @@
+Deposit due today
+
+Hey <%= @golfer.display_name %>, today is the deadline for your 50% deposit on <%= @trip.name %>. Deposits that land late drop a bed-priority tier, so get yours in today to keep your spot in line.
+
+Deposit: <%= money(@deposit_amount) %>
+Paid so far: <%= money(@paid_so_far) %>
+Still owed: <%= money(@deposit_remaining) %>
+
+<%= render "pay_instructions" %>
+<%= @club.name %> · powered by KPC

@@ -70,4 +70,38 @@ class GolferMailerTest < ActionMailer::TestCase
     mail = GolferMailer.trip_signup(@gt)
     assert_match "your trip treasurer", mail.body.encoded
   end
+
+  test "trip_reminder_unpaid shows the itinerary and the balance due" do
+    mail = GolferMailer.trip_reminder_unpaid(@golfer, @trip)
+    assert_equal [ "tony@example.com" ], mail.to
+    assert_equal "One month out (balance due): Myrtle 2026", mail.subject
+    body = mail.body.encoded
+    assert_match "$180", body
+    assert_match "@paulie", body
+  end
+
+  test "deposit_reminder shows the deposit figures and due date" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    mail = GolferMailer.deposit_reminder(@golfer, @trip)
+    assert_equal "Deposit due May 1 for Myrtle 2026", mail.subject
+    body = mail.body.encoded
+    assert_match "$90", body # 50% of 180
+  end
+
+  test "bed_availability carries a register link and a per-golfer opt-out link" do
+    bedroom = @trip.houses.create!(name: "Main").bedrooms.create!(name: "Room 1")
+    bedroom.beds.create!(capacity: 2, rank: 1)
+    mail = GolferMailer.bed_availability(@golfer, @trip)
+    assert_equal [ "tony@example.com" ], mail.to
+    html = mail.html_part.body.decoded
+    assert_match "/c/#{@club.slug}/trips/#{@trip.id}/register", html
+    assert_match "/bed_alerts/opt_out", html
+  end
+
+  test "bed_count_report goes to an admin with the bed-assignments link" do
+    admin = Golfer.create!(account: Account.create!(first_name: "Sil", email: "sil@example.com", password: "longenoughpass1"), club: @club, role: :admin)
+    mail = GolferMailer.bed_count_report(admin, @trip)
+    assert_equal [ "sil@example.com" ], mail.to
+    assert_match "/c/#{@club.slug}/trips/#{@trip.id}/bed_assignments", mail.html_part.body.decoded
+  end
 end

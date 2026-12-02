@@ -17,6 +17,8 @@ module Clubs
       reason = selection_error
       return redirect_to(club_trip_register_path(current_club, @trip), alert: reason) if reason
 
+      had_open_spots = @trip.open_bed_spots.positive?
+
       golfer_trip = nil
       ActiveRecord::Base.transaction do
         golfer_trip = GolferTripFacade.create_new_golfer_trip(current_golfer, @trip, registration_params)
@@ -26,6 +28,7 @@ module Clubs
       end
 
       send_signup_emails(golfer_trip)
+      @trip.send_bed_alerts(had_open_spots)
       redirect_to club_dashboard_path(current_club), notice: "You're signed up for #{@trip.name}."
     end
 

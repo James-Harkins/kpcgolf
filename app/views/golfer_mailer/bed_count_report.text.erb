@@ -1,0 +1,15 @@
+Weekly bed count
+
+Hey <%= @admin.display_name %>, here's where beds stand for <%= @trip.name %>.
+
+Registered: <%= @registered_count %>
+Total bed spots: <%= @total_spots %>
+Open full-week beds: <%= @open_spots %>
+Unregistered golfers on the list: <%= @recipient_count %>
+
+Open beds by night:
+<% @open_by_night.each do |night, open| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= open.positive? ? "#{open} open" : "full" %>
+<% end %>
+Bed assignments: <%= @bed_assignments_url %>
+
+<%= @club.name %> · powered by KPC

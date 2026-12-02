@@ -1,0 +1,34 @@
+<%= render "card_top", emoji: "🛏️", heading: "Beds are going", subheading: @trip.name %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+  Hey <strong><%= @golfer.display_name %></strong>,
+  <% if @open_spots.positive? %>
+    there <%= @open_spots == 1 ? "is" : "are" %> still <strong><%= @open_spots %> full-week <%= 'bed'.pluralize(@open_spots) %></strong> open for <strong><%= @trip.name %></strong>. Beds go by deposit priority, so sign up and get yours in to claim a good one.
+  <% elsif @any_open %>
+    the house is full for the whole week on <strong><%= @trip.name %></strong>, but some individual nights still have room. If you can come for part of the trip, grab a night.
+  <% else %>
+    the house is full for <strong><%= @trip.name %></strong>. We'll let you know if a spot opens up.
+  <% end %>
+</p>
+
+<h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid #047857;">Open beds by night</h3>
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+  <% @open_by_night.each_with_index do |(night, open), i| %>
+    <tr style="background-color:<%= i.even? ? '#f0fdf4' : '#ffffff' %>;">
+      <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><%= night.stay_on.strftime("%A, %B %-d") %></td>
+      <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= open.positive? ? "#{open} open" : "full" %></td>
+    </tr>
+  <% end %>
+</table>
+
+<% if @open_spots.positive? || @any_open %>
+  <p style="margin:0 0 24px;">
+    <a href="<%= @register_url %>" style="display:inline-block; background-color:#047857; color:#ffffff; text-decoration:none; font-weight:bold; font-size:15px; padding:12px 20px; border-radius:8px;">Sign up now</a>
+  </p>
+<% end %>
+
+<p style="color:#9ca3af; font-size:12px; margin:0;">
+  Don't want these? <a href="<%= @opt_out_url %>" style="color:#9ca3af;">Opt out of bed-availability emails for this trip</a>.
+</p>
+
+<%= render "card_bottom" %>
