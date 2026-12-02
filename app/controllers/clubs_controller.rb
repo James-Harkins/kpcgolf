@@ -19,6 +19,7 @@ class ClubsController < ApplicationController
     log_in(@account) unless logged_in?
     redirect_to club_dashboard_path(@club), notice: "Your club is live. Let's set up your first trip."
   rescue ActiveRecord::RecordInvalid
+    scrub_email_enumeration(@account)
     flash.now[:alert] = (@account.errors.full_messages + @club.errors.full_messages).to_sentence
     render :new, status: :unprocessable_entity
   end

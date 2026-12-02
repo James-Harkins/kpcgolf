@@ -31,6 +31,19 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "signing up with a taken email does not reveal that the email is registered" do
+    Account.create!(first_name: "Taken", email: "taken@example.com", password: "longenoughpass1")
+    assert_no_difference "Account.count" do
+      post clubs_path, params: {
+        account: { first_name: "Mike", email: "taken@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
+        club: { name: "Mikes Crew" }
+      }
+    end
+    assert_response :unprocessable_entity
+    assert_no_match(/already been taken/i, response.body)
+    assert_match(/sign in or reset your password/i, response.body)
+  end
+
   test "sign in then sign out" do
     acct = Account.create!(first_name: "Mike", email: "mike@example.com", password: "longenoughpass1")
     club = Club.create!(name: "Crew")

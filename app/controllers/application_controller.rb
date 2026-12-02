@@ -23,11 +23,25 @@ class ApplicationController < ActionController::Base
   def log_in(account)
     reset_session
     session[:account_id] = account.id
+    # A signed companion cookie the ActionCable Connection can read (the encrypted
+    # session cookie isn't decodable outside the session middleware).
+    cookies.signed[:cable_account_id] = { value: account.id, httponly: true }
     @current_account = account
   end
 
   def log_out
+    cookies.delete(:cable_account_id)
     reset_session
     @current_account = nil
+  end
+
+  # On the public signup paths, a "has already been taken" email error confirms to a
+  # stranger that an address is registered. Swap it for a neutral nudge to sign in or
+  # reset, which pairs with the forgot-password link, so we don't leak account existence.
+  def scrub_email_enumeration(account)
+    return unless account.errors.of_kind?(:email, :taken)
+
+    account.errors.delete(:email, :taken)
+    account.errors.add(:base, "If you already have an account, sign in or reset your password instead.")
   end
 end

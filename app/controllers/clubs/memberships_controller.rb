@@ -47,6 +47,7 @@ module Clubs
         log_in(@account)
         redirect_to post_join_path, notice: "Welcome to #{current_club.name}."
       else
+        scrub_email_enumeration(@account)
         @valid_invite = true
         render :new, status: :unprocessable_entity
       end

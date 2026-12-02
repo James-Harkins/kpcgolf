@@ -16,6 +16,13 @@ class Golfer < ApplicationRecord
 
   validates :account_id, uniqueness: { scope: :club_id }
 
+  # A club must always have exactly one owner. These guard the invariant at the model
+  # level (belt-and-suspenders behind the controller discipline); the only legitimate
+  # way to move ownership is MembersController#transfer_ownership_to, which promotes the
+  # new owner before demoting the old one so another owner always exists.
+  before_destroy :guard_last_owner
+  validate :club_keeps_an_owner
+
   delegate :email, :name, to: :account
 
   def admin_or_owner?
@@ -54,5 +61,25 @@ class Golfer < ApplicationRecord
   # Canonicalized to date order (the admin-edit path's rule in ~/kpc), nil-safe.
   def trip_first_night_cost(golfer_trip)
     golfer_trip.trip.nights.order(:stay_on).first&.cost || 0
+  end
+
+  private
+
+  def guard_last_owner
+    return unless owner? && !other_owner_exists?
+
+    errors.add(:base, "A club must always have an owner.")
+    throw :abort
+  end
+
+  def club_keeps_an_owner
+    return unless persisted? && role_changed? && role_was == "owner"
+    return if other_owner_exists?
+
+    errors.add(:base, "A club must always have an owner.")
+  end
+
+  def other_owner_exists?
+    club.golfers.where(role: :owner).where.not(id: id).exists?
   end
 end

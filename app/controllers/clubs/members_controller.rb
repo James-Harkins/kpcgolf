@@ -92,9 +92,11 @@ module Clubs
     # Hand the club off: the new owner is promoted and the current owner steps down to
     # admin in one transaction, so there is always exactly one owner.
     def transfer_ownership_to(member)
+      # Promote the new owner before demoting the current one so there is always at
+      # least one owner (the last-owner guard would otherwise block the demotion).
       ActiveRecord::Base.transaction do
-        current_golfer.update!(role: :admin)
         member.update!(role: :owner)
+        current_golfer.update!(role: :admin)
       end
       redirect_to club_dashboard_path(current_club), notice: "#{member.display_name} is now the club owner."
     end
