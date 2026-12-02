@@ -50,6 +50,23 @@ class TournamentTest < ActionDispatch::IntegrationTest
     assert_equal 1.0, TournamentMatchupResult.team_points(@trip)["A"]
   end
 
+  test "auto-pick captains sets the two best scorers when within two strokes" do
+    login(@owner_acct)
+    @golfers[0].golfer_rounds.find_by(round: @scoring_round).update!(score: 80)
+    @golfers[1].golfer_rounds.find_by(round: @scoring_round).update!(score: 81)
+    post club_trip_auto_captains_tournament_path(@club, @trip)
+    @trip.reload
+    assert_equal @golfers[0].id, @trip.captain_a_id
+    assert_equal @golfers[1].id, @trip.captain_b_id
+  end
+
+  test "auto-pick captains refuses when the top two are more than two strokes apart" do
+    login(@owner_acct)
+    # setup scores are 80, 85, 90, 95: the top two differ by 5
+    post club_trip_auto_captains_tournament_path(@club, @trip)
+    assert_nil @trip.reload.captain_a_id
+  end
+
   test "admin overrides a single assignment" do
     login(@owner_acct)
     post club_trip_generate_tournament_path(@club, @trip)

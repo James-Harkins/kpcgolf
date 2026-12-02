@@ -57,10 +57,35 @@ module Clubs
       redirect_to tournament_path, notice: "Captains updated."
     end
 
+    # Put the two best scorers against each other, as long as their averages are close.
+    def auto_captains
+      ranked = ranked_participants
+      top = ranked.first(2)
+      if top.size < 2 || top.any? { |r| r[:avg].nil? }
+        return redirect_to tournament_path, alert: "Not enough scored players to auto-pick captains yet."
+      end
+      if (top[0][:avg] - top[1][:avg]).abs > 2
+        return redirect_to tournament_path, alert: "The top two scorers are more than two strokes apart. Set captains manually."
+      end
+
+      a = current_club.golfers.find(top[0][:golfer_id])
+      b = current_club.golfers.find(top[1][:golfer_id])
+      @trip.update!(captain_a_id: a.id, captain_b_id: b.id,
+                    team_a_name: "Team #{a.display_name}", team_b_name: "Team #{b.display_name}")
+      redirect_to tournament_path, notice: "Captains set: #{a.display_name} vs #{b.display_name}."
+    end
+
     private
 
     def set_trip
       @trip = current_club.trips.find(params[:trip_id])
+    end
+
+    # Participants (signed up for a tournament round) ranked by average score, best first.
+    def ranked_participants
+      TournamentAssignment.participant_golfer_ids(@trip)
+        .map { |id| { golfer_id: id, avg: TournamentAssignment.average_ranking_score(id, @trip) } }
+        .sort_by { |r| r[:avg] || Float::INFINITY }
     end
 
     def require_tournament_unlock

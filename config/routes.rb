@@ -48,6 +48,7 @@ Rails.application.routes.draw do
       post  "tournament/generate", to: "tournaments#generate",       as: :generate_tournament
       post  "tournament/redraw",   to: "tournaments#redraw",         as: :redraw_tournament
       patch "tournament/captains", to: "tournaments#update_captains", as: :tournament_captains
+      post  "tournament/auto_captains", to: "tournaments#auto_captains", as: :auto_captains_tournament
       patch "tournament/assignments/:id", to: "tournament_assignments#update", as: :tournament_assignment
       patch "tournament/results/:round_id", to: "tournament_matchup_results#update", as: :tournament_matchup_result
       get   "scoreboard",          to: "scoreboards#index",          as: :scoreboard
