@@ -9,7 +9,6 @@
     </p>
   </div>
   <nav class="flex flex-wrap items-center gap-2">
-    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
     <%= link_to "Bed assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
     <%= link_to "Add house", new_club_trip_house_path(current_club, @trip), class: "btn-primary" %>
   </nav>

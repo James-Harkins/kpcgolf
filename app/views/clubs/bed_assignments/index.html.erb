@@ -1,12 +1,12 @@
 <% content_for :title, "Bed assignments · #{@trip.name}" %>
 
-<div class="card flex flex-wrap items-start justify-between gap-4">
-  <div>
-    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Bed assignments</p>
-    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
-    <p class="mt-1 text-sm text-stone-500"><%= pluralize(@trip.total_bed_spots, "bed spot") %></p>
-  </div>
-  <div class="flex flex-col items-end gap-2">
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Bed assignments</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
+      <p class="mt-1 text-sm text-stone-500"><%= pluralize(@trip.total_bed_spots, "bed spot") %></p>
+    </div>
     <nav class="flex flex-wrap items-center gap-2">
       <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
       <% if current_golfer.owner? %>
@@ -14,133 +14,132 @@
       <% end %>
       <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
     </nav>
-    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-emerald-700 hover:text-emerald-800" %>
   </div>
-</div>
 
-<div class="mt-6 card">
-  <h2 class="text-lg font-bold">Suggested priority order</h2>
-  <p class="mt-1 text-sm text-stone-600">
-    <% if @trip.deposit_due_date.present? %>
-      Deposit deadline <strong><%= @trip.deposit_due_date.strftime("%B %-d, %Y") %></strong>. Owners and admins pick first,
-      then golfers who met their deposit by the deadline, then late, then unmet. Within a tier: most nights, earliest deposit, earliest signup.
-    <% else %>
-      No deposit deadline is set. Owners and admins pick first, and any met deposit counts as the top golfer tier.
-    <% end %>
-  </p>
-
-  <div class="mt-4 overflow-x-auto">
-    <table class="w-full text-sm">
-      <thead>
-        <tr class="text-left text-stone-500">
-          <th class="py-2 pr-3 font-medium">#</th>
-          <th class="py-2 pr-3 font-medium">Golfer</th>
-          <th class="py-2 pr-3 font-medium">Nights</th>
-          <th class="py-2 pr-3 font-medium">Deposit</th>
-          <th class="py-2 pr-3 font-medium">Current bed</th>
-          <% if @houses.any? %><th class="py-2 font-medium">All week</th><% end %>
-        </tr>
-      </thead>
-      <tbody class="divide-y divide-stone-100">
-        <% @priority.each_with_index do |golfer_trip, index| %>
-          <tr>
-            <td class="py-2 pr-3 text-stone-400"><%= index + 1 %></td>
-            <td class="py-2 pr-3">
-              <%= golfer_trip.golfer.display_name %>
-              <% if golfer_trip.golfer.admin_or_owner? %><span class="badge ml-1"><%= golfer_trip.golfer.role %></span><% end %>
-            </td>
-            <td class="py-2 pr-3"><%= golfer_trip.nights_attending %></td>
-            <td class="py-2 pr-3 <%= tier_class(golfer_trip.bed_priority_tier) %>">
-              <% tier = golfer_trip.bed_priority_tier %>
-              <% if tier.zero? %>First pick
-              <% elsif tier == 1 %>Met <%= golfer_trip.deposit_met_at.strftime("%-m/%-d") %>
-              <% elsif tier == 2 %>Late <%= golfer_trip.deposit_met_at.strftime("%-m/%-d") %>
-              <% else %><%= money(golfer_trip.total_paid) %> of <%= money(golfer_trip.deposit_amount) %><% end %>
-            </td>
-            <td class="py-2 pr-3 text-stone-600">
-              <% if golfer_trip.bed %><%= golfer_trip.bed.house.name %> · <%= golfer_trip.bed.description %><% else %>-<% end %>
-            </td>
-            <% if @houses.any? %>
-              <td class="py-2 text-center">
-                <input type="checkbox" name="reserved_all_week[]" value="<%= golfer_trip.id %>" form="assignments-form" <%= "checked" if golfer_trip.reserved_all_week? %>>
-              </td>
-            <% end %>
-          </tr>
-        <% end %>
-      </tbody>
-    </table>
-  </div>
-  <% if @houses.any? %>
-    <p class="mt-3 text-xs text-stone-500">
-      Check <strong>All week</strong> to hold a golfer's bed every night, even nights they're away (an admin arriving mid-week). Unchecked golfers hold a bed only on the nights they attend, so someone else can take it otherwise.
-    </p>
-  <% end %>
-</div>
-
-<div class="mt-6 card" data-controller="bed-autofill">
-  <h2 class="text-lg font-bold">Assignments</h2>
-  <% if @houses.empty? %>
-    <p class="mt-2 text-sm text-stone-600">
-      No houses have been added for this trip yet.
-      <% if current_golfer.owner? %>
-        <%= link_to "Add a house", new_club_trip_house_path(current_club, @trip), class: "font-semibold text-emerald-700" %> to start assigning beds.
+  <div class="mt-6 border-t border-stone-100 pt-6">
+    <h2 class="font-bold">Suggested priority order</h2>
+    <p class="mt-1 text-sm text-stone-600">
+      <% if @trip.deposit_due_date.present? %>
+        Deposit deadline <strong><%= @trip.deposit_due_date.strftime("%B %-d, %Y") %></strong>. Owners and admins pick first,
+        then golfers who met their deposit by the deadline, then late, then unmet. Within a tier: most nights, earliest deposit, earliest signup.
       <% else %>
-        The club owner adds houses from the Houses page.
+        No deposit deadline is set. Owners and admins pick first, and any met deposit counts as the top golfer tier.
       <% end %>
     </p>
-  <% else %>
-    <%= form_with url: club_trip_bed_assignments_path(current_club, @trip), method: :patch, id: "assignments-form", class: "mt-4 space-y-6" do %>
-      <% @houses.each do |house| %>
-        <div>
-          <h3 class="font-bold"><%= house.name %></h3>
-          <div class="mt-2 overflow-x-auto">
-            <table class="w-full text-sm">
-              <thead>
-                <tr class="text-left text-stone-500">
-                  <th class="py-2 pr-3 font-medium">Rank</th>
-                  <th class="py-2 pr-3 font-medium">Bedroom</th>
-                  <th class="py-2 pr-3 font-medium">Bed</th>
-                  <th class="py-2 font-medium">Golfer(s)</th>
-                </tr>
-              </thead>
-              <tbody class="divide-y divide-stone-100">
-                <% house.bedrooms.each do |bedroom| %>
-                  <% bedroom.beds.sort_by(&:rank).each do |bed| %>
-                    <% occupants = bed.golfer_trips.to_a %>
-                    <tr>
-                      <td class="py-2 pr-3 font-semibold">#<%= bed.rank %></td>
-                      <td class="py-2 pr-3"><%= bedroom.name %></td>
-                      <td class="py-2 pr-3"><%= bed.description %></td>
-                      <td class="py-2">
-                        <div class="flex flex-col gap-2">
-                          <% (1..bed.capacity).each do |slot| %>
-                            <select name="beds[<%= bed.id %>][]" data-bed-id="<%= bed.id %>" data-bed-rank="<%= bed.rank %>" data-slot="<%= slot %>" class="input">
-                              <option value="">- Unassigned -</option>
-                              <% @priority.each_with_index do |golfer_trip, index| %>
-                                <option value="<%= golfer_trip.id %>" <%= "selected" if occupants[slot - 1]&.id == golfer_trip.id %>>
-                                  #<%= index + 1 %> <%= golfer_trip.golfer.display_name %><%= " (#{golfer_trip.golfer.role})" if golfer_trip.golfer.admin_or_owner? %>
-                                </option>
-                              <% end %>
-                            </select>
-                          <% end %>
-                        </div>
-                      </td>
-                    </tr>
-                  <% end %>
-                <% end %>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      <% end %>
 
-      <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
-        <button type="button" data-action="bed-autofill#autofill" class="btn-outline">Autofill by priority</button>
-        <%= submit_tag "Save assignments", class: "btn-primary" %>
-      </div>
-      <p class="text-xs text-stone-500">
-        Autofill gives each golfer their own bed (best bed to highest priority), then doubles the rest into the lowest-ranked shared beds. Nothing is saved until you click Save, so rearrange freely first.
+    <div class="mt-4 overflow-x-auto">
+      <table class="w-full text-sm">
+        <thead>
+          <tr class="text-left text-stone-500">
+            <th class="py-2 pr-3 font-medium">#</th>
+            <th class="py-2 pr-3 font-medium">Golfer</th>
+            <th class="py-2 pr-3 font-medium">Nights</th>
+            <th class="py-2 pr-3 font-medium">Deposit</th>
+            <th class="py-2 pr-3 font-medium">Current bed</th>
+            <% if @houses.any? %><th class="py-2 font-medium">All week</th><% end %>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-stone-100">
+          <% @priority.each_with_index do |golfer_trip, index| %>
+            <tr>
+              <td class="py-2 pr-3 text-stone-400"><%= index + 1 %></td>
+              <td class="py-2 pr-3">
+                <%= golfer_trip.golfer.display_name %>
+                <% if golfer_trip.golfer.admin_or_owner? %><span class="badge ml-1"><%= golfer_trip.golfer.role %></span><% end %>
+              </td>
+              <td class="py-2 pr-3"><%= golfer_trip.nights_attending %></td>
+              <td class="py-2 pr-3 <%= tier_class(golfer_trip.bed_priority_tier) %>">
+                <% tier = golfer_trip.bed_priority_tier %>
+                <% if tier.zero? %>First pick
+                <% elsif tier == 1 %>Met <%= golfer_trip.deposit_met_at.strftime("%-m/%-d") %>
+                <% elsif tier == 2 %>Late <%= golfer_trip.deposit_met_at.strftime("%-m/%-d") %>
+                <% else %><%= money(golfer_trip.total_paid) %> of <%= money(golfer_trip.deposit_amount) %><% end %>
+              </td>
+              <td class="py-2 pr-3 text-stone-600">
+                <% if golfer_trip.bed %><%= golfer_trip.bed.house.name %> · <%= golfer_trip.bed.description %><% else %>-<% end %>
+              </td>
+              <% if @houses.any? %>
+                <td class="py-2 text-center">
+                  <input type="checkbox" name="reserved_all_week[]" value="<%= golfer_trip.id %>" form="assignments-form" <%= "checked" if golfer_trip.reserved_all_week? %>>
+                </td>
+              <% end %>
+            </tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+    <% if @houses.any? %>
+      <p class="mt-3 text-xs text-stone-500">
+        Check <strong>All week</strong> to hold a golfer's bed every night, even nights they're away (an admin arriving mid-week). Unchecked golfers hold a bed only on the nights they attend, so someone else can take it otherwise.
       </p>
     <% end %>
-  <% end %>
+  </div>
+
+  <div class="mt-6 border-t border-stone-100 pt-6" data-controller="bed-autofill">
+    <h2 class="font-bold">Assignments</h2>
+    <% if @houses.empty? %>
+      <p class="mt-2 text-sm text-stone-600">
+        No houses have been added for this trip yet.
+        <% if current_golfer.owner? %>
+          <%= link_to "Add a house", new_club_trip_house_path(current_club, @trip), class: "font-semibold text-emerald-700" %> to start assigning beds.
+        <% else %>
+          The club owner adds houses from the Houses page.
+        <% end %>
+      </p>
+    <% else %>
+      <%= form_with url: club_trip_bed_assignments_path(current_club, @trip), method: :patch, id: "assignments-form", class: "mt-4 space-y-6" do %>
+        <% @houses.each do |house| %>
+          <div>
+            <h3 class="font-bold"><%= house.name %></h3>
+            <div class="mt-2 overflow-x-auto">
+              <table class="w-full text-sm">
+                <thead>
+                  <tr class="text-left text-stone-500">
+                    <th class="py-2 pr-3 font-medium">Rank</th>
+                    <th class="py-2 pr-3 font-medium">Bedroom</th>
+                    <th class="py-2 pr-3 font-medium">Bed</th>
+                    <th class="py-2 font-medium">Golfer(s)</th>
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-stone-100">
+                  <% house.bedrooms.each do |bedroom| %>
+                    <% bedroom.beds.sort_by(&:rank).each do |bed| %>
+                      <% occupants = bed.golfer_trips.to_a %>
+                      <tr>
+                        <td class="py-2 pr-3 font-semibold">#<%= bed.rank %></td>
+                        <td class="py-2 pr-3"><%= bedroom.name %></td>
+                        <td class="py-2 pr-3"><%= bed.description %></td>
+                        <td class="py-2">
+                          <div class="flex flex-col gap-2">
+                            <% (1..bed.capacity).each do |slot| %>
+                              <select name="beds[<%= bed.id %>][]" data-bed-id="<%= bed.id %>" data-bed-rank="<%= bed.rank %>" data-slot="<%= slot %>" class="input">
+                                <option value="">- Unassigned -</option>
+                                <% @priority.each_with_index do |golfer_trip, index| %>
+                                  <option value="<%= golfer_trip.id %>" <%= "selected" if occupants[slot - 1]&.id == golfer_trip.id %>>
+                                    #<%= index + 1 %> <%= golfer_trip.golfer.display_name %><%= " (#{golfer_trip.golfer.role})" if golfer_trip.golfer.admin_or_owner? %>
+                                  </option>
+                                <% end %>
+                              </select>
+                            <% end %>
+                          </div>
+                        </td>
+                      </tr>
+                    <% end %>
+                  <% end %>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        <% end %>
+
+        <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
+          <button type="button" data-action="bed-autofill#autofill" class="btn-outline">Autofill by priority</button>
+          <%= submit_tag "Save assignments", class: "btn-primary" %>
+        </div>
+        <p class="text-xs text-stone-500">
+          Autofill gives each golfer their own bed (best bed to highest priority), then doubles the rest into the lowest-ranked shared beds. Nothing is saved until you click Save, so rearrange freely first.
+        </p>
+      <% end %>
+    <% end %>
+  </div>
 </div>

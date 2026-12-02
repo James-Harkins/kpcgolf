@@ -9,7 +9,6 @@
   <nav class="flex flex-wrap items-center gap-2">
     <%= link_to "Add expense", new_club_trip_expense_path(current_club, @trip), class: "btn-primary" %>
     <%= link_to "Finances", club_finances_path(current_club, trip_id: @trip.id), class: "btn-outline" %>
-    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
   </nav>
 </div>
 

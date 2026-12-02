@@ -17,9 +17,6 @@
           <%= button_to "Settle", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
         <% end %>
       </nav>
-      <% if @trip %>
-        <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-emerald-700 hover:text-emerald-800" %>
-      <% end %>
     </div>
   </div>
 
