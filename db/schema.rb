@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_020000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_030000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -24,6 +24,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_020000) do
     t.string "first_name", null: false
     t.string "last_name"
     t.index ["email"], name: "index_accounts_on_email", unique: true
+  end
+
+  create_table "bed_alert_opt_outs", force: :cascade do |t|
+    t.bigint "golfer_id", null: false
+    t.bigint "trip_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["golfer_id", "trip_id"], name: "index_bed_alert_opt_outs_on_golfer_id_and_trip_id", unique: true
+    t.index ["golfer_id"], name: "index_bed_alert_opt_outs_on_golfer_id"
+    t.index ["trip_id"], name: "index_bed_alert_opt_outs_on_trip_id"
   end
 
   create_table "bedrooms", force: :cascade do |t|
@@ -241,6 +251,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_020000) do
     t.index ["club_id"], name: "index_trips_on_club_id"
   end
 
+  add_foreign_key "bed_alert_opt_outs", "golfers"
+  add_foreign_key "bed_alert_opt_outs", "trips"
   add_foreign_key "bedrooms", "houses"
   add_foreign_key "beds", "bedrooms"
   add_foreign_key "clubs", "golfers", column: "treasurer_id", on_delete: :nullify

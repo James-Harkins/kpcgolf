@@ -21,6 +21,10 @@ Rails.application.routes.draw do
   get  "/concierge", to: "concierge#new",    as: :concierge
   post "/concierge", to: "concierge#create"
 
+  # Opt out of the weekly bed-availability email (signed link, no login).
+  get  "/bed_alerts/opt_out", to: "bed_alert_opt_outs#show",   as: :bed_alert_opt_out
+  post "/bed_alerts/opt_out", to: "bed_alert_opt_outs#create"
+
   # --- Club-scoped app (kpc.golf/c/:club_slug) ---
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard

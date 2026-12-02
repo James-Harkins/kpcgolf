@@ -1,0 +1,14 @@
+<% content_for :title, "Bed alerts · KPC" %>
+<% content_for :body_class, "bg-course-3" %>
+
+<div class="mx-auto max-w-md">
+  <div class="card text-center">
+    <div class="text-4xl">✅</div>
+    <h1 class="mt-3 text-2xl font-bold">You're opted out</h1>
+    <p class="mt-3 text-sm text-stone-600">
+      We won't send <strong><%= @golfer.display_name %></strong> any more bed-availability
+      emails for <strong><%= @trip.name %></strong>. Change your mind? Just sign up from your
+      club dashboard.
+    </p>
+  </div>
+</div>

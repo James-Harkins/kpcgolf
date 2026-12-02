@@ -11,6 +11,7 @@ class Trip < ApplicationRecord
   has_many :beds, through: :bedrooms
   has_many :tournament_assignments, dependent: :destroy
   has_many :expenses, dependent: :destroy
+  has_many :bed_alert_opt_outs, dependent: :destroy
   has_one :trip_financial_summary, dependent: :destroy
 
   belongs_to :captain_a, class_name: "Golfer", optional: true
@@ -148,6 +149,36 @@ class Trip < ApplicationRecord
     return [] if total_bed_spots.zero?
 
     open_bed_spots_by_night.select { |_night, open| open.zero? }.map { |night, _open| night.id }
+  end
+
+  # Default golfers in this club who haven't registered for this trip and haven't
+  # opted out of bed-availability emails. Committee (owner/admin) never gets these.
+  def bed_alert_recipients
+    club.golfers.where(role: :default)
+        .where.not(id: golfer_trips.select(:golfer_id))
+        .where.not(id: bed_alert_opt_outs.select(:golfer_id))
+  end
+
+  # Whether the weekly bed-availability blast should run for this trip right now.
+  # No-op once it's completed, started, has no itinerary (nobody can register), has
+  # no beds entered, or is completely full.
+  def bed_availability_emailable?
+    return false if completed?
+    return false if starts_on.present? && starts_on <= Date.current
+    return false unless registration_open?
+    return false if total_bed_spots.zero?
+
+    open_bed_spots_any_night.positive?
+  end
+
+  # Called after a signup. When it takes the trip from open full-week beds to none,
+  # the committee is emailed. (Golfers get the weekly bed-availability blast instead.)
+  def send_bed_alerts(had_open_spots)
+    return if total_bed_spots.zero?
+
+    if had_open_spots && open_bed_spots.zero?
+      BulkMailJob.perform_later("bed_capacity_reached", club.committee.ids, self)
+    end
   end
 
   # --- Finance & attendance stats (ported from ~/kpc) ---
