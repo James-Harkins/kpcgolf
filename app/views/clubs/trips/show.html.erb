@@ -52,7 +52,7 @@
 
 <div class="mt-8 card" data-controller="tabs">
   <div class="flex flex-wrap gap-1 border-b border-stone-200">
-    <% nav = [ [ "attendance", "Attendance" ], [ "rounds", "Rounds" ], [ "nights", "Nights" ] ] %>
+    <% nav = [ [ "attendance", "Attendance" ], [ "schedule", "Schedule" ] ] %>
     <% nav += [ [ "lodging", "Lodging" ], [ "tournament", "Tournament" ] ] if admin %>
     <% nav.each do |slug, label| %>
       <button type="button" data-tabs-target="tab" data-tab="<%= slug %>" data-action="tabs#select"
@@ -66,12 +66,13 @@
     <%= render "clubs/shared/attendance_grid", trip: @trip %>
   </div>
 
-  <div data-tabs-target="panel" data-tab="rounds" class="hidden pt-5">
-    <% if admin %>
-      <div class="mb-3 flex justify-end">
+  <div data-tabs-target="panel" data-tab="schedule" class="hidden pt-5">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="font-bold">Rounds</h3>
+      <% if admin %>
         <%= link_to "Add round", new_club_trip_round_path(current_club, @trip), class: "btn-outline" %>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
     <% if @rounds.any? %>
       <ul class="divide-y divide-stone-100">
         <% @rounds.each do |round| %>
@@ -102,12 +103,13 @@
     <% end %>
   </div>
 
-  <div data-tabs-target="panel" data-tab="nights" class="hidden pt-5">
-    <% if admin %>
-      <div class="mb-3 flex justify-end">
+  <div data-tabs-target="panel" data-tab="schedule" class="mt-6 hidden border-t border-stone-100 pt-6">
+    <div class="mb-3 flex items-center justify-between">
+      <h3 class="font-bold">Nights</h3>
+      <% if admin %>
         <%= link_to "Add night", new_club_trip_night_path(current_club, @trip), class: "btn-outline" %>
-      </div>
-    <% end %>
+      <% end %>
+    </div>
     <% if @nights.any? %>
       <ul class="divide-y divide-stone-100">
         <% @nights.each do |night| %>

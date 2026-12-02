@@ -35,6 +35,8 @@ Rails.application.routes.draw do
       member do
         patch :activate
         patch :complete
+        patch :settle
+        patch :unsettle
       end
       resources :rounds, except: [ :show ] do
         resource :scores, only: [ :edit, :update ], controller: "scores"

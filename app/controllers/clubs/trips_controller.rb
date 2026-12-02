@@ -1,7 +1,8 @@
 module Clubs
   class TripsController < BaseController
     before_action :require_admin, except: [ :index, :show ]
-    before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete ]
+    before_action :require_owner, only: [ :settle, :unsettle ]
+    before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete, :settle, :unsettle ]
 
     def index
       @trips = current_club.trips.order(active: :desc, created_at: :desc)
@@ -49,6 +50,16 @@ module Clubs
     def complete
       @trip.complete!
       redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is marked complete."
+    end
+
+    def settle
+      @trip.settle!
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name} is settled; finances are locked."
+    end
+
+    def unsettle
+      @trip.unsettle!
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name} is unsettled; finances can be edited."
     end
 
     private

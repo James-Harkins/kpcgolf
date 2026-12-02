@@ -5,6 +5,7 @@ module Clubs
   class ExpensesController < BaseController
     before_action :require_admin
     before_action :set_trip
+    before_action :ensure_editable, only: [ :new, :create, :edit, :update, :destroy ]
     before_action :set_expense, only: [ :edit, :update, :destroy ]
     before_action :set_committee, only: [ :new, :create, :edit, :update ]
 
@@ -45,6 +46,12 @@ module Clubs
 
     def set_trip
       @trip = current_club.trips.find(params[:trip_id])
+    end
+
+    def ensure_editable
+      return unless @trip.settled?
+
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), alert: "This trip is settled. Unsettle it to change expenses."
     end
 
     def set_expense

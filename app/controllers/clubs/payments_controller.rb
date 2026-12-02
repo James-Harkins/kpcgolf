@@ -5,6 +5,7 @@ module Clubs
   class PaymentsController < BaseController
     before_action :require_admin
     before_action :set_golfer_trip
+    before_action :ensure_editable
 
     def create
       amount = signed_amount
@@ -45,6 +46,12 @@ module Clubs
 
     def set_golfer_trip
       @golfer_trip = current_club.golfer_trips.find(params[:golfer_trip_id])
+    end
+
+    def ensure_editable
+      return unless @golfer_trip.trip.settled?
+
+      redirect_to finances_path, alert: "This trip is settled. Unsettle it to change payments."
     end
 
     # Positive magnitude from the form; the server owns the sign so a return can't be

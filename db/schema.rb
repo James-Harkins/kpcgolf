@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_260000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_02_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -232,6 +232,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_260000) do
     t.bigint "captain_b_id"
     t.string "team_a_name"
     t.string "team_b_name"
+    t.boolean "settled", default: false, null: false
     t.index ["captain_a_id"], name: "index_trips_on_captain_a_id"
     t.index ["captain_b_id"], name: "index_trips_on_captain_b_id"
     t.index ["club_id", "active"], name: "index_trips_on_club_id_and_active"

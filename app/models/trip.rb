@@ -62,11 +62,29 @@ class Trip < ApplicationRecord
   end
 
   # Mark complete and freeze a snapshot of the trip's financials for the history page.
+  # Completing also settles the trip, locking finances until an owner unsettles it.
   def complete!
     transaction do
-      update!(completed: true)
+      update!(completed: true, settled: true)
       capture_financial_summary!
     end
+  end
+
+  # Re-lock finances and refresh the snapshot.
+  def settle!
+    transaction do
+      update!(settled: true)
+      capture_financial_summary!
+    end
+  end
+
+  def unsettle!
+    update!(settled: false)
+  end
+
+  # Finances (payments, expenses) can only be edited while the trip isn't settled.
+  def editable?
+    !settled?
   end
 
   # Freeze the current financial picture into a TripFinancialSummary (idempotent).
@@ -189,11 +207,12 @@ class Trip < ApplicationRecord
   # Each committee member's fair share of the net cost, what they actually paid (the
   # treasurer's figure offset by the golfer revenue they collected), and their balance.
   def admin_cost_breakdown
-    members = club.committee.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
+    treasurer = club.treasurer
+    members = club.committee.includes(:account).to_a
+      .sort_by { |g| [ g.id == treasurer&.id ? 0 : 1, g.display_name.to_s.downcase ] }
     return [] if members.empty?
 
     share = admin_net_deficit.to_f / members.size
-    treasurer = club.treasurer
 
     members.map do |golfer|
       paid = expenses.where(golfer_id: golfer.id).sum(:amount)
