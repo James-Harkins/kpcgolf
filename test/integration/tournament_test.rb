@@ -4,9 +4,9 @@ class TournamentTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @member_acct = Account.create!(name: "Member", email: "member@example.com", password: @pw)
+    @member_acct = Account.create!(first_name: "Member", email: "member@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
     @trip = @club.trips.create!(name: "2026")
@@ -14,7 +14,7 @@ class TournamentTest < ActionDispatch::IntegrationTest
     @tournament_round = @trip.rounds.create!(plays_on: Date.new(2026, 6, 2), is_tournament_round: true)
 
     @golfers = Array.new(4) do |i|
-      acct = Account.create!(name: "P#{i}", email: "p#{i}@example.com", password: @pw)
+      acct = Account.create!(first_name: "P#{i}", email: "p#{i}@example.com", password: @pw)
       g = Golfer.create!(account: acct, club: @club, nickname: "P#{i}")
       g.golfer_rounds.create!(round: @tournament_round)        # a participant
       g.golfer_rounds.create!(round: @scoring_round, score: 80 + i * 5) # seed score
@@ -27,11 +27,17 @@ class TournamentTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
+  # Teams can't be generated until both captains are chosen.
+  def set_captains
+    @trip.update!(captain_a_id: @golfers[0].id, captain_b_id: @golfers[1].id)
+  end
+
   test "admin generates balanced teams for the tournament round" do
     login(@owner_acct)
     get club_trip_tournament_path(@club, @trip)
     assert_response :success
 
+    set_captains
     assert_difference "TournamentAssignment.count", 4 do
       post club_trip_generate_tournament_path(@club, @trip)
     end
@@ -40,8 +46,18 @@ class TournamentTest < ActionDispatch::IntegrationTest
     assert_equal 2, teams["B"]
   end
 
+  test "generating teams is refused until both captains are set" do
+    login(@owner_acct)
+    assert_no_difference "TournamentAssignment.count" do
+      post club_trip_generate_tournament_path(@club, @trip)
+    end
+    assert_redirected_to club_trip_tournament_path(@club, @trip)
+    assert_equal "Set both captains before generating teams.", flash[:alert]
+  end
+
   test "admin records a matchup result and it feeds standings" do
     login(@owner_acct)
+    set_captains
     post club_trip_generate_tournament_path(@club, @trip)
 
     patch club_trip_tournament_matchup_result_path(@club, @trip, round_id: @tournament_round.id),
@@ -69,6 +85,7 @@ class TournamentTest < ActionDispatch::IntegrationTest
 
   test "admin overrides a single assignment" do
     login(@owner_acct)
+    set_captains
     post club_trip_generate_tournament_path(@club, @trip)
     a = @trip.tournament_assignments.find_by(team: "A")
 
@@ -109,11 +126,12 @@ class TournamentTest < ActionDispatch::IntegrationTest
 
   test "another club's admin gets 404 on every tournament surface" do
     login(@owner_acct)
+    set_captains
     post club_trip_generate_tournament_path(@club, @trip)
     a = @trip.tournament_assignments.first
 
     other_club = Club.create!(name: "Club B")
-    other_acct = Account.create!(name: "Other", email: "other@example.com", password: @pw)
+    other_acct = Account.create!(first_name: "Other", email: "other@example.com", password: @pw)
     Golfer.create!(account: other_acct, club: other_club, role: :owner)
     login(other_acct)
 

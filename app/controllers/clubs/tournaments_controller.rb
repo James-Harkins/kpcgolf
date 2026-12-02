@@ -25,17 +25,22 @@ module Clubs
       end.sort_by { |p| p[:avg_score] || Float::INFINITY }
 
       @has_assignments = assignments.any?
+      @both_captains_set = @trip.captain_a_id.present? && @trip.captain_b_id.present?
       @team_a_name = @trip.team_a_name.presence || "Team A"
       @team_b_name = @trip.team_b_name.presence || "Team B"
       @trip_golfers = @trip.golfers.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
     end
 
     def generate
+      return redirect_to tournament_path, alert: "Set both captains before generating teams." unless both_captains_set?
+
       TournamentAssignment.generate_for_trip(@trip)
       redirect_to tournament_path, notice: "Teams generated."
     end
 
     def redraw
+      return redirect_to tournament_path, alert: "Set both captains before redrawing pairings." unless both_captains_set?
+
       round = @trip.rounds.find(params[:round_id])
       TournamentAssignment.generate_for_round(round, @trip)
       redirect_to tournament_path, notice: "Pairings redrawn for #{round.plays_on.strftime('%B %-d')}."
@@ -79,6 +84,10 @@ module Clubs
 
     def set_trip
       @trip = current_club.trips.find(params[:trip_id])
+    end
+
+    def both_captains_set?
+      @trip.captain_a_id.present? && @trip.captain_b_id.present?
     end
 
     # Participants (signed up for a tournament round) ranked by average score, best first.
