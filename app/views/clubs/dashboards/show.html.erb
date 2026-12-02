@@ -57,12 +57,6 @@
         </p>
       <% end %>
 
-      <% if admin %>
-        <div class="mt-5">
-          <h3 class="text-sm font-semibold text-stone-700">Attendance</h3>
-          <div class="mt-3"><%= render "clubs/shared/attendance_grid", trip: @active_trip %></div>
-        </div>
-      <% end %>
     <% else %>
       <h2 class="font-bold">No active trip yet</h2>
       <p class="mt-2 text-sm text-stone-600">
