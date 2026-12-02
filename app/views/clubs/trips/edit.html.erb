@@ -10,7 +10,7 @@
   </div>
   <div class="flex flex-col items-end gap-2">
     <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
-    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-stone-500 hover:text-stone-700" %>
+    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-emerald-700 hover:text-emerald-800" %>
   </div>
 </div>
 
@@ -73,5 +73,21 @@
     </ul>
   <% else %>
     <p class="mt-3 text-sm text-stone-500">No nights yet.</p>
+  <% end %>
+</div>
+
+<div class="mt-6 card border-2 border-red-300 bg-red-50">
+  <h2 class="text-lg font-black text-red-800">Danger zone</h2>
+  <p class="mt-1 text-sm text-red-800">
+    Cancelling this trip <strong>permanently deletes</strong> it and everything in it: registrations, payments,
+    expenses, bed assignments, and tournament data. This cannot be undone.
+  </p>
+  <%= form_with url: club_trip_path(current_club, @trip), method: :delete, class: "mt-4 flex flex-wrap items-end gap-3" do %>
+    <div>
+      <label class="block text-sm font-semibold text-red-800">Type <span class="font-black"><%= current_club.name %></span> to confirm</label>
+      <%= text_field_tag :confirm, nil, autocomplete: "off",
+            class: "mt-1 w-64 rounded-lg border border-red-300 bg-white px-3 py-2 focus:border-red-500" %>
+    </div>
+    <%= submit_tag "Cancel trip", class: "btn-danger border border-red-300" %>
   <% end %>
 </div>

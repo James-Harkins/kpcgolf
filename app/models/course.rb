@@ -4,4 +4,5 @@ class Course < ApplicationRecord
   has_many :rounds, dependent: :nullify
 
   validates :name, presence: true
+  validates :region, presence: true
 end

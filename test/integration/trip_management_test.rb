@@ -29,7 +29,7 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     get club_trip_path(@club_a, trip)
     assert_response :success
 
-    course = @club_a.courses.create!(name: "Pebble")
+    course = @club_a.courses.create!(name: "Pebble", region: "Monterey")
     assert_difference "trip.rounds.count", 1 do
       post club_trip_rounds_path(@club_a, trip), params: { round: { cost: 120, course_id: course.id } }
     end
@@ -77,7 +77,7 @@ class TripManagementTest < ActionDispatch::IntegrationTest
   test "a round cannot borrow a course from another club" do
     login(@owner_a)
     trip_a = @club_a.trips.create!(name: "A Trip")
-    foreign_course = @club_b.courses.create!(name: "B Course")
+    foreign_course = @club_b.courses.create!(name: "B Course", region: "Elsewhere")
 
     assert_no_difference "trip_a.rounds.count" do
       post club_trip_rounds_path(@club_a, trip_a), params: { round: { cost: 120, course_id: foreign_course.id } }

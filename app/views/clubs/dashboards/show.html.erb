@@ -42,9 +42,15 @@
             <%= link_to "Sign up", club_register_path(current_club), class: "btn-primary" %>
           <% end %>
           <% if admin %>
-            <%= link_to "Finances", club_finances_path(current_club, trip_id: @active_trip.id), class: "btn-outline" %>
-            <%= link_to "Attendance", club_attendance_path(current_club, trip_id: @active_trip.id), class: "btn-outline" %>
-            <%= link_to "Manage", club_trip_path(current_club, @active_trip), class: "btn-outline" %>
+            <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
+            <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
+            <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @active_trip), class: "btn-outline" %>
+            <%= link_to "Tournament", club_trip_tournament_path(current_club, @active_trip), class: "btn-outline" %>
+            <%= link_to "Edit", edit_club_trip_path(current_club, @active_trip), class: "btn-outline" %>
+            <% if @active_trip.completable? %>
+              <%= button_to "Mark complete", complete_club_trip_path(current_club, @active_trip), method: :patch,
+                    form: { data: { turbo_confirm: "Mark #{@active_trip.name} complete? This closes out the trip." } }, class: "btn-outline" %>
+            <% end %>
           <% end %>
         </div>
       </div>
@@ -55,6 +61,13 @@
           <%= pluralize(@my_golfer_trip.rounds_playing, "round") %>
           <% if @my_golfer_trip.is_full_trip %> · Whole Enchilada 🌯<% end %>
         </p>
+      <% end %>
+
+      <% if admin %>
+        <div class="mt-5">
+          <h3 class="text-sm font-semibold text-stone-700">Attendance overview</h3>
+          <div class="mt-3"><%= render "clubs/shared/attendance_grid", trip: @active_trip %></div>
+        </div>
       <% end %>
 
     <% else %>

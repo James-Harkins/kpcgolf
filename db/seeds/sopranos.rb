@@ -77,7 +77,8 @@ def register(trip, golfer, nights, rounds)
 end
 
 def add_itinerary(trip, start, course_names, night_cost, round_cost)
-  courses = course_names.map { |name| trip.club.courses.find_or_create_by!(name: name) }
+  region = trip.name.sub(/\s+\d{4}\z/, "")
+  courses = course_names.map { |name| trip.club.courses.find_or_create_by!(name: name) { |c| c.region = region } }
   nights = (0..3).map { |i| trip.nights.create!(stay_on: start + i, cost: night_cost) }
   rounds = (0..3).map do |i|
     trip.rounds.create!(plays_on: start + i, course: courses[i % courses.size], cost: round_cost,

@@ -1,28 +1,36 @@
 <% content_for :title, "Courses · #{current_club.name}" %>
 
-<div class="card flex items-center justify-between">
-  <h1 class="text-2xl font-black tracking-tight">Courses</h1>
-  <%= link_to "Add course", new_club_course_path(current_club), class: "btn-primary" %>
-</div>
-
-<% if @courses.any? %>
-  <ul class="mt-6 divide-y divide-stone-200 rounded-2xl border border-stone-200 bg-white">
-    <% @courses.each do |course| %>
-      <li class="flex items-center justify-between px-5 py-3">
-        <div>
-          <span class="font-medium"><%= course.name %></span>
-          <% if course.address.present? %><div class="text-sm text-stone-500"><%= course.address %></div><% end %>
-        </div>
-        <div class="flex items-center gap-3">
-          <%= link_to "Edit", edit_club_course_path(current_club, course), class: "text-sm text-emerald-700" %>
-          <%= button_to "Remove", club_course_path(current_club, course), method: :delete,
-                form: { data: { turbo_confirm: "Remove #{course.name}?" } }, class: "text-sm text-red-700 cursor-pointer" %>
-        </div>
-      </li>
-    <% end %>
-  </ul>
-<% else %>
-  <div class="mt-6 card">
-    <p class="text-stone-600">No courses yet. Add the courses your trips play.</p>
+<div class="card">
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <h1 class="text-2xl font-black tracking-tight">Courses</h1>
+    <div class="flex items-center gap-2">
+      <%= link_to "Add course", new_club_course_path(current_club), class: "btn-primary" %>
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </div>
   </div>
-<% end %>
+
+  <% if @courses_by_region.any? %>
+    <% @courses_by_region.each do |region, courses| %>
+      <div class="mt-6 border-t border-stone-100 pt-6">
+        <h2 class="text-sm font-semibold uppercase tracking-wide text-emerald-700"><%= region %></h2>
+        <ul class="mt-2 divide-y divide-stone-100">
+          <% courses.each do |course| %>
+            <li class="flex items-center justify-between py-3 first:pt-0">
+              <div>
+                <span class="font-medium"><%= course.name %></span>
+                <% if course.address.present? %><div class="text-sm text-stone-500"><%= course.address %></div><% end %>
+              </div>
+              <div class="flex items-center gap-3">
+                <%= link_to "Edit", edit_club_course_path(current_club, course), class: "text-sm text-emerald-700" %>
+                <%= button_to "Remove", club_course_path(current_club, course), method: :delete,
+                      form: { data: { turbo_confirm: "Remove #{course.name}?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+      </div>
+    <% end %>
+  <% else %>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-stone-600">No courses yet. Add the courses your trips play.</p>
+  <% end %>
+</div>

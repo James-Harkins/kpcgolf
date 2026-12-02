@@ -4,7 +4,8 @@ module Clubs
     before_action :set_course, only: [ :edit, :update, :destroy ]
 
     def index
-      @courses = current_club.courses.order(:name)
+      @courses_by_region = current_club.courses.order(:region, :name)
+        .group_by { |course| course.region.presence || "Unassigned" }
     end
 
     def new
@@ -43,7 +44,7 @@ module Clubs
     end
 
     def course_params
-      params.require(:course).permit(:name, :address)
+      params.require(:course).permit(:name, :address, :region)
     end
   end
 end

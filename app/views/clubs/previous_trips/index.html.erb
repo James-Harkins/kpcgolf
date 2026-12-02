@@ -13,7 +13,10 @@
   </div>
 
   <% if @trips.any? %>
-    <% stat = ->(label, value) { "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight'>#{value}</p></div>".html_safe } %>
+    <% stat = ->(label, value, note = nil) {
+         n = note ? "<p class='mt-0.5 text-[11px] italic text-stone-400'>#{note}</p>" : ""
+         "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight'>#{value}</p>#{n}</div>".html_safe
+       } %>
     <div class="mt-6 border-t border-stone-100 pt-6" data-controller="tabs">
       <div class="flex flex-wrap gap-1 border-b border-stone-200">
         <% @trips.each do |trip| %>
@@ -31,13 +34,12 @@
         <% settlements = has_expenses ? trip.admin_settlements : [] %>
         <div data-tabs-target="panel" data-tab="t<%= trip.id %>" class="hidden pt-5">
           <% if s %>
-            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <%= stat.call("Revenue", money(s.total_revenue)) %>
               <%= stat.call("Expenses", money(s.total_expenses)) %>
               <%= stat.call(s.net.negative? ? "Committee cost" : "Surplus", money(s.net.abs)) %>
               <%= stat.call("Man-nights", s.man_nights) %>
-              <%= stat.call("Registered", s.registered_count) %>
-              <%= stat.call("Attendees", s.attendee_count) %>
+              <%= stat.call("Golfers", s.attendee_count, "Including #{s.attendee_count - s.registered_count} committee members") %>
             </div>
           <% else %>
             <p class="text-sm text-stone-600">No financial snapshot was captured for this trip.</p>

@@ -16,7 +16,7 @@ module Clubs
     def create
       @trip = current_club.trips.new(trip_params)
       if @trip.save
-        redirect_to club_trip_path(current_club, @trip), notice: "Trip created."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Trip created. Add its rounds and nights below."
       else
         render :new, status: :unprocessable_entity
       end
@@ -27,20 +27,24 @@ module Clubs
 
     def update
       if @trip.update(trip_params)
-        redirect_to club_trip_path(current_club, @trip), notice: "Trip updated."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Trip updated."
       else
         render :edit, status: :unprocessable_entity
       end
     end
 
     def destroy
-      @trip.destroy
-      redirect_to club_dashboard_path(current_club), notice: "Trip deleted."
+      if params[:confirm].to_s.strip == current_club.name
+        @trip.destroy
+        redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} was cancelled."
+      else
+        redirect_to edit_club_trip_path(current_club, @trip), alert: "Type the club name exactly to cancel the trip. Nothing was deleted."
+      end
     end
 
     def activate
       @trip.activate!
-      redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is now the active trip."
+      redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} is now the active trip."
     end
 
     def complete

@@ -11,7 +11,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
     @trip = @club.trips.create!(name: "2026")
     @trip.activate!
-    @course = @club.courses.create!(name: "Pebble")
+    @course = @club.courses.create!(name: "Pebble", region: "Monterey")
     @n1 = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
     @n2 = @trip.nights.create!(stay_on: Date.new(2026, 6, 2), cost: 100)
     @r1 = @trip.rounds.create!(course: @course, plays_on: Date.new(2026, 6, 1), cost: 120)

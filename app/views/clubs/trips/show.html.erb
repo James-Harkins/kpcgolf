@@ -33,9 +33,6 @@
                 class: "btn-outline" %>
         <% end %>
         <%= link_to "Edit", edit_club_trip_path(current_club, @trip), class: "btn-outline" %>
-        <%= button_to "Delete", club_trip_path(current_club, @trip), method: :delete,
-              form: { data: { turbo_confirm: "Delete #{@trip.name}? This removes its rounds and nights." } },
-              class: "btn-danger" %>
       </div>
     </div>
   <% end %>

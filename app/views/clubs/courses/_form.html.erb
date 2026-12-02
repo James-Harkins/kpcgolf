@@ -12,6 +12,11 @@
     <%= f.text_field :name, class: "input" %>
   </div>
   <div>
+    <%= f.label :region, "Region", class: "label" %>
+    <%= f.text_field :region, class: "input", placeholder: "e.g. Myrtle Beach, VA Beach, Atlantic City" %>
+    <p class="mt-1 text-xs text-stone-500">Courses are grouped by region on the Courses page.</p>
+  </div>
+  <div>
     <%= f.label :address, "Address (optional)", class: "label" %>
     <%= f.text_field :address, class: "input" %>
   </div>
