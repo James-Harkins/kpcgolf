@@ -10,7 +10,6 @@
     <nav class="flex flex-wrap items-center gap-2">
       <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
       <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
-      <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
       <% if @trip %>
         <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
         <% if current_golfer.owner? && @trip.settled? %>
@@ -23,17 +22,8 @@
     </nav>
   </div>
 
-  <% if @trips.size > 1 %>
-    <div class="mt-4 flex flex-wrap gap-2 border-t border-stone-100 pt-4">
-      <% @trips.each do |t| %>
-        <%= link_to t.name, club_finances_path(current_club, trip_id: t.id),
-              class: "rounded-full px-3 py-1 text-sm font-medium #{t == @trip ? 'bg-emerald-700 text-white' : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'}" %>
-      <% end %>
-    </div>
-  <% end %>
-
   <% if @trip.nil? %>
-    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">Set a trip active to start tracking registrations and payments.</p>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No active trip. Finances track the active trip; past trips are on the Previous trips page.</p>
   <% else %>
     <% stat = ->(label, value, note = nil) {
          n = note ? "<p class='mt-0.5 text-[11px] italic text-stone-400'>#{note}</p>" : ""

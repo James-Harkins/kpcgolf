@@ -1,12 +1,8 @@
 module Clubs
   class TripsController < BaseController
-    before_action :require_admin, except: [ :index, :show ]
+    before_action :require_admin, except: [ :show ]
     before_action :require_owner, only: [ :settle, :unsettle ]
     before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete, :settle, :unsettle ]
-
-    def index
-      @trips = current_club.trips.order(active: :desc, created_at: :desc)
-    end
 
     def show
       @rounds = @trip.rounds.order(:plays_on)
@@ -39,7 +35,7 @@ module Clubs
 
     def destroy
       @trip.destroy
-      redirect_to club_trips_path(current_club), notice: "Trip deleted."
+      redirect_to club_dashboard_path(current_club), notice: "Trip deleted."
     end
 
     def activate

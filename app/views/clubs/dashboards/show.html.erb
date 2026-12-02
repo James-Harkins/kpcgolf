@@ -11,9 +11,9 @@
       </p>
     </div>
     <nav class="flex flex-wrap items-center gap-2">
-      <%= link_to "Trips", club_trips_path(current_club), class: "btn-outline" %>
       <% if admin %>
         <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
+        <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
         <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
       <% end %>
       <% if current_golfer.owner? %>

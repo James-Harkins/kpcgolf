@@ -5,8 +5,7 @@ module Clubs
     before_action :require_admin
 
     def index
-      @trip = params[:trip_id].present? ? current_club.trips.find(params[:trip_id]) : current_club.active_trip
-      @trips = current_club.trips.order(active: :desc, created_at: :desc)
+      @trip = current_club.active_trip
       return unless @trip
 
       golfer_trips = @trip.golfer_trips.includes(:golfer, :payments).to_a

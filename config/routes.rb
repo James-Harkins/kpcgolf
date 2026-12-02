@@ -31,7 +31,7 @@ Rails.application.routes.draw do
     post "/register", to: "registrations#create"
 
     resources :courses, except: [ :show ]
-    resources :trips do
+    resources :trips, except: [ :index ] do
       member do
         patch :activate
         patch :complete

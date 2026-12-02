@@ -1,43 +1,88 @@
 <% content_for :title, "Previous trips · #{current_club.name}" %>
 
-<div class="card flex flex-wrap items-start justify-between gap-4">
-  <div>
-    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Previous trips</p>
-    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= current_club.name %></h1>
-    <p class="mt-1 text-sm text-stone-500"><%= pluralize(@all_time_attendees, "golfer") %> have come along all-time</p>
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Previous trips</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight"><%= current_club.name %></h1>
+      <p class="mt-1 text-sm text-stone-500"><%= pluralize(@all_time_attendees, "golfer") %> have come along all-time</p>
+    </div>
+    <nav class="flex items-center gap-2">
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </nav>
   </div>
-  <nav class="flex flex-wrap items-center gap-2">
-    <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
-    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
-  </nav>
-</div>
 
-<% if @trips.any? %>
-  <% @trips.each do |trip| %>
-    <% s = trip.trip_financial_summary %>
-    <div class="mt-6 card">
-      <div class="flex flex-wrap items-baseline justify-between gap-2">
-        <h2 class="text-lg font-bold"><%= trip.name %></h2>
-        <%= link_to "View finances", club_finances_path(current_club, trip_id: trip.id), class: "text-sm font-semibold text-emerald-700" %>
+  <% if @trips.any? %>
+    <% stat = ->(label, value) { "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight'>#{value}</p></div>".html_safe } %>
+    <div class="mt-6 border-t border-stone-100 pt-6" data-controller="tabs">
+      <div class="flex flex-wrap gap-1 border-b border-stone-200">
+        <% @trips.each do |trip| %>
+          <button type="button" data-tabs-target="tab" data-tab="t<%= trip.id %>" data-action="tabs#select"
+                  class="cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">
+            <%= trip.name %>
+          </button>
+        <% end %>
       </div>
 
-      <% if s %>
-        <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Revenue</p><p class="mt-1 text-xl font-black tracking-tight"><%= money(s.total_revenue) %></p></div>
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Expenses</p><p class="mt-1 text-xl font-black tracking-tight"><%= money(s.total_expenses) %></p></div>
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500"><%= s.net.negative? ? "Committee cost" : "Surplus" %></p><p class="mt-1 text-xl font-black tracking-tight"><%= money(s.net.abs) %></p></div>
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Man-nights</p><p class="mt-1 text-xl font-black tracking-tight"><%= s.man_nights %></p></div>
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Registered</p><p class="mt-1 text-xl font-black tracking-tight"><%= s.registered_count %></p></div>
-          <div class="subcard"><p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Attendees</p><p class="mt-1 text-xl font-black tracking-tight"><%= s.attendee_count %></p></div>
+      <% @trips.each do |trip| %>
+        <% s = trip.trip_financial_summary %>
+        <% has_expenses = trip.total_expenses.positive? %>
+        <% breakdown = has_expenses ? trip.admin_cost_breakdown : [] %>
+        <% settlements = has_expenses ? trip.admin_settlements : [] %>
+        <div data-tabs-target="panel" data-tab="t<%= trip.id %>" class="hidden pt-5">
+          <% if s %>
+            <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+              <%= stat.call("Revenue", money(s.total_revenue)) %>
+              <%= stat.call("Expenses", money(s.total_expenses)) %>
+              <%= stat.call(s.net.negative? ? "Committee cost" : "Surplus", money(s.net.abs)) %>
+              <%= stat.call("Man-nights", s.man_nights) %>
+              <%= stat.call("Registered", s.registered_count) %>
+              <%= stat.call("Attendees", s.attendee_count) %>
+            </div>
+          <% else %>
+            <p class="text-sm text-stone-600">No financial snapshot was captured for this trip.</p>
+          <% end %>
+
+          <% if breakdown.any? %>
+            <div class="mt-6 border-t border-stone-100 pt-6">
+              <h3 class="font-bold">Committee settlement</h3>
+              <ul class="mt-3 divide-y divide-stone-100">
+                <% breakdown.each do |b| %>
+                  <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+                    <span class="text-sm text-stone-800">
+                      <%= b[:golfer].display_name %>
+                      <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
+                    </span>
+                    <span class="text-sm text-stone-600">
+                      paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
+                      <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
+                      <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
+                      <% else %><span class="text-stone-500">even</span><% end %>
+                    </span>
+                  </li>
+                <% end %>
+              </ul>
+              <% if settlements.any? %>
+                <div class="mt-4 subcard">
+                  <h4 class="text-sm font-semibold text-stone-700">Settle up</h4>
+                  <ul class="mt-2 space-y-1 text-sm text-stone-700">
+                    <% settlements.each do |st| %>
+                      <li><strong><%= st[:payer].display_name %></strong> pays <strong><%= st[:payee].display_name %></strong> <%= money(st[:amount]) %></li>
+                    <% end %>
+                  </ul>
+                </div>
+              <% end %>
+            </div>
+          <% end %>
+
+          <div class="mt-6 border-t border-stone-100 pt-6">
+            <h3 class="font-bold">Attendance</h3>
+            <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: trip %></div>
+          </div>
         </div>
-      <% else %>
-        <p class="mt-3 text-sm text-stone-600">No financial snapshot was captured for this trip.</p>
       <% end %>
     </div>
+  <% else %>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No completed trips yet. When you mark a trip complete, its snapshot shows up here.</p>
   <% end %>
-<% else %>
-  <div class="mt-8 card">
-    <h2 class="font-bold">No completed trips yet</h2>
-    <p class="mt-2 text-sm text-stone-600">Once you mark a trip complete, its financial snapshot is frozen here.</p>
-  </div>
-<% end %>
+</div>

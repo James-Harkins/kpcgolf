@@ -1,79 +1,68 @@
 <% content_for :title, "Attendance · #{current_club.name}" %>
 
-<div class="card flex flex-wrap items-start justify-between gap-4">
-  <div>
-    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Attendance</p>
-    <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
-    <% if @trip %><p class="mt-1 text-sm text-stone-500"><%= pluralize(@trip.registered_default_golfer_count, "registered golfer") %> (not counting admins)</p><% end %>
-  </div>
-  <nav class="flex flex-wrap items-center gap-2">
-    <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
-    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
-  </nav>
-</div>
-
-<% if @trips.size > 1 %>
-  <div class="mt-4 flex flex-wrap gap-2">
-    <% @trips.each do |t| %>
-      <%= link_to t.name, club_attendance_path(current_club, trip_id: t.id),
-            class: "rounded-full px-3 py-1 text-sm font-medium #{t == @trip ? 'bg-emerald-700 text-white' : 'bg-white border border-stone-300 text-stone-700 hover:bg-stone-100'}" %>
-    <% end %>
-  </div>
-<% end %>
-
-<% if @trip.nil? %>
-  <div class="mt-8 card">
-    <h2 class="font-bold">No active trip yet</h2>
-    <p class="mt-2 text-sm text-stone-600">Set a trip active to track who's attending.</p>
-  </div>
-<% else %>
-  <% if @show_open_beds %>
-    <div class="mt-6 card overflow-x-auto">
-      <h2 class="font-bold">Open bed count</h2>
-      <p class="mt-1 text-sm text-stone-600"><%= @trip.open_bed_spots %> of <%= @trip.total_bed_spots %> open all week</p>
-      <table class="mt-3 w-full text-center text-sm">
-        <thead>
-          <tr class="text-stone-500">
-            <% @open_beds_by_night.each do |night, _open| %>
-              <th class="px-2 py-1 font-semibold whitespace-nowrap"><%= night.stay_on.strftime("%a %-m/%-d") %></th>
-            <% end %>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <% @open_beds_by_night.each do |_night, open| %>
-              <td class="px-2 py-2">
-                <% if open.zero? %>
-                  <span class="rounded bg-stone-200 px-2 py-1 text-xs font-semibold uppercase text-stone-500">Full</span>
-                <% else %>
-                  <span class="text-lg font-black <%= open == 1 ? "text-amber-600" : "text-emerald-700" %>"><%= open %></span>
-                <% end %>
-              </td>
-            <% end %>
-          </tr>
-        </tbody>
-      </table>
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Attendance</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
+      <% if @trip %><p class="mt-1 text-sm text-stone-500"><%= pluralize(@trip.registered_default_golfer_count, "registered golfer") %> (not counting admins)</p><% end %>
     </div>
-  <% end %>
-
-  <div class="mt-6 card">
-    <h2 class="font-bold">Who's in</h2>
-    <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: @trip %></div>
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </nav>
   </div>
 
-  <% @calendar.each do |day| %>
-    <div class="mt-6 card">
-      <h2 class="font-bold"><%= day[:date].strftime("%A, %B %-d") %></h2>
-      <div class="mt-3 subcard">
-        <p class="text-sm font-semibold text-stone-700">House: <%= day[:house_list].size %></p>
-        <p class="mt-1 text-sm text-stone-600"><%= day[:house_list].any? ? day[:house_list].join(", ") : "No one yet" %></p>
+  <% if @trip.nil? %>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No active trip. Attendance tracks the active trip; past trips are on the Previous trips page.</p>
+  <% else %>
+    <% if @show_open_beds %>
+      <div class="mt-6 overflow-x-auto border-t border-stone-100 pt-6">
+        <h2 class="font-bold">Open bed count</h2>
+        <p class="mt-1 text-sm text-stone-600"><%= @trip.open_bed_spots %> of <%= @trip.total_bed_spots %> open all week</p>
+        <table class="mt-3 w-full text-center text-sm">
+          <thead>
+            <tr class="text-stone-500">
+              <% @open_beds_by_night.each do |night, _open| %>
+                <th class="px-2 py-1 font-semibold whitespace-nowrap"><%= night.stay_on.strftime("%a %-m/%-d") %></th>
+              <% end %>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <% @open_beds_by_night.each do |_night, open| %>
+                <td class="px-2 py-2">
+                  <% if open.zero? %>
+                    <span class="rounded bg-stone-200 px-2 py-1 text-xs font-semibold uppercase text-stone-500">Full</span>
+                  <% else %>
+                    <span class="text-lg font-black <%= open == 1 ? "text-amber-600" : "text-emerald-700" %>"><%= open %></span>
+                  <% end %>
+                </td>
+              <% end %>
+            </tr>
+          </tbody>
+        </table>
       </div>
-      <% unless day[:round_list].nil? %>
-        <div class="mt-3 subcard">
-          <p class="text-sm font-semibold text-stone-700">Round: <%= day[:round_list].size %></p>
-          <p class="mt-1 text-sm text-stone-600"><%= day[:round_list].any? ? day[:round_list].join(", ") : "No one yet" %></p>
-        </div>
-      <% end %>
+    <% end %>
+
+    <div class="mt-6 border-t border-stone-100 pt-6">
+      <h2 class="font-bold">Who's in</h2>
+      <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: @trip %></div>
+    </div>
+
+    <div class="mt-6 border-t border-stone-100 pt-6">
+      <h2 class="font-bold">By day</h2>
+      <div class="mt-4 space-y-3">
+        <% @calendar.each do |day| %>
+          <div class="subcard">
+            <p class="font-semibold text-stone-800"><%= day[:date].strftime("%A, %B %-d") %></p>
+            <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">House (<%= day[:house_list].size %>):</span> <%= day[:house_list].any? ? day[:house_list].join(", ") : "no one yet" %></p>
+            <% unless day[:round_list].nil? %>
+              <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">Round (<%= day[:round_list].size %>):</span> <%= day[:round_list].any? ? day[:round_list].join(", ") : "no one yet" %></p>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
     </div>
   <% end %>
-<% end %>
+</div>

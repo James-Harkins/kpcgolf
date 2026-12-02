@@ -18,8 +18,6 @@ class TripManagementTest < ActionDispatch::IntegrationTest
   test "owner sets up a trip end to end and the views render" do
     login(@owner_a)
 
-    get club_trips_path(@club_a)
-    assert_response :success
     get new_club_trip_path(@club_a)
     assert_response :success
 
