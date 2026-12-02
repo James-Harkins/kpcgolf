@@ -140,3 +140,17 @@ body {
 [data-theme="dark"] .bg-course-4 {
   background: linear-gradient(rgba(8, 10, 9, 0.76), rgba(8, 10, 9, 0.88)), url("/course_4.jpg") center / cover no-repeat fixed;
 }
+
+/* The shorthand's trailing `fixed` only pins the photo layer, leaving the wash gradient
+   scroll-attached to the one-screen-tall body, so the haze drops away past the first
+   viewport. Pin BOTH layers to the viewport (light and dark) so the wash stays put. */
+body,
+.bg-course-2,
+.bg-course-3,
+.bg-course-4,
+[data-theme="dark"] body,
+[data-theme="dark"] .bg-course-2,
+[data-theme="dark"] .bg-course-3,
+[data-theme="dark"] .bg-course-4 {
+  background-attachment: fixed;
+}
