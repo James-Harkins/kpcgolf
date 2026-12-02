@@ -1,0 +1,31 @@
+<% content_for :title, "Add golfer · #{current_club.name}" %>
+
+<div class="mx-auto max-w-lg">
+  <h1 class="text-2xl font-black tracking-tight">Add a golfer</h1>
+  <div class="card mt-6">
+    <%= form_with url: club_members_path(current_club), method: :post, class: "space-y-4" do %>
+      <% if @account&.errors&.any? %>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <%= @account.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+      <div>
+        <%= label_tag "account[name]", "Name", class: "label" %>
+        <%= text_field_tag "account[name]", @account&.name, class: "input" %>
+      </div>
+      <div>
+        <%= label_tag "member[nickname]", "Nickname (optional)", class: "label" %>
+        <%= text_field_tag "member[nickname]", nil, class: "input" %>
+      </div>
+      <div>
+        <%= label_tag "account[email]", "Email", class: "label" %>
+        <%= email_field_tag "account[email]", @account&.email, class: "input" %>
+      </div>
+      <p class="text-sm text-stone-600">They'll get a welcome email with a link to set their password and join <%= current_club.name %>.</p>
+      <div class="flex items-center gap-3 pt-2">
+        <%= submit_tag "Add golfer", class: "btn-primary" %>
+        <%= link_to "Cancel", club_members_path(current_club), class: "btn-outline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

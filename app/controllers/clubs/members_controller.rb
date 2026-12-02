@@ -1,17 +1,59 @@
 module Clubs
-  # Owner-only membership management: promote/demote between default and admin,
-  # transfer ownership, and revoke a membership. Every lookup is scoped through
+  # Owner-only roster management: add a golfer by hand, edit a golfer's profile, change
+  # roles (promote/demote/transfer ownership), and revoke. Every lookup is scoped through
   # current_club.golfers so no club can touch another's roster.
   class MembersController < BaseController
     before_action :require_owner
-    before_action :set_member, only: [ :update, :destroy ]
+    before_action :set_member, only: [ :edit, :update, :role, :destroy ]
 
     def index
       @members = current_club.golfers.includes(:account).to_a
         .sort_by { |g| [ -Golfer.roles[g.role], g.display_name.to_s.downcase ] }
     end
 
+    def new
+      @account = Account.new
+    end
+
+    # Add a golfer by hand. A brand-new account gets a welcome email with a set-password
+    # link; an existing account (already on KPC in another club) is just given membership.
+    def create
+      email = params.dig(:account, :email).to_s.downcase.strip
+      account = Account.find_by(email: email)
+      new_account = account.nil?
+
+      if new_account
+        account = Account.new(name: params.dig(:account, :name), email: email, password: SecureRandom.hex(24))
+        unless account.save
+          @account = account
+          return render :new, status: :unprocessable_entity
+        end
+      end
+
+      if current_club.golfers.exists?(account_id: account.id)
+        return redirect_to club_members_path(current_club), alert: "#{account.name} is already in the roster."
+      end
+
+      current_club.golfers.create!(account: account, role: :default, nickname: params.dig(:member, :nickname).presence)
+      GolferMailer.welcome(account, current_club, account.generate_password_reset!).deliver_later if new_account
+      redirect_to club_members_path(current_club),
+        notice: new_account ? "Added #{account.name}. A welcome email is on the way." : "Added #{account.name} to the roster."
+    end
+
+    def edit
+    end
+
     def update
+      @member.account.assign_attributes(account_params)
+      @member.nickname = params.dig(:member, :nickname).presence
+      if @member.account.save && @member.save
+        redirect_to club_members_path(current_club), notice: "Updated #{@member.display_name}."
+      else
+        render :edit, status: :unprocessable_entity
+      end
+    end
+
+    def role
       return redirect_with("You can't change your own role.") if @member == current_golfer
 
       case params[:role]
@@ -41,6 +83,10 @@ module Clubs
       @member = current_club.golfers.find(params[:id])
     end
 
+    def account_params
+      params.require(:account).permit(:name, :email)
+    end
+
     # Hand the club off: the new owner is promoted and the current owner steps down to
     # admin in one transaction, so there is always exactly one owner.
     def transfer_ownership_to(member)
@@ -48,7 +94,6 @@ module Clubs
         current_golfer.update!(role: :admin)
         member.update!(role: :owner)
       end
-      # The caller is no longer the owner, so send them back to the dashboard.
       redirect_to club_dashboard_path(current_club), notice: "#{member.display_name} is now the club owner."
     end
 

@@ -1,0 +1,31 @@
+<% content_for :title, "Edit golfer · #{current_club.name}" %>
+
+<div class="mx-auto max-w-lg">
+  <h1 class="text-2xl font-black tracking-tight">Edit <%= @member.display_name %></h1>
+  <div class="card mt-6">
+    <%= form_with url: club_member_path(current_club, @member), method: :patch, class: "space-y-4" do %>
+      <% errors = @member.account.errors.full_messages + @member.errors.full_messages %>
+      <% if errors.any? %>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <%= errors.to_sentence %>
+        </div>
+      <% end %>
+      <div>
+        <%= label_tag "account[name]", "Name", class: "label" %>
+        <%= text_field_tag "account[name]", @member.account.name, class: "input" %>
+      </div>
+      <div>
+        <%= label_tag "member[nickname]", "Nickname (optional)", class: "label" %>
+        <%= text_field_tag "member[nickname]", @member.nickname, class: "input" %>
+      </div>
+      <div>
+        <%= label_tag "account[email]", "Email", class: "label" %>
+        <%= email_field_tag "account[email]", @member.account.email, class: "input" %>
+      </div>
+      <div class="flex items-center gap-3 pt-2">
+        <%= submit_tag "Save", class: "btn-primary" %>
+        <%= link_to "Cancel", club_members_path(current_club), class: "btn-outline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

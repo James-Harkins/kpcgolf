@@ -30,6 +30,21 @@ class GolferMailer < ApplicationMailer
     mail(to: @golfer.email, subject: "You're all paid up for #{@trip.name}")
   end
 
+  # Sent when an owner adds a golfer by hand: a link to set their password and get in.
+  def welcome(account, club, token)
+    @account = account
+    @club = club
+    @set_password_url = edit_password_reset_url(token)
+    mail(to: account.email, subject: "You're in #{club.name} on KPC")
+  end
+
+  # Sent when someone requests a password reset.
+  def password_reset(account, token)
+    @account = account
+    @reset_url = edit_password_reset_url(token)
+    mail(to: account.email, subject: "Reset your KPC password")
+  end
+
   private
 
   def assign_context(golfer_trip)

@@ -1,0 +1,24 @@
+<% content_for :title, "Set password · KPC" %>
+<% content_for :body_class, "bg-course-4" %>
+
+<div class="mx-auto max-w-sm">
+  <div class="card">
+    <h1 class="text-2xl font-bold">Set your password</h1>
+    <%= form_with model: @account, url: password_reset_path(params[:token]), method: :patch, class: "mt-6 space-y-4" do |f| %>
+      <% if @account.errors.any? %>
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+          <%= @account.errors.full_messages.to_sentence %>
+        </div>
+      <% end %>
+      <div>
+        <%= f.label :password, "New password (min 12 characters)", class: "label" %>
+        <%= f.password_field :password, autocomplete: "new-password", class: "input" %>
+      </div>
+      <div>
+        <%= f.label :password_confirmation, "Confirm password", class: "label" %>
+        <%= f.password_field :password_confirmation, autocomplete: "new-password", class: "input" %>
+      </div>
+      <%= f.submit "Set password", class: "btn-primary w-full" %>
+    <% end %>
+  </div>
+</div>

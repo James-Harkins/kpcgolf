@@ -13,6 +13,9 @@ Rails.application.routes.draw do
   post "/login",  to: "sessions#create"
   delete "/logout", to: "sessions#destroy", as: :logout
 
+  # Set or reset an account password via an emailed token.
+  resources :password_resets, only: [ :new, :create, :edit, :update ], param: :token
+
   # Concierge "want us to run it?" inquiry
   get  "/concierge", to: "concierge#new",    as: :concierge
   post "/concierge", to: "concierge#create"
@@ -67,7 +70,9 @@ Rails.application.routes.draw do
     get   "/settings",        to: "settings#show",   as: :settings
     patch "/settings",        to: "settings#update"
     post  "/settings/invite", to: "settings#regenerate_invite", as: :regenerate_invite
-    # The club roster (all members, with owner-only role management).
-    resources :members, only: [ :index, :update, :destroy ], path: "roster"
+    # The club roster (all members, with owner-only role + profile management).
+    resources :members, only: [ :index, :new, :create, :edit, :update, :destroy ], path: "roster" do
+      member { patch :role }
+    end
   end
 end
