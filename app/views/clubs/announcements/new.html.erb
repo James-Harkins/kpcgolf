@@ -1,0 +1,33 @@
+<% content_for :title, "Broadcast · #{current_club.name}" %>
+
+<div class="mx-auto max-w-2xl">
+  <div class="card">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+      <div>
+        <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Broadcast</p>
+        <h1 class="mt-1 text-3xl font-black tracking-tight">Message the club</h1>
+        <p class="mt-1 text-sm text-stone-500">
+          Goes to every golfer in <%= current_club.name %>.
+        </p>
+      </div>
+      <%= link_to "Back", club_dashboard_path(current_club), class: "btn-outline" %>
+    </div>
+
+    <%= form_with url: club_announcements_path(current_club), method: :post, class: "mt-6 space-y-4" do |form| %>
+      <div>
+        <%= form.label :subject, "Subject", class: "label" %>
+        <%= form.text_field :subject, value: params[:subject], placeholder: "Email subject", class: "input" %>
+      </div>
+
+      <div>
+        <%= form.label :body, "Message", class: "label" %>
+        <%= form.text_area :body, value: params[:body], rows: 10, placeholder: "Write your message here...", class: "input" %>
+        <p class="mt-2 text-xs text-stone-500">
+          Supports Markdown: <strong>**bold**</strong>, <em>*italic*</em>, [link text](https://url.com), and - bullet lists.
+        </p>
+      </div>
+
+      <%= form.submit "Send to the club", class: "btn-primary w-full" %>
+    <% end %>
+  </div>
+</div>

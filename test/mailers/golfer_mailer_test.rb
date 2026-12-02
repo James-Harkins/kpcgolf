@@ -56,6 +56,15 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_match "$0", mail.body.encoded
   end
 
+  test "announcement renders the markdown body to the golfer" do
+    mail = GolferMailer.announcement(@golfer, "Tee times are up", "Round one is **8:00 AM** sharp.")
+    assert_equal [ "tony@example.com" ], mail.to
+    assert_equal "Tee times are up", mail.subject
+    body = mail.body.encoded
+    assert_match "<strong>8:00 AM</strong>", body
+    assert_match @club.name, body
+  end
+
   test "pay instructions degrade gracefully when treasurer fields are blank" do
     @club.update!(treasurer: nil, treasurer_venmo: nil, treasurer_paypal: nil)
     mail = GolferMailer.trip_signup(@gt)

@@ -30,6 +30,16 @@ class GolferMailer < ApplicationMailer
     mail(to: @golfer.email, subject: "You're all paid up for #{@trip.name}")
   end
 
+  # A club admin's broadcast to one of the club's golfers. Markdown body. Fanned out
+  # one message per golfer through BulkMailJob so the compose request returns at once.
+  def announcement(golfer, subject, body)
+    @golfer  = golfer
+    @subject = subject
+    @body    = body
+    @club    = golfer.club
+    mail(to: @golfer.email, subject: subject)
+  end
+
   # Sent when an owner adds a golfer by hand: a link to set their password and get in.
   def welcome(account, club, token)
     @account = account

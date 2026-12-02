@@ -61,6 +61,9 @@ Rails.application.routes.draw do
       get   "scoreboard",          to: "scoreboards#index",          as: :scoreboard
     end
 
+    # Admin broadcast: compose a Markdown message to every golfer in this club.
+    resources :announcements, only: [ :new, :create ]
+
     get "/finances", to: "finances#index", as: :finances
     get "/attendance", to: "attendance#index", as: :attendance
     get "/previous_trips", to: "previous_trips#index", as: :previous_trips

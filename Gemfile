@@ -25,6 +25,8 @@ gem "figaro"
 gem "resend"
 # Rate limiting and request throttling [https://github.com/rack/rack-attack]
 gem "rack-attack"
+# Markdown rendering for broadcast/announcement email bodies [https://github.com/vmg/redcarpet]
+gem "redcarpet"
 
 # Use Redis adapter to run Action Cable in production
 # gem "redis", ">= 4.0.1"
