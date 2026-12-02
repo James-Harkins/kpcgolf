@@ -38,6 +38,31 @@ def assign_beds(trip)
   end
 end
 
+# Realistic committee expenses, modeled on the real KPC 2026 books: expenses slightly
+# exceed golfer revenue so each committee member nets ~$500 out of pocket (varies a bit
+# per trip). The owner is the treasurer and fronts the big stuff (house, dinners).
+def seed_expenses(trip, committee, revenue)
+  per_admin = [ 410, 475, 520, 560 ].sample
+  target = revenue + committee.size * per_admin
+  owner = committee.find(&:owner?) || committee.first
+  others = committee.reject { |g| g == owner }
+
+  items = [
+    [ "House rental", (target * 0.56).round, owner ],
+    [ "Tuesday dinner", (target * 0.085).round, owner ],
+    [ "Wednesday dinner", (target * 0.07).round, owner ],
+    [ "Thursday dinner", (target * 0.075).round, owner ],
+    [ "Friday closing dinner", (target * 0.09).round, owner ],
+    [ "Bar tabs", (target * 0.06).round, others[0] || owner ],
+    [ "Carts and greens fees overage", (target * 0.04).round, others[1] || others[0] || owner ]
+  ]
+  items << [ "Misc, tips, and supplies", target - items.sum { |_, amount, _| amount }, owner ]
+
+  items.each do |description, amount, payer|
+    trip.expenses.create!(golfer: payer, description: description, amount: amount) if amount.positive?
+  end
+end
+
 def register(trip, golfer, nights, rounds)
   golfer_trip = GolferTrip.create!(golfer: golfer, trip: trip, is_full_trip: true)
   nights.each { |night| golfer.golfer_nights.create!(night: night) }
@@ -92,11 +117,7 @@ def build_completed_trip(club, name, start, course_names, golfers)
     golfer_trip.recompute_balance!
   end
 
-  committee = golfers.select(&:admin_or_owner?)
-  [ [ "House deposit", 2400 ], [ "Golf carts", 900 ], [ "Welcome dinner", 650 ], [ "Beer and snacks", 320 ],
-    [ "Greens fees overage", 480 ], [ "Caddie tips", 400 ], [ "Closing night steaks", 540 ] ].each_with_index do |(desc, amount), i|
-    trip.expenses.create!(golfer: committee[i % committee.size], description: desc, amount: amount)
-  end
+  seed_expenses(trip, golfers.select(&:admin_or_owner?), trip.total_projected_revenue)
 
   run_tournament(trip, golfers, rounds)
   assign_beds(trip)
