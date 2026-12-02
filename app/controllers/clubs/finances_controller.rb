@@ -9,8 +9,10 @@ module Clubs
       @trips = current_club.trips.order(active: :desc, created_at: :desc)
       return unless @trip
 
-      @golfer_trips = @trip.golfer_trips.includes(:golfer, :payments).to_a
-        .sort_by { |gt| gt.golfer.display_name.downcase }
+      golfer_trips = @trip.golfer_trips.includes(:golfer, :payments).to_a
+      @unpaid = golfer_trips.reject(&:is_paid).sort_by { |gt| -gt.balance }
+      @paid = golfer_trips.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
+      @expenses = @trip.expenses.includes(:golfer).order(:id)
       @nights = @trip.nights.order(:stay_on).to_a
       @rounds_by_date = @trip.rounds.index_by(&:plays_on)
 

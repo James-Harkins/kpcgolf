@@ -33,6 +33,8 @@ class AttendanceTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Man-nights", response.body
     assert_match "Financial summary", response.body
+    assert_match "Unpaid", response.body
+    assert_match "Expenses", response.body
   end
 
   test "a default golfer cannot view attendance" do

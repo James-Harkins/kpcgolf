@@ -10,7 +10,6 @@
     <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
     <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
     <% if @trip %>
-      <%= link_to "Expenses", club_trip_expenses_path(current_club, @trip), class: "btn-outline" %>
       <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
     <% end %>
   </nav>
@@ -34,7 +33,7 @@
   <% stat = ->(label, value) { "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight'>#{value}</p></div>".html_safe } %>
   <div class="mt-6 card">
     <h2 class="font-bold">Financial summary</h2>
-    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <%= stat.call("Registered golfers", @trip.registered_default_golfer_count) %>
       <%= stat.call("Man-nights", @trip.total_man_nights) %>
       <%= stat.call("Projected revenue", money(@trip.total_projected_revenue)) %>
@@ -88,13 +87,58 @@
     </div>
   <% end %>
 
-  <div class="mt-6 space-y-3">
-    <% if @golfer_trips.any? %>
-      <%= render partial: "golfer_trip", collection: @golfer_trips, as: :golfer_trip %>
-    <% else %>
-      <div class="card">
-        <p class="text-sm text-stone-600">No one has registered for <%= @trip.name %> yet.</p>
+  <div class="mt-6 card" data-controller="tabs">
+    <div class="flex flex-wrap gap-1 border-b border-stone-200">
+      <% [ [ "unpaid", "Unpaid (#{@unpaid.size})" ], [ "paid", "Paid (#{@paid.size})" ], [ "expenses", "Expenses (#{@expenses.size})" ] ].each do |slug, label| %>
+        <button type="button" data-tabs-target="tab" data-tab="<%= slug %>" data-action="tabs#select"
+                class="cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">
+          <%= label %>
+        </button>
+      <% end %>
+    </div>
+
+    <div data-tabs-target="panel" data-tab="unpaid" class="space-y-3 pt-5">
+      <% if @unpaid.any? %>
+        <%= render partial: "golfer_trip", collection: @unpaid, as: :golfer_trip %>
+      <% else %>
+        <p class="text-sm text-stone-600">Everyone who's registered is paid up.</p>
+      <% end %>
+    </div>
+
+    <div data-tabs-target="panel" data-tab="paid" class="hidden space-y-3 pt-5">
+      <% if @paid.any? %>
+        <%= render partial: "golfer_trip", collection: @paid, as: :golfer_trip %>
+      <% else %>
+        <p class="text-sm text-stone-600">No one has paid in full yet.</p>
+      <% end %>
+    </div>
+
+    <div data-tabs-target="panel" data-tab="expenses" class="hidden pt-5">
+      <div class="mb-3 flex items-center justify-between">
+        <p class="text-sm text-stone-600">Committee expenses that drive the settlement.</p>
+        <%= link_to "Add expense", new_club_trip_expense_path(current_club, @trip), class: "btn-primary" %>
       </div>
-    <% end %>
+      <% if @expenses.any? %>
+        <ul class="divide-y divide-stone-100">
+          <% @expenses.each do |expense| %>
+            <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
+              <div>
+                <p class="font-medium text-stone-800"><%= expense.description %></p>
+                <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
+              </div>
+              <div class="flex items-center gap-3">
+                <span class="font-semibold"><%= money(expense.amount) %></span>
+                <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm text-emerald-700" %>
+                <%= button_to "Remove", club_trip_expense_path(current_club, @trip, expense), method: :delete,
+                      form: { data: { turbo_confirm: "Remove this expense?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+              </div>
+            </li>
+          <% end %>
+        </ul>
+        <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= money(@trip.total_expenses) %></p>
+      <% else %>
+        <p class="text-sm text-stone-600">No expenses logged yet. Add the house, dinners, carts, and anything the committee fronted.</p>
+      <% end %>
+    </div>
   </div>
 <% end %>
