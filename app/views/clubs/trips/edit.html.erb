@@ -1,8 +1,77 @@
 <% content_for :title, "Edit #{@trip.name}" %>
+<% rounds = @trip.rounds.order(:plays_on) %>
+<% nights = @trip.nights.order(:stay_on) %>
 
-<div class="mx-auto max-w-lg">
-  <h1 class="text-2xl font-black tracking-tight">Edit trip</h1>
-  <div class="card mt-6">
-    <%= render "form", trip: @trip %>
+<div class="card flex flex-wrap items-start justify-between gap-4">
+  <div>
+    <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Trip setup</p>
+    <h1 class="mt-1 text-2xl font-black tracking-tight"><%= @trip.name %></h1>
+    <p class="mt-1 text-sm text-stone-500">Trip details, rounds, and nights.</p>
   </div>
+  <div class="flex flex-col items-end gap-2">
+    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-stone-500 hover:text-stone-700" %>
+  </div>
+</div>
+
+<div class="mt-6 card">
+  <h2 class="text-lg font-bold">Details</h2>
+  <div class="mt-4"><%= render "form", trip: @trip %></div>
+</div>
+
+<div class="mt-6 card">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold">Rounds</h2>
+    <%= link_to "Add round", new_club_trip_round_path(current_club, @trip), class: "btn-outline" %>
+  </div>
+  <% if rounds.any? %>
+    <ul class="mt-3 divide-y divide-stone-100">
+      <% rounds.each do |round| %>
+        <li class="flex items-center justify-between py-3 first:pt-0">
+          <div>
+            <span class="font-medium"><%= round.course&.name || "Round" %></span>
+            <% if round.is_tournament_round %><span class="badge ml-2">Tournament</span><% end %>
+            <div class="text-sm text-stone-500">
+              <%= round.plays_on&.strftime("%a %b %-d") %><% if round.tee_time.present? %> · <%= round.tee_time %><% end %>
+            </div>
+          </div>
+          <div class="flex items-center gap-3">
+            <span class="font-semibold"><%= money(round.cost) %></span>
+            <% unless round.is_tournament_round %>
+              <%= link_to "Scores", edit_club_trip_round_scores_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
+            <% end %>
+            <%= link_to "Edit", edit_club_trip_round_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
+            <%= button_to "Remove", club_trip_round_path(current_club, @trip, round), method: :delete,
+                  form: { data: { turbo_confirm: "Remove this round?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-3 text-sm text-stone-500">No rounds yet.</p>
+  <% end %>
+</div>
+
+<div class="mt-6 card">
+  <div class="flex items-center justify-between">
+    <h2 class="text-lg font-bold">Nights</h2>
+    <%= link_to "Add night", new_club_trip_night_path(current_club, @trip), class: "btn-outline" %>
+  </div>
+  <% if nights.any? %>
+    <ul class="mt-3 divide-y divide-stone-100">
+      <% nights.each do |night| %>
+        <li class="flex items-center justify-between py-3 first:pt-0">
+          <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
+          <div class="flex items-center gap-3">
+            <span class="font-semibold"><%= money(night.cost) %></span>
+            <%= link_to "Edit", edit_club_trip_night_path(current_club, @trip, night), class: "text-sm text-emerald-700" %>
+            <%= button_to "Remove", club_trip_night_path(current_club, @trip, night), method: :delete,
+                  form: { data: { turbo_confirm: "Remove this night?" } }, class: "text-sm text-red-700 cursor-pointer" %>
+          </div>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-3 text-sm text-stone-500">No nights yet.</p>
+  <% end %>
 </div>

@@ -6,11 +6,13 @@
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
     <p class="mt-1 text-sm text-stone-500"><%= pluralize(@tournament_rounds.size, "tournament round") %></p>
   </div>
-  <nav class="flex flex-wrap items-center gap-2">
-    <%= link_to "Scoreboard", club_trip_scoreboard_path(current_club, @trip), class: "btn-outline" %>
-    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
-    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
-  </nav>
+  <div class="flex flex-col items-end gap-2">
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to "Scoreboard", club_trip_scoreboard_path(current_club, @trip), class: "btn-outline" %>
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </nav>
+    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-stone-500 hover:text-stone-700" %>
+  </div>
 </div>
 
 <% if @tournament_rounds.empty? %>

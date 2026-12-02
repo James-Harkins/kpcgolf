@@ -8,10 +8,13 @@
       Names colored by deposit tier. A reserved bed shows "away" on nights its golfer is gone; otherwise it shows "open".
     </p>
   </div>
-  <nav class="flex items-center gap-2">
-    <%= link_to "Edit assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
-    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
-  </nav>
+  <div class="flex flex-col items-end gap-2">
+    <nav class="flex items-center gap-2">
+      <%= link_to "Edit assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </nav>
+    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-stone-500 hover:text-stone-700" %>
+  </div>
 </div>
 
 <% if @houses.empty? %>

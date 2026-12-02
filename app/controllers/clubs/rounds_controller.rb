@@ -11,7 +11,7 @@ module Clubs
     def create
       @round = @trip.rounds.new(round_params)
       if @round.save
-        redirect_to club_trip_path(current_club, @trip), notice: "Round added."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Round added."
       else
         render :new, status: :unprocessable_entity
       end
@@ -22,7 +22,7 @@ module Clubs
 
     def update
       if @round.update(round_params)
-        redirect_to club_trip_path(current_club, @trip), notice: "Round updated."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Round updated."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -30,7 +30,7 @@ module Clubs
 
     def destroy
       @round.destroy
-      redirect_to club_trip_path(current_club, @trip), notice: "Round removed."
+      redirect_to edit_club_trip_path(current_club, @trip), notice: "Round removed."
     end
 
     private

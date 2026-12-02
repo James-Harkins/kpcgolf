@@ -11,7 +11,7 @@ module Clubs
     def create
       @night = @trip.nights.new(night_params)
       if @night.save
-        redirect_to club_trip_path(current_club, @trip), notice: "Night added."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Night added."
       else
         render :new, status: :unprocessable_entity
       end
@@ -22,7 +22,7 @@ module Clubs
 
     def update
       if @night.update(night_params)
-        redirect_to club_trip_path(current_club, @trip), notice: "Night updated."
+        redirect_to edit_club_trip_path(current_club, @trip), notice: "Night updated."
       else
         render :edit, status: :unprocessable_entity
       end
@@ -30,7 +30,7 @@ module Clubs
 
     def destroy
       @night.destroy
-      redirect_to club_trip_path(current_club, @trip), notice: "Night removed."
+      redirect_to edit_club_trip_path(current_club, @trip), notice: "Night removed."
     end
 
     private

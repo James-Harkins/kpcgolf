@@ -35,14 +35,14 @@
               <%= button_to "Make admin", role_club_member_path(current_club, member), method: :patch,
                     params: { role: "admin" }, class: "btn-outline" %>
             <% elsif member.admin? %>
-              <%= button_to "Make regular", role_club_member_path(current_club, member), method: :patch,
+              <%= button_to "Make default", role_club_member_path(current_club, member), method: :patch,
                     params: { role: "default" }, class: "btn-outline" %>
-            <% end %>
-
-            <% unless member.owner? %>
               <%= button_to "Make owner", role_club_member_path(current_club, member), method: :patch,
                     params: { role: "owner" }, class: "btn-outline",
                     data: { turbo_confirm: "Make #{member.display_name} the owner? You'll step down to admin." } %>
+            <% end %>
+
+            <% unless member.owner? %>
               <%= button_to "Remove", club_member_path(current_club, member), method: :delete, class: "btn-danger",
                     data: { turbo_confirm: "Remove #{member.display_name} from the club? This clears their trip registrations and payments." } %>
             <% end %>

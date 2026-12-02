@@ -57,6 +57,6 @@
 
   <div class="flex items-center gap-3 pt-2">
     <%= f.submit(night.persisted? ? "Save night" : "Add night", class: "btn-primary") %>
-    <%= link_to "Cancel", club_trip_path(current_club, @trip), class: "btn-outline" %>
+    <%= link_to "Cancel", edit_club_trip_path(current_club, @trip), class: "btn-outline" %>
   </div>
 <% end %>

@@ -15,144 +15,38 @@
     </p>
   </div>
   <% if admin %>
-    <div class="flex flex-wrap items-center gap-2">
-      <%= link_to "Finances", club_finances_path(current_club, trip_id: @trip.id), class: "btn-outline" %>
-      <%= link_to "Attendance", club_attendance_path(current_club, trip_id: @trip.id), class: "btn-outline" %>
-      <% unless @trip.active %>
-        <%= button_to "Make active", activate_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
-      <% end %>
-      <% if @trip.completable? %>
-        <%= button_to "Mark complete", complete_club_trip_path(current_club, @trip), method: :patch,
-              form: { data: { turbo_confirm: "Mark #{@trip.name} complete? This closes out the trip." } },
-              class: "btn-outline" %>
-      <% end %>
-      <%= link_to "Edit", edit_club_trip_path(current_club, @trip), class: "btn-outline" %>
-      <%= button_to "Delete", club_trip_path(current_club, @trip), method: :delete,
-            form: { data: { turbo_confirm: "Delete #{@trip.name}? This removes its rounds and nights." } },
-            class: "btn-danger" %>
-    </div>
-  <% end %>
-</div>
-
-<% if admin && @rounds.empty? && @nights.empty? %>
-  <div class="mt-8 card">
-    <h2 class="font-bold">Set your prices</h2>
-    <p class="mt-2 text-sm text-stone-600">
-      Add each <strong>round</strong> and <strong>night</strong> with a <strong>cost per golfer</strong>:
-      the greens fee for a round, each golfer's share of the house for a night. When golfers register
-      they pick which rounds and nights they're in, and KPC adds up their share automatically
-      (staying every night comps the first). You ride free as an organizer.
-    </p>
-    <div class="mt-4 flex flex-wrap gap-2">
-      <%= link_to "Add a round", new_club_trip_round_path(current_club, @trip), class: "btn-primary" %>
-      <%= link_to "Add a night", new_club_trip_night_path(current_club, @trip), class: "btn-outline" %>
-    </div>
-  </div>
-<% end %>
-
-<div class="mt-8 card" data-controller="tabs">
-  <div class="flex flex-wrap gap-1 border-b border-stone-200">
-    <% nav = [ [ "attendance", "Attendance" ], [ "schedule", "Schedule" ] ] %>
-    <% nav += [ [ "lodging", "Lodging" ], [ "tournament", "Tournament" ] ] if admin %>
-    <% nav.each do |slug, label| %>
-      <button type="button" data-tabs-target="tab" data-tab="<%= slug %>" data-action="tabs#select"
-              class="cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">
-        <%= label %>
-      </button>
-    <% end %>
-  </div>
-
-  <div data-tabs-target="panel" data-tab="attendance" class="pt-5">
-    <%= render "clubs/shared/attendance_grid", trip: @trip %>
-  </div>
-
-  <div data-tabs-target="panel" data-tab="schedule" class="hidden pt-5">
-    <div class="mb-3 flex items-center justify-between">
-      <h3 class="font-bold">Rounds</h3>
-      <% if admin %>
-        <%= link_to "Add round", new_club_trip_round_path(current_club, @trip), class: "btn-outline" %>
-      <% end %>
-    </div>
-    <% if @rounds.any? %>
-      <ul class="divide-y divide-stone-100">
-        <% @rounds.each do |round| %>
-          <li class="flex items-center justify-between py-3 first:pt-0">
-            <div>
-              <span class="font-medium"><%= round.course&.name || "Round" %></span>
-              <% if round.is_tournament_round %><span class="badge ml-2">Tournament</span><% end %>
-              <div class="text-sm text-stone-500">
-                <%= round.plays_on&.strftime("%a %b %-d") %><% if round.tee_time.present? %> · <%= round.tee_time %><% end %>
-              </div>
-            </div>
-            <div class="flex items-center gap-3">
-              <span class="font-semibold"><%= money(round.cost) %></span>
-              <% if admin %>
-                <% unless round.is_tournament_round %>
-                  <%= link_to "Scores", edit_club_trip_round_scores_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
-                <% end %>
-                <%= link_to "Edit", edit_club_trip_round_path(current_club, @trip, round), class: "text-sm text-emerald-700" %>
-                <%= button_to "Remove", club_trip_round_path(current_club, @trip, round), method: :delete,
-                      form: { data: { turbo_confirm: "Remove this round?" } }, class: "text-sm text-red-700 cursor-pointer" %>
-              <% end %>
-            </div>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-stone-500">No rounds yet.</p>
-    <% end %>
-  </div>
-
-  <div data-tabs-target="panel" data-tab="schedule" class="mt-6 hidden border-t border-stone-100 pt-6">
-    <div class="mb-3 flex items-center justify-between">
-      <h3 class="font-bold">Nights</h3>
-      <% if admin %>
-        <%= link_to "Add night", new_club_trip_night_path(current_club, @trip), class: "btn-outline" %>
-      <% end %>
-    </div>
-    <% if @nights.any? %>
-      <ul class="divide-y divide-stone-100">
-        <% @nights.each do |night| %>
-          <li class="flex items-center justify-between py-3 first:pt-0">
-            <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
-            <div class="flex items-center gap-3">
-              <span class="font-semibold"><%= money(night.cost) %></span>
-              <% if admin %>
-                <%= link_to "Edit", edit_club_trip_night_path(current_club, @trip, night), class: "text-sm text-emerald-700" %>
-                <%= button_to "Remove", club_trip_night_path(current_club, @trip, night), method: :delete,
-                      form: { data: { turbo_confirm: "Remove this night?" } }, class: "text-sm text-red-700 cursor-pointer" %>
-              <% end %>
-            </div>
-          </li>
-        <% end %>
-      </ul>
-    <% else %>
-      <p class="text-sm text-stone-500">No nights yet.</p>
-    <% end %>
-  </div>
-
-  <% if admin %>
-    <div data-tabs-target="panel" data-tab="lodging" class="hidden pt-5">
-      <p class="text-sm text-stone-600">Enter the houses and beds, then assign golfers by deposit priority and check the week grid.</p>
-      <div class="mt-4 flex flex-wrap gap-2">
-        <% if current_golfer.owner? %>
-          <%= link_to "Houses", club_trip_houses_path(current_club, @trip), class: "btn-outline" %>
-        <% end %>
-        <%= link_to "Bed assignments", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
-        <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
-      </div>
-    </div>
-
-    <div data-tabs-target="panel" data-tab="tournament" class="hidden pt-5">
-      <p class="text-sm text-stone-600">Flag rounds as tournament rounds, enter stroke scores on the others, then generate balanced teams and track the results.</p>
-      <div class="mt-4 flex flex-wrap gap-2">
+    <div class="flex flex-col items-end gap-2">
+      <nav class="flex flex-wrap items-center justify-end gap-2">
+        <%= link_to "Finances", club_finances_path(current_club), class: "btn-outline" %>
+        <%= link_to "Attendance", club_attendance_path(current_club), class: "btn-outline" %>
+        <%= link_to "Beds", club_trip_bed_assignments_path(current_club, @trip), class: "btn-outline" %>
         <%= link_to "Tournament", club_trip_tournament_path(current_club, @trip), class: "btn-outline" %>
-        <%= link_to "Scoreboard", club_trip_scoreboard_path(current_club, @trip), class: "btn-outline" %>
+        <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+      </nav>
+      <div class="flex flex-wrap items-center justify-end gap-2">
+        <% unless @trip.active %>
+          <%= button_to "Make active", activate_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
+        <% end %>
+        <% if @trip.completable? %>
+          <%= button_to "Mark complete", complete_club_trip_path(current_club, @trip), method: :patch,
+                form: { data: { turbo_confirm: "Mark #{@trip.name} complete? This closes out the trip." } },
+                class: "btn-outline" %>
+        <% end %>
+        <%= link_to "Edit", edit_club_trip_path(current_club, @trip), class: "btn-outline" %>
+        <%= button_to "Delete", club_trip_path(current_club, @trip), method: :delete,
+              form: { data: { turbo_confirm: "Delete #{@trip.name}? This removes its rounds and nights." } },
+              class: "btn-danger" %>
       </div>
     </div>
   <% end %>
 </div>
 
-<div class="mt-8">
-  <%= link_to "← Dashboard", club_dashboard_path(current_club), class: "text-sm text-stone-500" %>
+<div class="mt-8 card">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <h2 class="text-lg font-bold">Attendance overview</h2>
+    <% if admin && @rounds.empty? && @nights.empty? %>
+      <%= link_to "Set up rounds & nights", edit_club_trip_path(current_club, @trip), class: "btn-primary" %>
+    <% end %>
+  </div>
+  <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: @trip %></div>
 </div>

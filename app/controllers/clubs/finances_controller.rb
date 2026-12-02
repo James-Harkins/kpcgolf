@@ -8,9 +8,11 @@ module Clubs
       @trip = current_club.active_trip
       return unless @trip
 
-      golfer_trips = @trip.golfer_trips.includes(:golfer, :payments).to_a
-      @unpaid = golfer_trips.reject(&:is_paid).sort_by { |gt| -gt.balance }
-      @paid = golfer_trips.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
+      # Owners/admins ride free and square up via the committee settlement, so only
+      # paying (default) golfers appear in the paid/unpaid lists.
+      paying = @trip.golfer_trips.includes(:golfer, :payments).reject { |gt| gt.golfer.admin_or_owner? }
+      @unpaid = paying.reject(&:is_paid).sort_by { |gt| -gt.balance }
+      @paid = paying.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
       @expenses = @trip.expenses.includes(:golfer).order(:id)
       @nights = @trip.nights.order(:stay_on).to_a
       @rounds_by_date = @trip.rounds.index_by(&:plays_on)

@@ -6,13 +6,16 @@
     <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip.name %></h1>
     <p class="mt-1 text-sm text-stone-500"><%= pluralize(@trip.total_bed_spots, "bed spot") %></p>
   </div>
-  <nav class="flex flex-wrap items-center gap-2">
-    <%= link_to "Trip", club_trip_path(current_club, @trip), class: "btn-outline" %>
-    <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
-    <% if current_golfer.owner? %>
-      <%= link_to "Houses", club_trip_houses_path(current_club, @trip), class: "btn-outline" %>
-    <% end %>
-  </nav>
+  <div class="flex flex-col items-end gap-2">
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to "Week grid", club_trip_bed_assignments_week_path(current_club, @trip), class: "btn-outline" %>
+      <% if current_golfer.owner? %>
+        <%= link_to "Houses", club_trip_houses_path(current_club, @trip), class: "btn-outline" %>
+      <% end %>
+      <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+    </nav>
+    <%= link_to "← Trip", club_trip_path(current_club, @trip), class: "text-sm font-medium text-stone-500 hover:text-stone-700" %>
+  </div>
 </div>
 
 <div class="mt-6 card">
