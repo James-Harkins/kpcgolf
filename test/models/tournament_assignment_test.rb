@@ -65,9 +65,9 @@ class TournamentAssignmentTest < ActiveSupport::TestCase
   test "the prior-trip fallback never reaches across clubs" do
     club_a = Club.create!(name: "A")
     club_b = Club.create!(name: "B")
-    acct = Account.create!(name: "Shared", email: "shared@example.com", password: "longenoughpass1")
+    acct = Account.create!(first_name: "Shared", email: "shared@example.com", password: "longenoughpass1")
     ga = Golfer.create!(account: acct, club: club_a)
-    gb = Golfer.create!(account: Account.create!(name: "X", email: "x@example.com", password: "longenoughpass1"), club: club_b)
+    gb = Golfer.create!(account: Account.create!(first_name: "X", email: "x@example.com", password: "longenoughpass1"), club: club_b)
 
     # club B has a completed trip with a score for its golfer; club A must not see it.
     prior_b = club_b.trips.create!(name: "B Prior", completed: true)
@@ -83,7 +83,7 @@ class TournamentAssignmentTest < ActiveSupport::TestCase
   private
 
   def make_golfer(club, i)
-    acct = Account.create!(name: "G#{i}", email: "g#{i}-#{club.id}@example.com", password: "longenoughpass1")
+    acct = Account.create!(first_name: "G#{i}", email: "g#{i}-#{club.id}@example.com", password: "longenoughpass1")
     Golfer.create!(account: acct, club: club, nickname: "G#{i}")
   end
 end

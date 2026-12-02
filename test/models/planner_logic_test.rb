@@ -13,7 +13,7 @@ class PlannerLogicTest < ActiveSupport::TestCase
   end
 
   def make_golfer(role: :default, email: "g@example.com")
-    acct = Account.create!(name: "G", email: email, password: "longenoughpass1")
+    acct = Account.create!(first_name: "G", email: email, password: "longenoughpass1")
     Golfer.create!(account: acct, club: @club, role: role)
   end
 

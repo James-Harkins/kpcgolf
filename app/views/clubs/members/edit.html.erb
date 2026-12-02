@@ -10,9 +10,15 @@
           <%= errors.to_sentence %>
         </div>
       <% end %>
-      <div>
-        <%= label_tag "account[name]", "Name", class: "label" %>
-        <%= text_field_tag "account[name]", @member.account.name, class: "input" %>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <div>
+          <%= label_tag "account[first_name]", "First name", class: "label" %>
+          <%= text_field_tag "account[first_name]", @member.account.first_name, class: "input" %>
+        </div>
+        <div>
+          <%= label_tag "account[last_name]", "Last name", class: "label" %>
+          <%= text_field_tag "account[last_name]", @member.account.last_name, class: "input" %>
+        </div>
       </div>
       <div>
         <%= label_tag "member[nickname]", "Nickname (optional)", class: "label" %>

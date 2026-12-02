@@ -4,11 +4,11 @@ class SettleTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin_acct = Account.create!(first_name: "Admin", email: "admin@example.com", password: @pw)
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
-    @member_acct = Account.create!(name: "Member", email: "member@example.com", password: @pw)
+    @member_acct = Account.create!(first_name: "Member", email: "member@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
     @trip = @club.trips.create!(name: "2026")

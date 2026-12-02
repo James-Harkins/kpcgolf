@@ -4,13 +4,18 @@ class Account < ApplicationRecord
   has_many :golfers, dependent: :destroy
   has_many :clubs, through: :golfers
 
-  before_validation :normalize_email
+  before_validation :normalize_email, :normalize_names
 
-  validates :name, presence: true
+  validates :first_name, presence: true
   validates :email, presence: true,
                     uniqueness: { case_sensitive: false },
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 12 }, allow_nil: true
+
+  # Identity is global, so the full name is derived from the two parts.
+  def name
+    [ first_name, last_name ].compact_blank.join(" ")
+  end
 
   # Password reset: SHA-256 hashed token, 2-hour expiry (ported pattern from ~/kpc Golfer).
   def generate_password_reset!
@@ -34,5 +39,12 @@ class Account < ApplicationRecord
 
   def normalize_email
     self.email = email.to_s.downcase.strip
+  end
+
+  # Strip stray whitespace and title-case the parts, so "james " saves as "James".
+  # Oddball casings like McDonald or O'Brien won't come out perfectly; that's accepted.
+  def normalize_names
+    self.first_name = first_name.to_s.strip.titleize.presence
+    self.last_name = last_name.to_s.strip.titleize.presence
   end
 end

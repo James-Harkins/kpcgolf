@@ -4,9 +4,9 @@ class ClubSettingsTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin_acct = Account.create!(first_name: "Admin", email: "admin@example.com", password: @pw)
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
   end
 
@@ -30,7 +30,7 @@ class ClubSettingsTest < ActionDispatch::IntegrationTest
 
   test "the treasurer must be an admin of this club" do
     login(@owner_acct)
-    outsider = Golfer.create!(account: Account.create!(name: "Out", email: "out@example.com", password: @pw),
+    outsider = Golfer.create!(account: Account.create!(first_name: "Out", email: "out@example.com", password: @pw),
                               club: Club.create!(name: "Other"), role: :owner)
     patch club_settings_path(@club), params: { club: { treasurer_id: outsider.id } }
     assert_nil @club.reload.treasurer

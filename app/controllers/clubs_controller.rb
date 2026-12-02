@@ -26,7 +26,7 @@ class ClubsController < ApplicationController
   private
 
   def account_params
-    params.require(:account).permit(:name, :email, :password, :password_confirmation)
+    params.require(:account).permit(:first_name, :last_name, :email, :password, :password_confirmation)
   end
 
   def club_params

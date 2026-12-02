@@ -5,7 +5,7 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
 
   setup do
     @pw = "longenoughpass1"
-    @account = Account.create!(name: "Al", email: "al@example.com", password: @pw)
+    @account = Account.create!(first_name: "Al", email: "al@example.com", password: @pw)
   end
 
   test "requesting a reset emails a known account" do

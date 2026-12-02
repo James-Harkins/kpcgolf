@@ -6,11 +6,11 @@ class MembersTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin_acct = Account.create!(first_name: "Admin", email: "admin@example.com", password: @pw)
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
-    @member_acct = Account.create!(name: "Member", email: "member@example.com", password: @pw)
+    @member_acct = Account.create!(first_name: "Member", email: "member@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
   end
 
@@ -81,7 +81,7 @@ class MembersTest < ActionDispatch::IntegrationTest
 
   test "another club's owner cannot reach this club's members" do
     other_club = Club.create!(name: "Club B")
-    other_acct = Account.create!(name: "Other", email: "other@example.com", password: @pw)
+    other_acct = Account.create!(first_name: "Other", email: "other@example.com", password: @pw)
     Golfer.create!(account: other_acct, club: other_club, role: :owner)
 
     login(other_acct)
@@ -97,7 +97,7 @@ class MembersTest < ActionDispatch::IntegrationTest
     login(@owner_acct)
     assert_difference [ "Account.count", "Golfer.count" ], 1 do
       assert_enqueued_email_with GolferMailer, :welcome, args: ->(a) { a[0].email == "new@example.com" } do
-        post club_members_path(@club), params: { account: { name: "New Guy", email: "new@example.com" }, member: { nickname: "Newbie" } }
+        post club_members_path(@club), params: { account: { first_name: "New Guy", email: "new@example.com" }, member: { nickname: "Newbie" } }
       end
     end
     golfer = @club.golfers.find_by(nickname: "Newbie")
@@ -106,11 +106,11 @@ class MembersTest < ActionDispatch::IntegrationTest
   end
 
   test "adding an existing account just grants membership, no welcome email" do
-    existing = Account.create!(name: "Existing", email: "existing@example.com", password: @pw)
+    existing = Account.create!(first_name: "Existing", email: "existing@example.com", password: @pw)
     login(@owner_acct)
     assert_no_enqueued_emails do
       assert_difference "Golfer.count", 1 do
-        post club_members_path(@club), params: { account: { name: "x", email: "existing@example.com" } }
+        post club_members_path(@club), params: { account: { first_name: "x", email: "existing@example.com" } }
       end
     end
     assert @club.golfers.exists?(account: existing)
@@ -119,7 +119,7 @@ class MembersTest < ActionDispatch::IntegrationTest
   test "the owner edits a golfer's profile" do
     login(@owner_acct)
     patch club_member_path(@club, @member),
-          params: { account: { name: "Renamed", email: "renamed@example.com" }, member: { nickname: "Nick" } }
+          params: { account: { first_name: "Renamed", email: "renamed@example.com" }, member: { nickname: "Nick" } }
     @member.reload
     assert_equal "Renamed", @member.account.name
     assert_equal "renamed@example.com", @member.email

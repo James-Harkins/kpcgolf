@@ -3,8 +3,8 @@ require "test_helper"
 class TripManagementTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
-    @owner_a = Account.create!(name: "A", email: "a@example.com", password: @pw)
-    @owner_b = Account.create!(name: "B", email: "b@example.com", password: @pw)
+    @owner_a = Account.create!(first_name: "A", email: "a@example.com", password: @pw)
+    @owner_b = Account.create!(first_name: "B", email: "b@example.com", password: @pw)
     @club_a = Club.create!(name: "Club A")
     @club_b = Club.create!(name: "Club B")
     Golfer.create!(account: @owner_a, club: @club_a, role: :owner)
@@ -64,7 +64,7 @@ class TripManagementTest < ActionDispatch::IntegrationTest
   end
 
   test "a default member cannot create trips" do
-    member = Account.create!(name: "M", email: "m@example.com", password: @pw)
+    member = Account.create!(first_name: "M", email: "m@example.com", password: @pw)
     Golfer.create!(account: member, club: @club_a, role: :default)
     login(member)
 
@@ -107,7 +107,7 @@ class TripManagementTest < ActionDispatch::IntegrationTest
   end
 
   test "a default member cannot complete a trip" do
-    member = Account.create!(name: "M", email: "mm@example.com", password: @pw)
+    member = Account.create!(first_name: "M", email: "mm@example.com", password: @pw)
     Golfer.create!(account: member, club: @club_a, role: :default)
     trip = @club_a.trips.create!(name: "T")
     trip.nights.create!(stay_on: Date.current - 1, cost: 100)

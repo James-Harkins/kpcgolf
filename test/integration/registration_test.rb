@@ -4,9 +4,9 @@ class RegistrationTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "O", email: "o@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "O", email: "o@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @member_acct = Account.create!(name: "M", email: "m@example.com", password: @pw)
+    @member_acct = Account.create!(first_name: "M", email: "m@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
     @trip = @club.trips.create!(name: "2026")

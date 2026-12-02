@@ -4,9 +4,9 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin_acct = Account.create!(first_name: "Admin", email: "admin@example.com", password: @pw)
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
 
     @trip = @club.trips.create!(name: "2026")
@@ -22,7 +22,7 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
   end
 
   def make_member(email, nights)
-    acct = Account.create!(name: email, email: email, password: @pw)
+    acct = Account.create!(first_name: email, email: email, password: @pw)
     golfer = Golfer.create!(account: acct, club: @club, role: :default)
     gt = golfer.golfer_trips.create!(trip: @trip, cost: 200, balance: 200)
     nights.each { |n| golfer.golfer_nights.create!(night: n) }
@@ -74,7 +74,7 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
   end
 
   test "a non-admin golfer cannot reach bed assignments" do
-    member_acct = Account.create!(name: "M", email: "m@example.com", password: @pw)
+    member_acct = Account.create!(first_name: "M", email: "m@example.com", password: @pw)
     Golfer.create!(account: member_acct, club: @club, role: :default)
     login(member_acct)
     get club_trip_bed_assignments_path(@club, @trip)
@@ -83,7 +83,7 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
 
   test "another club's admin cannot reach this trip's beds" do
     other_club = Club.create!(name: "Club B")
-    other_acct = Account.create!(name: "Other", email: "other@example.com", password: @pw)
+    other_acct = Account.create!(first_name: "Other", email: "other@example.com", password: @pw)
     Golfer.create!(account: other_acct, club: other_club, role: :admin)
     login(other_acct)
 

@@ -4,7 +4,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    owner = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    owner = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     Golfer.create!(account: owner, club: @club, role: :owner)
     @token = @club.invite_token
   end
@@ -17,7 +17,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
     assert_difference [ "Account.count", "Golfer.count" ], 1 do
       post club_join_path(@club), params: {
         token: @token, nickname: "Tiger",
-        account: { name: "New Guy", email: "new@example.com", password: @pw, password_confirmation: @pw }
+        account: { first_name: "New Guy", email: "new@example.com", password: @pw, password_confirmation: @pw }
       }
     end
     golfer = @club.golfers.find_by(nickname: "Tiger")
@@ -30,7 +30,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
     assert_no_difference [ "Account.count", "Golfer.count" ] do
       post club_join_path(@club), params: {
         token: "wrong",
-        account: { name: "New Guy", email: "new@example.com", password: @pw, password_confirmation: @pw }
+        account: { first_name: "New Guy", email: "new@example.com", password: @pw, password_confirmation: @pw }
       }
     end
     assert_response :unprocessable_entity
@@ -41,14 +41,14 @@ class MembershipTest < ActionDispatch::IntegrationTest
     assert_no_difference "Golfer.count" do
       post club_join_path(@club), params: {
         token: other.invite_token,
-        account: { name: "X", email: "x@example.com", password: @pw, password_confirmation: @pw }
+        account: { first_name: "X", email: "x@example.com", password: @pw, password_confirmation: @pw }
       }
     end
     assert_response :unprocessable_entity
   end
 
   test "a logged-in account joins with one click and isn't duplicated" do
-    acct = Account.create!(name: "Member", email: "m@example.com", password: @pw)
+    acct = Account.create!(first_name: "Member", email: "m@example.com", password: @pw)
     login(acct)
 
     assert_difference "@club.golfers.count", 1 do
@@ -67,7 +67,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
 
     post club_join_path(@club), params: {
       token: @token,
-      account: { name: "Golfer", email: "g@example.com", password: @pw, password_confirmation: @pw }
+      account: { first_name: "Golfer", email: "g@example.com", password: @pw, password_confirmation: @pw }
     }
     assert_redirected_to club_register_path(@club)
   end

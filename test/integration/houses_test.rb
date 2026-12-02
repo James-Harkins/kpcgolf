@@ -4,9 +4,9 @@ class HousesTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
-    @admin_acct = Account.create!(name: "Admin", email: "admin@example.com", password: @pw)
+    @admin_acct = Account.create!(first_name: "Admin", email: "admin@example.com", password: @pw)
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
     @trip = @club.trips.create!(name: "2026")
   end
@@ -92,7 +92,7 @@ class HousesTest < ActionDispatch::IntegrationTest
   test "another club's owner cannot reach this trip's houses" do
     @trip.houses.create!(name: "Main")
     other_club = Club.create!(name: "Club B")
-    other_acct = Account.create!(name: "Other", email: "other@example.com", password: @pw)
+    other_acct = Account.create!(first_name: "Other", email: "other@example.com", password: @pw)
     Golfer.create!(account: other_acct, club: other_club, role: :owner)
 
     login(other_acct)

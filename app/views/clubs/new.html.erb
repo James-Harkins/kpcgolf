@@ -13,9 +13,15 @@
     <%= form_with url: clubs_path, method: :post, class: "mt-6 space-y-5" do %>
       <% unless logged_in? %>
         <%= fields_for :account, @account do |a| %>
-          <div>
-            <%= a.label :name, "Your name", class: "label" %>
-            <%= a.text_field :name, autofocus: true, autocomplete: "name", class: "input" %>
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <%= a.label :first_name, "First name", class: "label" %>
+              <%= a.text_field :first_name, autofocus: true, autocomplete: "given-name", class: "input" %>
+            </div>
+            <div>
+              <%= a.label :last_name, "Last name", class: "label" %>
+              <%= a.text_field :last_name, autocomplete: "family-name", class: "input" %>
+            </div>
           </div>
           <div>
             <%= a.label :email, "Email", class: "label" %>

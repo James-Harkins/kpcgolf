@@ -4,11 +4,11 @@ class GolferMailerTest < ActionMailer::TestCase
   setup do
     @club = Club.create!(name: "Fairway Crew", treasurer_venmo: "@paulie", treasurer_paypal: "paypal.me/paulie")
     paulie = Golfer.create!(
-      account: Account.create!(name: "Paulie Gualtieri", email: "paulie@example.com", password: "longenoughpass1"),
+      account: Account.create!(first_name: "Paulie Gualtieri", email: "paulie@example.com", password: "longenoughpass1"),
       club: @club, role: :admin, nickname: "Paulie"
     )
     @club.update!(treasurer: paulie)
-    acct = Account.create!(name: "Tony Soprano", email: "tony@example.com", password: "longenoughpass1")
+    acct = Account.create!(first_name: "Tony Soprano", email: "tony@example.com", password: "longenoughpass1")
     @golfer = Golfer.create!(account: acct, club: @club, role: :default, nickname: "T")
     @trip = @club.trips.create!(name: "Myrtle 2026")
     @night = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
@@ -29,7 +29,7 @@ class GolferMailerTest < ActionMailer::TestCase
   end
 
   test "signup_notification goes to the admin with the finances link" do
-    admin_acct = Account.create!(name: "Carm", email: "carm@example.com", password: "longenoughpass1")
+    admin_acct = Account.create!(first_name: "Carm", email: "carm@example.com", password: "longenoughpass1")
     admin = Golfer.create!(account: admin_acct, club: @club, role: :admin)
 
     mail = GolferMailer.signup_notification(admin, @gt)

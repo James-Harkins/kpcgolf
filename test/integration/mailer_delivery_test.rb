@@ -6,7 +6,7 @@ class MailerDeliveryTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
     @club = Club.create!(name: "Club A", treasurer_venmo: "@paulie")
-    @owner_acct = Account.create!(name: "Owner", email: "owner@example.com", password: @pw)
+    @owner_acct = Account.create!(first_name: "Owner", email: "owner@example.com", password: @pw)
     @owner = Golfer.create!(account: @owner_acct, club: @club, role: :owner)
 
     @trip = @club.trips.create!(name: "2026")
@@ -14,7 +14,7 @@ class MailerDeliveryTest < ActionDispatch::IntegrationTest
     @round = @trip.rounds.create!(plays_on: Date.new(2026, 6, 2), cost: 100)
     @trip.activate!
 
-    @member_acct = Account.create!(name: "Member", email: "member@example.com", password: @pw)
+    @member_acct = Account.create!(first_name: "Member", email: "member@example.com", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
   end
 

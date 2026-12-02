@@ -23,7 +23,9 @@ module Clubs
       new_account = account.nil?
 
       if new_account
-        account = Account.new(name: params.dig(:account, :name), email: email, password: SecureRandom.hex(24))
+        account = Account.new(first_name: params.dig(:account, :first_name),
+                              last_name: params.dig(:account, :last_name),
+                              email: email, password: SecureRandom.hex(24))
         unless account.save
           @account = account
           return render :new, status: :unprocessable_entity
@@ -84,7 +86,7 @@ module Clubs
     end
 
     def account_params
-      params.require(:account).permit(:name, :email)
+      params.require(:account).permit(:first_name, :last_name, :email)
     end
 
     # Hand the club off: the new owner is promoted and the current owner steps down to

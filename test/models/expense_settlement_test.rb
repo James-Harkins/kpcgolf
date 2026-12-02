@@ -47,7 +47,7 @@ class ExpenseSettlementTest < ActiveSupport::TestCase
   private
 
   def make_golfer(local, role)
-    acct = Account.create!(name: local, email: "#{local}@example.com", password: "longenoughpass1")
+    acct = Account.create!(first_name: local, email: "#{local}@example.com", password: "longenoughpass1")
     Golfer.create!(account: acct, club: @club, role: role, nickname: local)
   end
 end

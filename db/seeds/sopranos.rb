@@ -13,7 +13,8 @@ Account.destroy_all
 Club.destroy_all
 
 def make_golfer(club, full, nick, local, domain, role)
-  account = Account.create!(name: full, email: "#{local}@#{domain}", password: PASSWORD)
+  first, last = full.split(/\s+/, 2)
+  account = Account.create!(first_name: first, last_name: last, email: "#{local}@#{domain}", password: PASSWORD)
   Golfer.create!(account: account, club: club, nickname: nick, role: role)
 end
 

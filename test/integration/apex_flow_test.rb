@@ -10,7 +10,7 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
   test "start your club creates account, club and owner golfer, then signs in" do
     assert_difference [ "Account.count", "Club.count", "Golfer.count" ], 1 do
       post clubs_path, params: {
-        account: { name: "Mike", email: "mike@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
+        account: { first_name: "Mike", email: "mike@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
         club: { name: "Mikes Crew" }
       }
     end
@@ -24,7 +24,7 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
   test "invalid signup re-renders the form without creating records" do
     assert_no_difference "Account.count" do
       post clubs_path, params: {
-        account: { name: "Mike", email: "bad", password: "short" },
+        account: { first_name: "Mike", email: "bad", password: "short" },
         club: { name: "" }
       }
     end
@@ -32,7 +32,7 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "sign in then sign out" do
-    acct = Account.create!(name: "Mike", email: "mike@example.com", password: "longenoughpass1")
+    acct = Account.create!(first_name: "Mike", email: "mike@example.com", password: "longenoughpass1")
     club = Club.create!(name: "Crew")
     Golfer.create!(account: acct, club: club, role: :owner)
 
@@ -44,7 +44,7 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
   end
 
   test "bad credentials are rejected" do
-    Account.create!(name: "Mike", email: "mike@example.com", password: "longenoughpass1")
+    Account.create!(first_name: "Mike", email: "mike@example.com", password: "longenoughpass1")
     post login_path, params: { email: "mike@example.com", password: "wrongpassword1" }
     assert_response :unprocessable_entity
   end

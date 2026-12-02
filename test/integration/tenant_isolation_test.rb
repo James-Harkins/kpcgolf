@@ -4,8 +4,8 @@ require "test_helper"
 class TenantIsolationTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
-    @a = Account.create!(name: "A", email: "a@example.com", password: @pw)
-    @b = Account.create!(name: "B", email: "b@example.com", password: @pw)
+    @a = Account.create!(first_name: "A", email: "a@example.com", password: @pw)
+    @b = Account.create!(first_name: "B", email: "b@example.com", password: @pw)
     @club_a = Club.create!(name: "Club A")
     @club_b = Club.create!(name: "Club B")
     Golfer.create!(account: @a, club: @club_a, role: :owner)
