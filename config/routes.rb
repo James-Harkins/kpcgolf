@@ -86,7 +86,7 @@ Rails.application.routes.draw do
     get "/attendance", to: "attendance#index", as: :attendance
     get "/previous_trips", to: "previous_trips#index", as: :previous_trips
 
-    resources :golfer_trips, only: [] do
+    resources :golfer_trips, only: [ :destroy ] do
       member { patch :mark_paid }
       resources :payments, only: [ :create, :update, :destroy ]
     end

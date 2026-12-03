@@ -101,6 +101,61 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "deleting a reservation with no payments clears nights, rounds, and the golfer_trip" do
+    night = @trip.nights.create!(stay_on: Date.new(2026, 7, 1), cost: 100)
+    round = @trip.rounds.create!(plays_on: Date.new(2026, 7, 1), cost: 100)
+    @member.golfer_nights.create!(night: night)
+    @member.golfer_rounds.create!(round: round)
+    login(@owner_acct)
+
+    assert_difference -> { GolferTrip.count }, -1 do
+      delete club_golfer_trip_path(@club, @gt)
+    end
+    assert_redirected_to club_finances_path(@club, trip_id: @trip.id)
+    assert_equal 0, @member.golfer_nights.where(night_id: @trip.nights.select(:id)).count
+    assert_equal 0, @member.golfer_rounds.where(round_id: @trip.rounds.select(:id)).count
+  end
+
+  test "deleting a reservation is refused while payments are on file" do
+    @gt.payments.create!(amount: 50)
+    @gt.recompute_balance!
+    login(@owner_acct)
+
+    assert_no_difference -> { GolferTrip.count } do
+      delete club_golfer_trip_path(@club, @gt)
+    end
+    assert_redirected_to club_finances_path(@club, trip_id: @trip.id)
+    assert_match(/payments on file/, flash[:alert])
+  end
+
+  test "deleting a reservation is refused once the trip is completed" do
+    @trip.update!(completed: true)
+    login(@owner_acct)
+    assert_no_difference -> { GolferTrip.count } do
+      delete club_golfer_trip_path(@club, @gt)
+    end
+    assert_redirected_to club_finances_path(@club, trip_id: @trip.id)
+  end
+
+  test "a default member cannot delete a reservation" do
+    login(@member_acct)
+    assert_no_difference -> { GolferTrip.count } do
+      delete club_golfer_trip_path(@club, @gt)
+    end
+    assert_redirected_to club_dashboard_path(@club)
+  end
+
+  test "an admin of another club cannot delete this club's reservation" do
+    other_acct = Account.create!(first_name: "X", email: "xx@example.com", password: @pw)
+    other_club = Club.create!(name: "Club B")
+    Golfer.create!(account: other_acct, club: other_club, role: :owner)
+    login(other_acct)
+    assert_no_difference -> { GolferTrip.count } do
+      delete club_golfer_trip_path(@club, @gt)
+    end
+    assert_response :not_found
+  end
+
   test "the finances page renders with the ledger" do
     login(@owner_acct)
     @gt.payments.create!(amount: 100)

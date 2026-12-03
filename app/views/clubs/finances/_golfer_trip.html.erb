@@ -100,6 +100,10 @@
                 method: :patch, class: "btn-outline",
                 form: { data: { turbo_confirm: "Record a payment for the full remaining #{money(golfer_trip.balance)}?" } } %>
         <% end %>
+
+        <%= button_to "Delete reservation", club_golfer_trip_path(current_club, golfer_trip),
+              method: :delete, class: "btn-danger border border-red-300 ml-auto",
+              form: { data: { turbo_confirm: "Delete #{golfer_trip.golfer.display_name}'s reservation for #{@trip.name}? This clears their nights and rounds too." } } %>
       </div>
       <% end %>
     </div>

@@ -13,6 +13,30 @@ module Clubs
       redirect_to finances_path(golfer_trip), notice: "Marked #{golfer_trip.golfer.display_name} paid in full."
     end
 
+    # Remove a golfer's reservation for a trip, clearing their nights and rounds too. Refused
+    # if money has changed hands (return it first) or the trip is already completed, so the
+    # books never lose a paid reservation.
+    def destroy
+      golfer_trip = current_club.golfer_trips.find(params[:id])
+      trip = golfer_trip.trip
+      destination = club_finances_path(current_club, trip_id: trip.id)
+
+      if trip.completed?
+        return redirect_to destination, alert: "This trip is completed; its reservations are locked."
+      end
+      if golfer_trip.total_paid.positive?
+        return redirect_to destination, alert: "#{golfer_trip.golfer.display_name} has payments on file. Record a return to zero the balance before deleting the reservation."
+      end
+
+      name = golfer_trip.golfer.display_name
+      golfer_trip.transaction do
+        golfer_trip.golfer.golfer_nights.where(night_id: trip.nights.select(:id)).delete_all
+        golfer_trip.golfer.golfer_rounds.where(round_id: trip.rounds.select(:id)).delete_all
+        golfer_trip.destroy!
+      end
+      redirect_to destination, notice: "Deleted #{name}'s reservation for #{trip.name}."
+    end
+
     private
 
     def finances_path(golfer_trip)

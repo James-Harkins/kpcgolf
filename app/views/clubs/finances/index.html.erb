@@ -23,20 +23,28 @@
   <% if @trip.nil? %>
     <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">Pick a trip from the dashboard to see its finances. Completed trips are on the Previous trips page.</p>
   <% else %>
-    <% stat = ->(label, value, note = nil) {
+    <% stat = ->(label, value, note = nil, value_class = "") {
          n = note ? "<p class='mt-0.5 text-[11px] italic text-stone-400'>#{note}</p>" : ""
-         "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight'>#{value}</p>#{n}</div>".html_safe
+         "<div class='subcard'><p class='text-xs font-semibold uppercase tracking-wide text-stone-500'>#{label}</p><p class='mt-1 text-2xl font-black tracking-tight #{value_class}'>#{value}</p>#{n}</div>".html_safe
        } %>
 
     <div class="mt-6 border-t border-stone-100 pt-6">
       <h2 class="font-bold">Financial summary</h2>
-      <div class="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <%= stat.call("Projected revenue", money(@trip.total_projected_revenue)) %>
-        <%= stat.call("Expenses", money(@trip.total_expenses)) %>
-        <%= stat.call("Collected", money(@trip.total_collected_revenue)) %>
-        <%= stat.call("Outstanding", money(@trip.total_outstanding)) %>
-        <%= stat.call("Man-nights", @trip.total_man_nights) %>
-        <%= stat.call("Golfers", @golfer_count, "Including #{@committee_count} committee members") %>
+      <% balance = @trip.total_projected_revenue - @trip.total_expenses %>
+      <div class="mt-4 space-y-3">
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <%= stat.call("Projected revenue", money(@trip.total_projected_revenue)) %>
+          <%= stat.call("Total expenses", money(@trip.total_expenses)) %>
+          <%= stat.call("Balance", money(balance), nil, (balance.negative? ? "text-red-600" : "")) %>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <%= stat.call("Collected", money(@trip.total_collected_revenue)) %>
+          <%= stat.call("Uncollected", money(@trip.total_outstanding)) %>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <%= stat.call("Man-nights", @trip.total_man_nights) %>
+          <%= stat.call("Golfers", @golfer_count, "Including #{@committee_count} committee members") %>
+        </div>
       </div>
       <% if @trip.deposit_due_date %>
         <div class="mt-3 subcard flex flex-wrap items-baseline justify-between gap-2">
