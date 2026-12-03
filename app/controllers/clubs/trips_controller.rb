@@ -1,7 +1,7 @@
 module Clubs
   class TripsController < BaseController
     before_action :require_admin, except: [ :show ]
-    before_action :require_owner, only: [ :settle, :unsettle ]
+    before_action :require_owner, only: [ :complete, :settle, :unsettle ]
     before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete, :settle, :unsettle ]
 
     def show
@@ -75,7 +75,7 @@ module Clubs
     end
 
     def trip_params
-      params.require(:trip).permit(:name, :starts_on, :deposit_due_date)
+      params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :first_night_free)
     end
   end
 end

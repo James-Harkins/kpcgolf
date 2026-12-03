@@ -22,6 +22,14 @@
   </div>
   <p class="text-xs text-stone-500">Registration opens automatically once you add nights or rounds below.</p>
 
+  <label class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
+    <%= f.check_box :first_night_free, class: "mt-0.5 rounded border-stone-300" %>
+    <span class="text-sm text-stone-700">
+      <span class="font-semibold">First Night Free Incentive for Full-Timers?</span>
+      <span class="mt-1 block text-xs text-stone-500">When on, golfers who stay every night get their first night comped, rewarding a full-trip commitment. Turn it off to charge full-timers for every night.</span>
+    </span>
+  </label>
+
   <div class="flex items-center gap-3 pt-2">
     <%= f.submit(trip.persisted? ? "Save trip" : "Create trip", class: "btn-primary") %>
     <%= link_to "Cancel", (trip.persisted? ? club_trip_path(current_club, trip) : club_dashboard_path(current_club)), class: "btn-outline" %>

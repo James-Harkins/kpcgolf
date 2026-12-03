@@ -98,6 +98,19 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert trip.reload.completed
   end
 
+  test "a non-owner admin cannot mark a trip complete" do
+    admin = Account.create!(first_name: "Adm", email: "adm@example.com", password: @pw)
+    Golfer.create!(account: admin, club: @club_a, role: :admin)
+    trip = @club_a.trips.create!(name: "Past Trip")
+    trip.nights.create!(stay_on: Date.current - 1, cost: 100)
+    trip.settle!
+    login(admin)
+
+    patch complete_club_trip_path(@club_a, trip)
+    assert_not trip.reload.completed
+    assert_redirected_to club_dashboard_path(@club_a)
+  end
+
   test "the mark-complete button is hidden before the trip ends" do
     login(@owner_a)
     trip = @club_a.trips.create!(name: "Future Trip")

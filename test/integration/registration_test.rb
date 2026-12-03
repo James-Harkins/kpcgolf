@@ -21,6 +21,50 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
+  test "a registered member sees treasurer payment instructions on the dashboard" do
+    @club.update!(treasurer: @owner, treasurer_venmo: "@club-pay")
+    login(@member_acct)
+
+    get club_dashboard_path(@club)
+    assert_select "h2", text: "How to pay", count: 0
+
+    GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300)
+    get club_dashboard_path(@club)
+    assert_select "h2", text: "How to pay"
+    assert_match "@club-pay", response.body
+  end
+
+  test "a registered member sees a collapsible itinerary with round details" do
+    @r1.update!(tee_time: "8:30")
+    GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300, is_full_trip: true)
+    login(@member_acct)
+
+    get club_dashboard_path(@club)
+    assert_select "summary", text: /Itinerary/
+    assert_match "Pebble", response.body    # course name
+    assert_match "tee 8:30", response.body   # tee time rendered when present
+  end
+
+  test "a registered member with a balance gets a pay-by-card option when the club is Stripe-connected" do
+    @club.update!(stripe_account_id: "acct_1", stripe_charges_enabled: true)
+    gt = GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300)
+    login(@member_acct)
+    get club_dashboard_path(@club)
+    assert_select "form[action=?]", card_payment_club_golfer_trip_path(@club, gt)
+  end
+
+  test "the sign-up page notes meals and reflects the first-night toggle" do
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_match "include lodging and group meals", response.body
+    assert_match "comps your first night", response.body
+
+    @trip.update!(first_night_free: false)
+    get club_trip_register_path(@club, @trip)
+    assert_match "include lodging and group meals", response.body
+    assert_no_match "comps your first night", response.body
+  end
+
   test "the registration form renders for a member" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     login(@member_acct)

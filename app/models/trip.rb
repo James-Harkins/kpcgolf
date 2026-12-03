@@ -282,12 +282,13 @@ class Trip < ApplicationRecord
     default_golfer_trips.includes(:payments).sum { |gt| gt.total_paid.clamp(0, gt.deposit_amount) }
   end
 
-  # Default golfers' nights, less the comped first night on each full-trip registration.
+  # Default golfers' nights, less the comped first night on each full-trip registration
+  # (only when the first-night-free incentive is on for this trip).
   def total_man_nights
     regular = { golfers: { role: Golfer.roles[:default] } }
     regular_nights = GolferNight.joins(:golfer).where(night_id: nights.select(:id)).where(regular).count
-    regular_full_trips = default_golfer_trips.where(is_full_trip: true).count
-    regular_nights - regular_full_trips
+    comped = first_night_free? ? default_golfer_trips.where(is_full_trip: true).count : 0
+    regular_nights - comped
   end
 
   def total_expenses

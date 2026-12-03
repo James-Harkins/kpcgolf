@@ -14,7 +14,7 @@
       <% if @nights.any? %>
         <fieldset>
           <legend class="font-bold">Nights</legend>
-          <p class="text-xs text-stone-500">Staying every night comps your first night.</p>
+          <p class="text-xs text-stone-500">Nightly costs include lodging and group meals.<% if @trip.first_night_free? %> Staying every night comps your first night.<% end %></p>
           <div class="mt-3 space-y-2">
             <% @nights.each do |night| %>
               <label class="subcard flex items-center justify-between">

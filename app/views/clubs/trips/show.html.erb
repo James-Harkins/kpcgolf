@@ -27,7 +27,7 @@
         <% unless @trip.active %>
           <%= button_to "Make active", activate_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
         <% end %>
-        <% if @trip.completable? %>
+        <% if @trip.completable? && current_golfer.owner? %>
           <%= button_to "Mark complete", complete_club_trip_path(current_club, @trip), method: :patch,
                 form: { data: { turbo_confirm: "Mark #{@trip.name} complete? This closes out the trip." } },
                 class: "btn-outline" %>

@@ -36,6 +36,16 @@ class PlannerLogicTest < ActiveSupport::TestCase
     assert_equal 340, golfer.trip_net_total_cost(@trip.id), "first night (100) should be comped"
   end
 
+  test "cost calc: no first-night comp when the incentive is off" do
+    @trip.update!(first_night_free: false)
+    golfer = make_golfer
+    attend_all(golfer)
+    golfer.golfer_trips.create!(trip: @trip, is_full_trip: true)
+
+    assert_equal 440, golfer.trip_net_total_cost(@trip.id), "full trip pays every night when the incentive is off"
+    assert_equal 2, @trip.total_man_nights, "both default nights count when the incentive is off"
+  end
+
   test "deposit ledger: upward crossing, deadline tiers, and refund un-meets" do
     golfer = make_golfer
     gt = golfer.golfer_trips.create!(trip: @trip, cost: 340)

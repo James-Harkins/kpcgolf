@@ -52,7 +52,7 @@ class Golfer < ApplicationRecord
 
   def trip_net_total_cost(trip_id)
     golfer_trip = golfer_trips.find_by(trip_id: trip_id)
-    if golfer_trip&.is_full_trip
+    if golfer_trip&.is_full_trip && golfer_trip.trip.first_night_free?
       trip_gross_total_cost(trip_id) - trip_first_night_cost(golfer_trip)
     else
       trip_gross_total_cost(trip_id)
