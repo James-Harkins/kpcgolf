@@ -282,8 +282,8 @@ end
 
 # A fully-worked active trip: beds entered AND assigned, every payment state / bed tier, a return,
 # and a generated tournament. The paywall/Stripe extras are layered on by the caller.
-def build_active_trip(club, name, start, course_names, committee, golfers)
-  trip = club.trips.create!(name: name, starts_on: start, deposit_due_date: Date.current - 1.week)
+def build_active_trip(club, name, start, course_names, committee, golfers, first_night_free: true)
+  trip = club.trips.create!(name: name, starts_on: start, deposit_due_date: Date.current - 1.week, first_night_free: first_night_free)
   nights, rounds = add_itinerary(trip, start, course_names, 175, 150)
   build_house(trip, committee.size + golfers.size)
 
@@ -471,8 +471,11 @@ ny_history = build_completed_trip(newyork, "Hilton Head 2024", Date.new(2024, 5,
                                   [ "Harbour Town Golf Links", "Palmetto Dunes" ], [ carmine, johnny, phil ] + ny_soldiers.first(6))
 comp_unlocks(ny_history, %w[tournament history], carmine) # a different unlock mix than North Jersey
 
+# Pebble Beach ships with the first-night-free incentive OFF, so full-timers pay every night
+# (contrast with North Jersey's trips, which keep it on).
 ny_active = build_active_trip(newyork, "Pebble Beach 2027", Date.new(2027, 5, 17),
-                              [ "Pebble Beach Golf Links", "Spyglass Hill" ], [ carmine, johnny, phil ], ny_soldiers)
+                              [ "Pebble Beach Golf Links", "Spyglass Hill" ], [ carmine, johnny, phil ], ny_soldiers,
+                              first_night_free: false)
 comp_unlocks(ny_active, %w[beds], carmine)
 purchase_unlock(ny_active, :history, by: johnny)
 
