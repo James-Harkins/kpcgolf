@@ -49,7 +49,7 @@
                 Balance <strong><%= money(my.balance) %></strong><%= my.is_paid ? " · paid" : "" %>
               </span>
               <% if !my.is_paid && my.balance.to_i.positive? && !trip.settled? && trip.unlocked?("payments") && current_club.stripe_connected? %>
-                <%= button_to "Pay by card", card_payment_club_golfer_trip_path(current_club, my), class: "btn-primary" %>
+                <%= button_to "Pay by card", card_payment_club_golfer_trip_path(current_club, my), class: "btn-primary", form: { data: { turbo: false } } %>
               <% end %>
             <% end %>
             <% if admin %>

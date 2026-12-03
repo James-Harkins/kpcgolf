@@ -31,7 +31,7 @@
         <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Just <%= @copy[:title] %></p>
         <p class="mt-1 text-2xl font-black tracking-tight"><%= money(TripUnlock::PRICES[@feature] / 100) %></p>
         <%= button_to "Unlock #{@copy[:title]}", club_trip_unlock_checkout_path(current_club, @trip, @feature),
-              method: :post, class: "btn-primary mt-3 w-full" %>
+              method: :post, class: "btn-primary mt-3 w-full", form: { data: { turbo: false } } %>
       </div>
       <div class="subcard">
         <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Everything bundle</p>
@@ -40,7 +40,7 @@
           <span class="text-sm font-semibold text-emerald-700">save <%= money(TripUnlock.bundle_savings_cents / 100) %></span>
         </p>
         <%= button_to "Unlock everything", club_trip_unlock_checkout_path(current_club, @trip, @feature, bundle: 1),
-              method: :post, class: "btn-primary mt-3 w-full" %>
+              method: :post, class: "btn-primary mt-3 w-full", form: { data: { turbo: false } } %>
       </div>
     </div>
     <div class="mt-4 flex flex-wrap items-center gap-3">

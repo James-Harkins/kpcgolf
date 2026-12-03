@@ -66,13 +66,13 @@
       <div class="mt-4 subcard">
         <p class="text-sm text-stone-700">Stripe onboarding isn't finished, so cards aren't live yet.</p>
         <div class="mt-3 flex flex-wrap gap-2">
-          <%= button_to "Finish Stripe setup", club_connect_stripe_path(current_club), class: "btn-primary" %>
+          <%= button_to "Finish Stripe setup", club_connect_stripe_path(current_club), class: "btn-primary", form: { data: { turbo: false } } %>
           <%= button_to "Disconnect", club_disconnect_stripe_path(current_club), method: :delete, class: "btn-outline" %>
         </div>
       </div>
     <% else %>
       <div class="mt-4">
-        <%= button_to "Connect Stripe", club_connect_stripe_path(current_club), class: "btn-primary" %>
+        <%= button_to "Connect Stripe", club_connect_stripe_path(current_club), class: "btn-primary", form: { data: { turbo: false } } %>
       </div>
     <% end %>
   </div>
