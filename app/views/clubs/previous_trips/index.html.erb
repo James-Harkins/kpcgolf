@@ -28,11 +28,22 @@
       </div>
 
       <% @trips.each do |trip| %>
-        <% s = trip.trip_financial_summary %>
-        <% has_expenses = trip.total_expenses.positive? %>
-        <% breakdown = has_expenses ? trip.admin_cost_breakdown : [] %>
-        <% settlements = has_expenses ? trip.admin_settlements : [] %>
         <div data-tabs-target="panel" data-tab="t<%= trip.id %>" class="hidden pt-5">
+          <% unless trip.unlocked?("history") %>
+            <div class="subcard">
+              <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Premium feature</p>
+              <h3 class="mt-1 text-xl font-black tracking-tight">This trip's history is locked</h3>
+              <p class="mt-2 text-sm text-stone-600">
+                Unlock Trip history and analytics for <%= trip.name %> to see its frozen revenue, expenses,
+                committee settlement, and attendance. It's a one-time unlock for this trip.
+              </p>
+              <%= link_to "Unlock #{trip.name} history", club_trip_unlock_path(current_club, trip, "history"), class: "btn-primary mt-4" %>
+            </div>
+          <% else %>
+          <% s = trip.trip_financial_summary %>
+          <% has_expenses = trip.total_expenses.positive? %>
+          <% breakdown = has_expenses ? trip.admin_cost_breakdown : [] %>
+          <% settlements = has_expenses ? trip.admin_settlements : [] %>
           <% if s %>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <%= stat.call("Revenue", money(s.total_revenue)) %>
@@ -81,6 +92,7 @@
             <h3 class="font-bold">Attendance</h3>
             <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: trip %></div>
           </div>
+          <% end %>
         </div>
       <% end %>
     </div>

@@ -27,6 +27,30 @@ class PreviousTripsTest < ActionDispatch::IntegrationTest
     assert_match "Revenue", response.body
   end
 
+  test "with monetization on a locked trip shows the history teaser, not its analytics" do
+    ENV["MONETIZATION_ENABLED"] = "true"
+    login(@owner_acct)
+    get club_previous_trips_path(@club)
+    assert_response :success
+    assert_match "This trip's history is locked", response.body
+    assert_select "a[href=?]", club_trip_unlock_path(@club, @trip, "history")
+    assert_no_match "Revenue", response.body
+  ensure
+    ENV.delete("MONETIZATION_ENABLED")
+  end
+
+  test "with monetization on the history unlock reveals the analytics" do
+    ENV["MONETIZATION_ENABLED"] = "true"
+    @trip.trip_unlocks.create!(feature: "history")
+    login(@owner_acct)
+    get club_previous_trips_path(@club)
+    assert_response :success
+    assert_match "Revenue", response.body
+    assert_no_match "history is locked", response.body
+  ensure
+    ENV.delete("MONETIZATION_ENABLED")
+  end
+
   test "a default golfer cannot view previous trips" do
     login(@member_acct)
     get club_previous_trips_path(@club)

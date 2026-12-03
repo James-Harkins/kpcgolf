@@ -97,6 +97,33 @@ class ReminderDispatchTest < ActiveSupport::TestCase
     assert_no_enqueued_jobs { @trip.dispatch_bed_availability }
   end
 
+  # --- Paywall: the email_automation per-trip unlock ---
+
+  def with_monetization
+    ENV["MONETIZATION_ENABLED"] = "true"
+    yield
+  ensure
+    ENV.delete("MONETIZATION_ENABLED")
+  end
+
+  test "with monetization on the reminder fan-out no-ops for a trip without the unlock" do
+    with_monetization do
+      assert_no_enqueued_jobs { @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 1)) }
+      assert_no_enqueued_jobs do
+        @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+        @trip.dispatch_deposit_reminders(today: Date.new(2026, 5, 1))
+      end
+    end
+  end
+
+  test "with monetization on the email_automation unlock turns the fan-out back on" do
+    with_monetization do
+      @trip.trip_unlocks.create!(feature: "email_automation")
+      @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 1))
+      assert_equal [ @unpaid.id ], recipients_for("trip_reminder_unpaid")
+    end
+  end
+
   # --- Tenant isolation ---
 
   test "another club's golfers never appear in the fan-out" do

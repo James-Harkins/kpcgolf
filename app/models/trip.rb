@@ -174,6 +174,7 @@ class Trip < ApplicationRecord
   # Called after a signup. When it takes the trip from open full-week beds to none,
   # the committee is emailed. (Golfers get the weekly bed-availability blast instead.)
   def send_bed_alerts(had_open_spots)
+    return unless unlocked?("email_automation")
     return if total_bed_spots.zero?
 
     if had_open_spots && open_bed_spots.zero?
@@ -182,10 +183,14 @@ class Trip < ApplicationRecord
   end
 
   # --- Automated reminder fan-out (driven by emails.rake, scoped to this trip) ---
+  # Every automated send is gated by the trip's email_automation unlock, so the rake tasks
+  # honor the paywall per trip. While monetization is off, unlocked? is always true and the
+  # dispatch runs exactly as before. (The manual club broadcast stays free; it's club-level.)
 
   # One month out: a reminder to every registered golfer (paid or unpaid variant).
   # One week out: a final balance notice to anyone who still owes. No-op otherwise.
   def dispatch_trip_reminders(today: Date.current)
+    return unless unlocked?("email_automation")
     return unless starts_on
 
     if today == starts_on - 1.month
@@ -203,6 +208,7 @@ class Trip < ApplicationRecord
   # One week before the deposit deadline: a reminder to default golfers who haven't
   # met their 50% deposit. On the deadline itself: a last-day final call. No-op otherwise.
   def dispatch_deposit_reminders(today: Date.current)
+    return unless unlocked?("email_automation")
     return unless deposit_due_date
 
     mailer_method =
@@ -218,6 +224,7 @@ class Trip < ApplicationRecord
   # The weekly bed-availability blast to unregistered golfers plus a count report to the
   # committee. No-ops entirely once the trip is completed, started, closed, bedless, or full.
   def dispatch_bed_availability
+    return unless unlocked?("email_automation")
     return unless bed_availability_emailable?
 
     recipient_ids = bed_alert_recipients.ids
