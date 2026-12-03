@@ -11,8 +11,8 @@ class TripUnlock < ApplicationRecord
   # One-time, per-trip unlock prices in cents: a flat price per feature, or the discounted
   # BUNDLE that unlocks everything (a break on the a-la-carte total). These are KPC's prices
   # to club admins, the same across every club; edit them here to reprice.
-  PRICES = { "beds" => 2900, "tournament" => 1900, "history" => 1500, "email_automation" => 1500 }.freeze
-  BUNDLE_PRICE = 5900
+  PRICES = { "beds" => 2900, "tournament" => 1900, "history" => 1500, "email_automation" => 1500, "payments" => 2500 }.freeze
+  BUNDLE_PRICE = 7500
 
   def self.bundle_savings_cents
     PRICES.values.sum - BUNDLE_PRICE

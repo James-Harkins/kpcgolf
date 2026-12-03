@@ -20,8 +20,8 @@ class Trip < ApplicationRecord
   validates :name, presence: true
 
   # Premium features gated behind a per-trip unlock (Phase 4 billing). Expenses/settlement
-  # is intentionally NOT here; it's free.
-  FEATURES = %w[beds tournament history email_automation].freeze
+  # is intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
+  FEATURES = %w[beds tournament history email_automation payments].freeze
 
   def self.monetization_enabled?
     ENV["MONETIZATION_ENABLED"] == "true"
@@ -278,6 +278,13 @@ class Trip < ApplicationRecord
 
   def total_expenses
     expenses.sum(:amount)
+  end
+
+  # Estimated Stripe fees on the card payments collected for this trip (2.9% + $0.30 each).
+  # The club absorbs these; shown on finances so the books reconcile to the actual payout.
+  def card_fee_estimate
+    card = Payment.by_card.where(golfer_trip_id: golfer_trips.select(:id))
+    (card.sum(:amount) * 0.029 + card.count * 0.30).round
   end
 
   # What the committee is out of pocket after golfer revenue: positive = a shortfall the

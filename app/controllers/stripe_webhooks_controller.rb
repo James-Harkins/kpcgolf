@@ -14,11 +14,39 @@ class StripeWebhooksController < ActionController::Base
   rescue JSON::ParserError, Stripe::SignatureVerificationError
     head :bad_request
   else
-    grant_trip_unlock(event["data"]["object"]) if event["type"] == "checkout.session.completed"
+    handle_checkout(event["data"]["object"]) if event["type"] == "checkout.session.completed"
     head :ok
   end
 
   private
+
+  # A completed Checkout is either an admin buying a per-trip unlock, or a golfer paying their
+  # balance by card on the club's connected account. The metadata (set by us, signed by Stripe)
+  # says which.
+  def handle_checkout(session)
+    case (session["metadata"] || {})["kind"]
+    when "trip_unlock"    then grant_trip_unlock(session)
+    when "golfer_payment" then record_golfer_payment(session)
+    end
+  end
+
+  # Record a card payment into the ledger and recompute the balance. Idempotent via the unique
+  # session id, so a retried webhook is a no-op. The golfer_trip is resolved through the club in
+  # the metadata, so a stray id can't post a payment onto another club's books.
+  def record_golfer_payment(session)
+    meta = session["metadata"] || {}
+    club = Club.find_by(id: meta["club_id"])
+    return unless club
+
+    golfer_trip = club.golfer_trips.find_by(id: meta["golfer_trip_id"])
+    return unless golfer_trip
+
+    Payment.find_or_create_by!(stripe_checkout_session_id: session["id"]) do |payment|
+      payment.golfer_trip = golfer_trip
+      payment.amount = session["amount_total"].to_i / 100
+    end
+    golfer_trip.recompute_balance!
+  end
 
   # Grant the purchased features once Checkout completes. Idempotent, so a retried webhook is
   # a no-op. The metadata was set by us when creating the session and signed by Stripe, but we

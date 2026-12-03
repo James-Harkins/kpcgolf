@@ -53,6 +53,31 @@
           <p class="text-sm text-stone-600"><strong class="text-stone-900"><%= money(@trip.collected_deposit_total) %></strong> of <%= money(@trip.projected_deposit_total) %> projected</p>
         </div>
       <% end %>
+
+      <div class="mt-3 subcard">
+        <% if feature_locked?(@trip, :payments) %>
+          <p class="text-sm font-semibold text-stone-700">Card payments</p>
+          <p class="mt-1 text-sm text-stone-600">
+            Let golfers pay their balance by card.
+            <%= link_to "Unlock for #{@trip.name}", club_trip_unlock_path(current_club, @trip, "payments"), class: "font-semibold text-emerald-700" %>.
+          </p>
+        <% elsif !current_club.stripe_connected? %>
+          <p class="text-sm font-semibold text-stone-700">Card payments</p>
+          <p class="mt-1 text-sm text-stone-600">
+            Unlocked for this trip.
+            <% if current_golfer.owner? %>
+              <%= link_to "Connect Stripe in Settings", club_settings_path(current_club), class: "font-semibold text-emerald-700" %> to turn it on.
+            <% else %>
+              Ask the club owner to connect Stripe in Settings to turn it on.
+            <% end %>
+          </p>
+        <% else %>
+          <p class="text-sm font-semibold text-emerald-700">Card payments are on. Golfers can pay their balance by card.</p>
+          <% if @trip.card_fee_estimate.positive? %>
+            <p class="mt-1 text-sm text-stone-600">Estimated card fees so far: <strong class="text-stone-900"><%= money(@trip.card_fee_estimate) %></strong>, which the club absorbs.</p>
+          <% end %>
+        <% end %>
+      </div>
     </div>
 
     <% if @breakdown %>

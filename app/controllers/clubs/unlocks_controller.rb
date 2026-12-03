@@ -49,6 +49,16 @@ module Clubs
           "Weekly bed-availability blasts to golfers who haven't signed up",
           "Capacity alerts to the committee when the house fills"
         ]
+      },
+      "payments" => {
+        title: "Card payments",
+        tagline: "Let golfers pay their balance by card, straight into your account.",
+        bullets: [
+          "Golfers pay their balance online; it lands in the ledger automatically",
+          "Money goes to the club's own Stripe account, not through KPC",
+          "KPC takes nothing; the card fee is the only cost",
+          "Venmo and PayPal stay on as the default; cards are a bonus"
+        ]
       }
     }.freeze
 
@@ -138,6 +148,7 @@ module Clubs
       when "beds"       then club_trip_bed_assignments_path(current_club, @trip)
       when "tournament" then club_trip_tournament_path(current_club, @trip)
       when "history"    then club_previous_trips_path(current_club)
+      when "payments"   then club_settings_path(current_club)
       else club_dashboard_path(current_club)
       end
     end
@@ -148,6 +159,7 @@ module Clubs
       when "beds"       then club_trip_bed_assignments_url(current_club, @trip)
       when "tournament" then club_trip_tournament_url(current_club, @trip)
       when "history"    then club_previous_trips_url(current_club)
+      when "payments"   then club_settings_url(current_club)
       else club_dashboard_url(current_club)
       end
     end

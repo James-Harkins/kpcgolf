@@ -90,7 +90,11 @@ Rails.application.routes.draw do
     get "/previous_trips", to: "previous_trips#index", as: :previous_trips
 
     resources :golfer_trips, only: [ :destroy ] do
-      member { patch :mark_paid }
+      member do
+        patch :mark_paid
+        # A golfer pays their own balance by card (Stripe Connect direct charge).
+        post :pay_by_card, to: "card_payments#create", as: :card_payment
+      end
       resources :payments, only: [ :create, :update, :destroy ]
     end
 
@@ -98,6 +102,11 @@ Rails.application.routes.draw do
     get   "/settings",        to: "settings#show",   as: :settings
     patch "/settings",        to: "settings#update"
     post  "/settings/invite", to: "settings#regenerate_invite", as: :regenerate_invite
+    # Stripe Connect onboarding for the club (owner-only), to accept card payments.
+    post   "/settings/stripe/connect", to: "stripe_accounts#create",            as: :connect_stripe
+    get    "/settings/stripe/refresh", to: "stripe_accounts#refresh",           as: :refresh_stripe
+    get    "/settings/stripe/return",  to: "stripe_accounts#return_from_stripe", as: :stripe_return
+    delete "/settings/stripe",         to: "stripe_accounts#disconnect",        as: :disconnect_stripe
     # The club roster (all members, with owner-only role + profile management).
     resources :members, only: [ :index, :new, :create, :edit, :update, :destroy ], path: "roster" do
       member { patch :role }

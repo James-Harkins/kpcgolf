@@ -75,6 +75,12 @@ class Club < ApplicationRecord
     treasurer&.email
   end
 
+  # The club can take card payments once it has a connected Stripe account that finished
+  # onboarding. Manual Venmo/PayPal stays the default; cards are opt-in per club.
+  def stripe_connected?
+    stripe_account_id.present? && stripe_charges_enabled?
+  end
+
   def regenerate_invite_token!
     update!(invite_token: self.class.generate_invite_token)
   end

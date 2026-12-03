@@ -48,6 +48,9 @@
               <span class="text-sm text-stone-600">
                 Balance <strong><%= money(my.balance) %></strong><%= my.is_paid ? " · paid" : "" %>
               </span>
+              <% if !my.is_paid && my.balance.to_i.positive? && !trip.settled? && trip.unlocked?("payments") && current_club.stripe_connected? %>
+                <%= button_to "Pay by card", card_payment_club_golfer_trip_path(current_club, my), class: "btn-primary" %>
+              <% end %>
             <% end %>
             <% if admin %>
               <%= link_to "Attendance", club_attendance_path(current_club, trip_id: trip.id), class: "btn-outline" %>

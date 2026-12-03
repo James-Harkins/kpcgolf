@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_125644) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_131358) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -63,6 +63,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_125644) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.bigint "treasurer_id"
+    t.string "stripe_account_id"
+    t.boolean "stripe_charges_enabled", default: false, null: false
     t.index ["invite_token"], name: "index_clubs_on_invite_token", unique: true
     t.index ["slug"], name: "index_clubs_on_slug", unique: true
     t.index ["treasurer_id"], name: "index_clubs_on_treasurer_id"
@@ -174,7 +176,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_125644) do
     t.integer "amount", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "stripe_checkout_session_id"
     t.index ["golfer_trip_id"], name: "index_payments_on_golfer_trip_id"
+    t.index ["stripe_checkout_session_id"], name: "index_payments_on_stripe_checkout_session_id", unique: true, where: "(stripe_checkout_session_id IS NOT NULL)"
   end
 
   create_table "rounds", force: :cascade do |t|

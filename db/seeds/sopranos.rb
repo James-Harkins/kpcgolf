@@ -203,7 +203,7 @@ TRIPS = {
   "North Jersey" => [
     [ :completed, "Atlantic City 2024", Date.new(2024, 6, 3), [ "Atlantic City Country Club", "Seaview Bay" ], %w[beds tournament history email_automation] ],
     [ :completed, "Myrtle Beach 2025", Date.new(2025, 6, 2), [ "TPC Myrtle Beach", "Caledonia Golf & Fish Club" ], [] ],
-    [ :active,    "Scottsdale 2027",   Date.new(2027, 5, 10), [ "TPC Scottsdale", "Troon North" ], %w[beds tournament] ]
+    [ :active,    "Scottsdale 2027",   Date.new(2027, 5, 10), [ "TPC Scottsdale", "Troon North" ], %w[beds tournament payments] ]
   ],
   "New York" => [
     [ :completed, "Hilton Head 2024", Date.new(2024, 5, 20), [ "Harbour Town Golf Links", "Palmetto Dunes" ], %w[tournament history] ],
@@ -217,6 +217,9 @@ ROSTERS.each do |club_name, data|
   club = Club.create!(name: club_name)
   golfers = data[:members].map { |full, nick, local, role| make_golfer(club, full, nick, local, data[:domain], role) }
   club.update!(treasurer: golfers.first, treasurer_venmo: "@#{data[:domain].split('.').first}", treasurer_paypal: "paypal.me/#{data[:domain].split('.').first}")
+  # North Jersey has connected Stripe, so its golfers see the Pay by card button on the active
+  # trip (card payments is unlocked there). A fake account id; clicking needs real keys.
+  club.update!(stripe_account_id: "acct_demo_#{club.slug}", stripe_charges_enabled: true) if club_name == "North Jersey"
 
   owner = golfers.find(&:owner?)
   TRIPS.fetch(club_name).each do |kind, name, start, courses, unlocks|

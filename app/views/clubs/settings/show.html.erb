@@ -50,6 +50,34 @@
   </div>
 
   <div class="mt-6 border-t border-stone-100 pt-6">
+    <h2 class="font-bold">Card payments</h2>
+    <p class="mt-1 text-sm text-stone-600">
+      Connect a Stripe account so golfers can pay their balance by card. The money goes straight
+      to the club's account; KPC takes nothing and the card fee (about 2.9% + 30&cent;) is the only cost.
+      Venmo and PayPal stay on as the default.
+    </p>
+    <% if current_club.stripe_connected? %>
+      <div class="mt-4 subcard flex flex-wrap items-center justify-between gap-3">
+        <p class="text-sm font-semibold text-emerald-700">Stripe is connected. Card payments are on for trips that have them unlocked.</p>
+        <%= button_to "Disconnect", club_disconnect_stripe_path(current_club), method: :delete, class: "btn-outline",
+              data: { turbo_confirm: "Turn off card payments for #{current_club.name}?" } %>
+      </div>
+    <% elsif current_club.stripe_account_id.present? %>
+      <div class="mt-4 subcard">
+        <p class="text-sm text-stone-700">Stripe onboarding isn't finished, so cards aren't live yet.</p>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <%= button_to "Finish Stripe setup", club_connect_stripe_path(current_club), class: "btn-primary" %>
+          <%= button_to "Disconnect", club_disconnect_stripe_path(current_club), method: :delete, class: "btn-outline" %>
+        </div>
+      </div>
+    <% else %>
+      <div class="mt-4">
+        <%= button_to "Connect Stripe", club_connect_stripe_path(current_club), class: "btn-primary" %>
+      </div>
+    <% end %>
+  </div>
+
+  <div class="mt-6 border-t border-stone-100 pt-6">
     <h2 class="font-bold">Invite link</h2>
     <p class="mt-1 text-sm text-stone-600">
       Send this to your crew; it's how golfers join <%= current_club.name %> and sign up for trips. Regenerate it to retire the old link.
