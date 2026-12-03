@@ -152,6 +152,46 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", platform_concierge_inquiries_path
   end
 
+  # --- Email-list CSV export (Task D) ---
+
+  test "the operator can export all account emails as CSV" do
+    login(@operator)
+    get platform_accounts_export_path(format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_match "First name,Last name,Email,Clubs,Joined", response.body
+    assert_match "operator@kpc.golf", response.body
+    assert_match "tony@example.com", response.body
+    assert_match "paulie@example.com", response.body
+    assert_match "North Jersey", response.body # clubs column
+  end
+
+  test "the export can be scoped to a single club" do
+    other = Club.create!(name: "New York")
+    oacct = Account.create!(first_name: "Carmine", email: "carmine@example.com", password: @pw)
+    Golfer.create!(account: oacct, club: other, role: :owner)
+
+    login(@operator)
+    get platform_accounts_export_path(club_id: @club.id, format: :csv)
+    assert_response :success
+    assert_match "tony@example.com", response.body     # in @club
+    assert_match "paulie@example.com", response.body   # in @club
+    assert_no_match(/carmine@example.com/, response.body) # not in @club
+    assert_no_match(/operator@kpc.golf/, response.body)   # operator has no membership
+  end
+
+  test "a non-allowlisted account cannot export the email list" do
+    login(@owner_acct)
+    get platform_accounts_export_path(format: :csv)
+    assert_response :not_found
+  end
+
+  test "the overview offers the email export button" do
+    login(@operator)
+    get platform_root_path
+    assert_select "a[href=?]", platform_accounts_export_path(format: :csv)
+  end
+
   private
 
   def count_queries
