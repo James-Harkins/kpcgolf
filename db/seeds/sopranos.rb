@@ -44,9 +44,9 @@
 # ============================================================================
 # KPC-2026 SETTLE-UP PARITY (North Jersey "Virginia Beach 2026" active trip)
 # ----------------------------------------------------------------------------
-#   This trip is already over but NOT finalized: open its Finances, click "Finalize expenses"
-#   (owner only) to reveal the committee settlement, then it can be marked complete.
-#   Reproduces the real KPC 2026 books exactly so the committee settlement matches prod:
+#   This trip is finalized + completed (the Part 5 walkthrough outcome), so it lives on the
+#   Previous Trips page with its committee settlement (history is comped so it shows under
+#   monetization). Reproduces the real KPC 2026 books exactly so the settlement matches prod:
 #     Projected revenue $13,460 (18 soldiers)   Total expenses $15,573   Deficit $2,113
 #     fair_share = 2113 / 4 = $528
 #   Expected settle-up (Sopranos name = KPC role):
@@ -368,8 +368,11 @@ def build_parity_trip(club, owner, treasurer, creditor, other_admin, soldiers)
   ]
   expenses.each { |payer, description, amount| trip.expenses.create!(golfer: payer, description: description, amount: amount) }
 
-  trip.activate! # active + ended + NOT finalized: click "Finalize expenses" to reveal the settlement
-  puts "  active: #{trip.name} (KPC-2026 parity, ended, not finalized: revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses})"
+  # Reflects the end state after the Part 5 finalize -> complete walkthrough: the books are
+  # finalized and the trip is marked complete, so it lives on the Previous Trips page.
+  trip.settle!
+  trip.complete!
+  puts "  completed: #{trip.name} (KPC-2026 parity, finalized + complete: revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses})"
   trip
 end
 
@@ -438,8 +441,9 @@ purchase_unlock(showcase, :tournament, by: silvio)                 # purchased (
 lake = build_beds_work_trip(north, "Lake George 2027", [ "Lake George National", "Sagamore Golf" ], soldiers.first(8), tony)
 BedAlertOptOut.create!(golfer: soldiers[8], trip: lake) # an unregistered soldier who opted out of bed-availability mail
 
-# KPC-2026 exact-parity active trip (its own clean trip, no card fee).
-build_parity_trip(north, tony, paulie, silvio, christopher, soldiers)
+# KPC-2026 exact-parity trip (its own clean trip, no card fee), finalized + completed per Part 5.
+va_beach = build_parity_trip(north, tony, paulie, silvio, christopher, soldiers)
+comp_unlocks(va_beach, %w[history], tony) # so the parity settlement shows on Previous Trips under monetization
 
 build_draft_trip(north, "Bandon Dunes 2028")
 
