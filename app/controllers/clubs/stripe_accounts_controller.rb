@@ -8,17 +8,14 @@ module Clubs
     # Start (or resume) onboarding: ensure the club has a connected account, then hand the
     # owner a hosted onboarding link for it.
     def create
-      account_id = current_club.stripe_account_id
-      account_id ||= Stripe::Account.create(type: "standard").id
-
-      link = Stripe::AccountLink.create(
-        account: account_id,
-        refresh_url: club_refresh_stripe_url(current_club),
+      account_id = current_club.stripe_account_id || Club.create_stripe_account
+      url = Club.stripe_onboarding_link(
+        account_id,
         return_url: club_stripe_return_url(current_club),
-        type: "account_onboarding"
+        refresh_url: club_refresh_stripe_url(current_club)
       )
       current_club.update!(stripe_account_id: account_id)
-      redirect_to link.url, allow_other_host: true
+      redirect_to url, allow_other_host: true
     rescue Stripe::StripeError => e
       redirect_to club_settings_path(current_club), alert: "Could not start Stripe onboarding: #{e.message}"
     end
@@ -32,8 +29,7 @@ module Clubs
     # whether it can take charges yet (onboarding can still be pending verification).
     def return_from_stripe
       if current_club.stripe_account_id.present?
-        account = Stripe::Account.retrieve(current_club.stripe_account_id)
-        current_club.update!(stripe_charges_enabled: account.charges_enabled)
+        current_club.update!(stripe_charges_enabled: Club.stripe_charges_enabled?(current_club.stripe_account_id))
       end
       redirect_to club_settings_path(current_club), notice: stripe_status_notice
     rescue Stripe::StripeError => e

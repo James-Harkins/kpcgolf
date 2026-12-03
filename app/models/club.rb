@@ -81,6 +81,42 @@ class Club < ApplicationRecord
     stripe_account_id.present? && stripe_charges_enabled?
   end
 
+  # --- Stripe Connect (Accounts v2) ---
+  # Thin wrappers around the Stripe v2 API so the controller stays thin and tests can stub
+  # these class methods. Standard-style full-dashboard accounts: the connected account bears
+  # its own fees and losses (collector "stripe"), so KPC has no liability and takes no fee.
+
+  def self.stripe_client
+    Stripe::StripeClient.new(ENV["STRIPE_SECRET_KEY"])
+  end
+
+  def self.create_stripe_account
+    stripe_client.v2.core.accounts.create(
+      dashboard: "full",
+      defaults: { responsibilities: { fees_collector: "stripe", losses_collector: "stripe" } },
+      identity: { country: "us" },
+      configuration: { merchant: {} }
+    ).id
+  end
+
+  # A hosted onboarding link the owner follows to finish Stripe's KYC for this account.
+  def self.stripe_onboarding_link(account_id, return_url:, refresh_url:)
+    stripe_client.v2.core.account_links.create(
+      account: account_id,
+      use_case: { type: "account_onboarding",
+                  account_onboarding: { return_url: return_url, refresh_url: refresh_url } }
+    ).url
+  end
+
+  # Whether onboarding has progressed far enough that the account can accept card payments.
+  # v2 accounts don't expose a clean "charges enabled" flag, so we treat an account with no
+  # outstanding onboarding requirements as ready; a charge that Stripe still rejects is caught
+  # and surfaced gracefully by CardPaymentsController.
+  def self.stripe_charges_enabled?(account_id)
+    account = stripe_client.v2.core.accounts.retrieve(account_id, include: [ "requirements" ])
+    Array(account.requirements&.entries).empty?
+  end
+
   def regenerate_invite_token!
     update!(invite_token: self.class.generate_invite_token)
   end

@@ -28,10 +28,8 @@ class ConnectPaymentsTest < ActionDispatch::IntegrationTest
 
   test "connecting creates an account, stores it, and sends the owner to onboarding" do
     login(@owner_acct)
-    account = Stripe::Account.construct_from(id: "acct_new")
-    link = Stripe::AccountLink.construct_from(url: "https://connect.stripe.test/setup")
-    stub_method(Stripe::Account, :create, account) do
-      stub_method(Stripe::AccountLink, :create, link) do
+    stub_method(Club, :create_stripe_account, "acct_new") do
+      stub_method(Club, :stripe_onboarding_link, "https://connect.stripe.test/setup") do
         post club_connect_stripe_path(@club)
       end
     end
@@ -43,7 +41,7 @@ class ConnectPaymentsTest < ActionDispatch::IntegrationTest
   test "returning from Stripe records whether charges are enabled" do
     @club.update!(stripe_account_id: "acct_1")
     login(@owner_acct)
-    stub_method(Stripe::Account, :retrieve, Stripe::Account.construct_from(id: "acct_1", charges_enabled: true)) do
+    stub_method(Club, :stripe_charges_enabled?, true) do
       get club_stripe_return_path(@club)
     end
     assert @club.reload.stripe_charges_enabled
