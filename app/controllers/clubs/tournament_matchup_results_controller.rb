@@ -24,7 +24,7 @@ module Clubs
     end
 
     def require_tournament_unlock
-      require_unlock(:tournament, club_trip_path(current_club, @trip))
+      require_unlock(:tournament)
     end
   end
 end

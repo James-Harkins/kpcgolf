@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_02_040000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_011018) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -236,6 +236,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_040000) do
     t.integer "price_cents"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.bigint "purchased_by_id"
+    t.boolean "comped", default: false, null: false
+    t.index ["purchased_by_id"], name: "index_trip_unlocks_on_purchased_by_id"
     t.index ["trip_id", "feature"], name: "index_trip_unlocks_on_trip_id_and_feature", unique: true
     t.index ["trip_id"], name: "index_trip_unlocks_on_trip_id"
   end
@@ -287,6 +290,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_02_040000) do
   add_foreign_key "tournament_assignments", "trips"
   add_foreign_key "tournament_matchup_results", "rounds"
   add_foreign_key "trip_financial_summaries", "trips"
+  add_foreign_key "trip_unlocks", "golfers", column: "purchased_by_id", on_delete: :nullify
   add_foreign_key "trip_unlocks", "trips"
   add_foreign_key "trips", "clubs"
   add_foreign_key "trips", "golfers", column: "captain_a_id", on_delete: :nullify

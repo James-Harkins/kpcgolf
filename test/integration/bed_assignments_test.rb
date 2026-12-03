@@ -101,7 +101,7 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
     login(@admin_acct)
 
     get club_trip_bed_assignments_path(@club, @trip)
-    assert_redirected_to club_trip_path(@club, @trip)
+    assert_redirected_to club_trip_unlock_path(@club, @trip, "beds")
 
     @trip.trip_unlocks.create!(feature: "beds")
     get club_trip_bed_assignments_path(@club, @trip)

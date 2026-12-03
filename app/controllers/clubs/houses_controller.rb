@@ -56,7 +56,7 @@ module Clubs
     end
 
     def require_unlock_beds
-      require_unlock(:beds, club_trip_path(current_club, @trip))
+      require_unlock(:beds)
     end
 
     def house_params

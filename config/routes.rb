@@ -71,6 +71,12 @@ Rails.application.routes.draw do
       patch "tournament/assignments/:id", to: "tournament_assignments#update", as: :tournament_assignment
       patch "tournament/results/:round_id", to: "tournament_matchup_results#update", as: :tournament_matchup_result
       get   "scoreboard",          to: "scoreboards#index",          as: :scoreboard
+
+      # Premium per-trip unlock: the upsell page, the Stripe-checkout seam (placeholder
+      # until step 4), and the comp path that unlocks at no charge while billing is off.
+      get  "unlock/:feature",          to: "unlocks#show",     as: :unlock
+      post "unlock/:feature/checkout", to: "unlocks#checkout", as: :unlock_checkout
+      post "unlock/:feature/comp",     to: "unlocks#comp",     as: :unlock_comp
     end
 
     # Admin broadcast: compose a Markdown message to every golfer in this club.

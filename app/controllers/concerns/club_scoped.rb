@@ -49,12 +49,13 @@ module ClubScoped
     redirect_to club_dashboard_path(@current_club), alert: "Only the club owner can do that."
   end
 
-  # The monetization seam. While MONETIZATION_ENABLED is off (current state), every trip
-  # is unlocked so premium features are free and adoption isn't blocked. When it's on, a
-  # trip without the unlock is bounced to an upsell. @trip must already be set.
-  def require_unlock(feature, redirect_path = club_dashboard_path(@current_club))
+  # The monetization seam, and the single enforcement chokepoint for every gated feature.
+  # While MONETIZATION_ENABLED is off (current state), every trip is unlocked so premium
+  # features are free and adoption isn't blocked. When it's on, a trip without the unlock
+  # is sent to the feature's upsell page. @trip must already be set.
+  def require_unlock(feature)
     return if @trip&.unlocked?(feature)
 
-    redirect_to redirect_path, alert: "#{feature.to_s.humanize} is a premium feature for this trip."
+    redirect_to club_trip_unlock_path(@current_club, @trip, feature)
   end
 end
