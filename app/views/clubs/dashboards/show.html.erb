@@ -111,7 +111,36 @@
               <span class="text-stone-400 transition group-open:rotate-90">▸</span> Itinerary
             </summary>
             <div class="mt-4 border-t border-stone-100 pt-4">
-              <%= render "clubs/shared/attendance_grid", trip: trip %>
+              <% nights = trip.nights.order(:stay_on).to_a %>
+              <% if nights.any? %>
+                <% my_night_ids = current_golfer.nights.where(trip_id: trip.id).ids.to_set %>
+                <% my_round_ids = current_golfer.rounds.where(trip_id: trip.id).ids.to_set %>
+                <% rounds_by_date = trip.rounds.index_by(&:plays_on) %>
+                <div class="overflow-x-auto">
+                  <div class="min-w-[20rem]">
+                    <div class="flex gap-1">
+                      <% nights.each do |night| %>
+                        <div class="flex-1 text-center text-[11px] text-stone-500"><%= night.stay_on.strftime("%a") %><br><%= night.stay_on.day %></div>
+                      <% end %>
+                    </div>
+                    <div class="mt-1 flex gap-1" title="Your nights">
+                      <% nights.each do |night| %>
+                        <div class="h-2 flex-1 rounded <%= my_night_ids.include?(night.id) ? "bg-sky-500" : "bg-stone-200" %>"></div>
+                      <% end %>
+                    </div>
+                    <div class="mt-1 flex gap-1" title="Your rounds">
+                      <% nights.each do |night| %>
+                        <% round = rounds_by_date[night.stay_on] %>
+                        <div class="h-2 flex-1 rounded <%= round && my_round_ids.include?(round.id) ? "bg-orange-500" : "bg-stone-200" %>"></div>
+                      <% end %>
+                    </div>
+                    <div class="mt-2 flex gap-3 text-[10px] text-stone-500">
+                      <span><span class="mr-1 inline-block h-2 w-2 rounded bg-sky-500 align-middle"></span>your nights</span>
+                      <span><span class="mr-1 inline-block h-2 w-2 rounded bg-orange-500 align-middle"></span>your rounds</span>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
               <% rounds = trip.rounds.order(:plays_on).includes(:course).to_a %>
               <% if rounds.any? %>
                 <div class="mt-4">
