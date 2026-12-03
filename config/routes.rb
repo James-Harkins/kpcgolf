@@ -6,6 +6,14 @@ Rails.application.routes.draw do
   root "pages#home"
   get "/the-kpc-model", to: "pages#kpc_model", as: :kpc_model
 
+  # --- Platform operator dashboard (James-only, env allowlist; reads across tenants) ---
+  namespace :platform do
+    root to: "overview#index"
+    resources :clubs, only: [ :show ]
+    resources :concierge_inquiries, only: [ :index ]
+    get "/export/accounts", to: "exports#accounts", as: :accounts_export
+  end
+
   # Start your club (the funnel) + auth
   get  "/start",  to: "clubs#new",     as: :start
   get  "/clubs",  to: "clubs#index",   as: :clubs

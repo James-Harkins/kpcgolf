@@ -2,7 +2,7 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
-  helper_method :current_account, :logged_in?
+  helper_method :current_account, :logged_in?, :platform_admin?
 
   private
 
@@ -12,6 +12,12 @@ class ApplicationController < ActionController::Base
 
   def logged_in?
     current_account.present?
+  end
+
+  # Whether the signed-in account is on the platform-operator allowlist. Drives the
+  # /platform gate and the header link that reveals the dashboard only to James.
+  def platform_admin?
+    current_account&.platform_admin? || false
   end
 
   def require_account

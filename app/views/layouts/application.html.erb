@@ -37,6 +37,9 @@
           <button type="button" data-controller="theme" data-action="theme#toggle"
                   class="rounded-md px-2 py-1.5 text-stone-600 hover:bg-stone-100" title="Toggle dark mode">🌙</button>
           <% if logged_in? %>
+            <% if platform_admin? %>
+              <%= link_to "Platform", platform_root_path, class: "rounded-md px-3 py-1.5 font-semibold text-emerald-700 hover:bg-stone-100" %>
+            <% end %>
             <% if current_account.golfers.many? %>
               <%= link_to "My clubs", clubs_path, class: "rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100" %>
             <% end %>

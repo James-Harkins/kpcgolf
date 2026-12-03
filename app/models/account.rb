@@ -17,6 +17,16 @@ class Account < ApplicationRecord
     [ first_name, last_name ].compact_blank.join(" ")
   end
 
+  # The platform-operator allowlist (James's superuser dashboard). Env-driven, NOT a club
+  # role, so it lives on the global identity rather than per-club Golfer.
+  def self.platform_admin_emails
+    ENV.fetch("PLATFORM_ADMIN_EMAILS", "").split(",").map { |e| e.strip.downcase }.reject(&:blank?)
+  end
+
+  def platform_admin?
+    self.class.platform_admin_emails.include?(email.to_s.downcase)
+  end
+
   # Password reset: SHA-256 hashed token, 2-hour expiry (ported pattern from ~/kpc Golfer).
   def generate_password_reset!
     token = SecureRandom.urlsafe_base64
