@@ -12,10 +12,10 @@
     </div>
     <nav class="flex flex-wrap items-center gap-2">
       <% if admin %>
-        <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
-        <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
-        <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
         <%= link_to "Broadcast", new_club_announcement_path(current_club), class: "btn-outline" %>
+        <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
+        <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
+        <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
       <% end %>
       <% if current_golfer.owner? %>
         <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
@@ -50,18 +50,18 @@
               </span>
             <% end %>
             <% if admin %>
-              <%= link_to "Finances", club_finances_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <%= link_to "Attendance", club_attendance_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <%= gated_feature_link trip, :beds, "Beds", club_trip_bed_assignments_path(current_club, trip) %>
-              <%= gated_feature_link trip, :tournament, "Tournament", club_trip_tournament_path(current_club, trip) %>
+              <%= link_to "Edit", edit_club_trip_path(current_club, trip), class: "btn-outline" %>
               <% if feature_locked?(trip, :email_automation) %>
                 <%= link_to "🔒 Email automation · Unlock", club_trip_unlock_path(current_club, trip, "email_automation"), class: "btn-outline" %>
               <% end %>
-              <%= link_to "Edit", edit_club_trip_path(current_club, trip), class: "btn-outline" %>
+              <%= link_to "Finances", club_finances_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <% if trip.completable? %>
                 <%= button_to "Mark complete", complete_club_trip_path(current_club, trip), method: :patch,
                       form: { data: { turbo_confirm: "Mark #{trip.name} complete? This closes out the trip." } }, class: "btn-outline" %>
               <% end %>
+              <%= gated_feature_link trip, :tournament, "Tournament", club_trip_tournament_path(current_club, trip) %>
             <% end %>
           </div>
         </div>
