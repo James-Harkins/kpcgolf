@@ -130,13 +130,16 @@ class PaywallTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the checkout seam is a placeholder that does not unlock anything" do
+  test "checkout sends the admin to Stripe and does not unlock until the webhook" do
     with_monetization do
       login(@admin_acct)
+      fake = Stripe::Checkout::Session.construct_from(id: "cs_test_1", url: "https://stripe.test/pay/cs_test_1")
       assert_no_difference -> { @trip.trip_unlocks.count } do
-        post club_trip_unlock_checkout_path(@club, @trip, "beds")
+        stub_method(Stripe::Checkout::Session, :create, fake) do
+          post club_trip_unlock_checkout_path(@club, @trip, "beds")
+        end
       end
-      assert_redirected_to club_trip_unlock_path(@club, @trip, "beds")
+      assert_redirected_to "https://stripe.test/pay/cs_test_1"
     end
   end
 

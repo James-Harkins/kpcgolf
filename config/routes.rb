@@ -33,6 +33,9 @@ Rails.application.routes.draw do
   get  "/bed_alerts/opt_out", to: "bed_alert_opt_outs#show",   as: :bed_alert_opt_out
   post "/bed_alerts/opt_out", to: "bed_alert_opt_outs#create"
 
+  # Stripe webhooks (signature-verified, no login): per-trip unlock Checkout completions.
+  post "/stripe/webhooks", to: "stripe_webhooks#create", as: :stripe_webhooks
+
   # --- Club-scoped app (kpc.golf/c/:club_slug) ---
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard

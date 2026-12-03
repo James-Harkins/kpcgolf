@@ -23,17 +23,30 @@
 
   <div class="mt-6 border-t border-stone-100 pt-6">
     <p class="text-sm text-stone-600">
-      <%= @copy[:title] %> is a one-time unlock for this trip, not a subscription. Unlock it once while you're
-      setting <%= @trip.name %> up, and it's yours for the whole trip.
+      <%= @copy[:title] %> is a one-time unlock for this trip, not a subscription. Unlock just this feature, or
+      get the whole set for less. Unlock it once while you're setting <%= @trip.name %> up.
     </p>
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <%= button_to "Unlock this trip's #{@copy[:title]}", club_trip_unlock_checkout_path(current_club, @trip, @feature),
-            method: :post, class: "btn-primary" %>
-      <%= button_to "Comp it (no charge while billing is off)", club_trip_unlock_comp_path(current_club, @trip, @feature),
-            method: :post, class: "btn-outline" %>
+    <div class="mt-4 grid gap-3 sm:grid-cols-2">
+      <div class="subcard">
+        <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Just <%= @copy[:title] %></p>
+        <p class="mt-1 text-2xl font-black tracking-tight"><%= money(TripUnlock::PRICES[@feature] / 100) %></p>
+        <%= button_to "Unlock #{@copy[:title]}", club_trip_unlock_checkout_path(current_club, @trip, @feature),
+              method: :post, class: "btn-primary mt-3 w-full" %>
+      </div>
+      <div class="subcard">
+        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">Everything bundle</p>
+        <p class="mt-1 text-2xl font-black tracking-tight">
+          <%= money(TripUnlock::BUNDLE_PRICE / 100) %>
+          <span class="text-sm font-semibold text-emerald-700">save <%= money(TripUnlock.bundle_savings_cents / 100) %></span>
+        </p>
+        <%= button_to "Unlock everything", club_trip_unlock_checkout_path(current_club, @trip, @feature, bundle: 1),
+              method: :post, class: "btn-primary mt-3 w-full" %>
+      </div>
     </div>
-    <p class="mt-3 text-xs text-stone-400">
-      Card checkout isn't live yet. The comp button unlocks the feature now so you can try it.
-    </p>
+    <div class="mt-4 flex flex-wrap items-center gap-3">
+      <%= button_to "Comp it (no charge)", club_trip_unlock_comp_path(current_club, @trip, @feature),
+            method: :post, class: "btn-outline" %>
+      <p class="text-xs text-stone-400">Card checkout needs Stripe keys wired in; the comp button unlocks it now for testing.</p>
+    </div>
   </div>
 </div>

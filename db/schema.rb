@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_011018) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_125644) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -238,6 +238,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_011018) do
     t.datetime "updated_at", null: false
     t.bigint "purchased_by_id"
     t.boolean "comped", default: false, null: false
+    t.string "stripe_checkout_session_id"
     t.index ["purchased_by_id"], name: "index_trip_unlocks_on_purchased_by_id"
     t.index ["trip_id", "feature"], name: "index_trip_unlocks_on_trip_id_and_feature", unique: true
     t.index ["trip_id"], name: "index_trip_unlocks_on_trip_id"

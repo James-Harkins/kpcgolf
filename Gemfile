@@ -27,6 +27,8 @@ gem "resend"
 gem "rack-attack"
 # Markdown rendering for broadcast/announcement email bodies [https://github.com/vmg/redcarpet]
 gem "redcarpet"
+# Stripe: per-trip unlock Checkout and Connect golfer payments [https://github.com/stripe/stripe-ruby]
+gem "stripe"
 
 # Use Redis adapter to run Action Cable in production
 # gem "redis", ">= 4.0.1"
