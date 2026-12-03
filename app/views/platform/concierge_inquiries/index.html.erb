@@ -1,0 +1,36 @@
+<% content_for :title, "Concierge leads · KPC" %>
+
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Platform</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight">Concierge leads</h1>
+      <p class="mt-1 text-sm text-stone-500"><%= pluralize(@inquiries.size, "inquiry", plural: "inquiries") %> from the "want us to run it?" form. Near-term revenue.</p>
+    </div>
+    <nav class="flex items-center gap-2">
+      <%= link_to "Dashboard", platform_root_path, class: "btn-outline" %>
+    </nav>
+  </div>
+
+  <% if @inquiries.any? %>
+    <ul class="mt-6 divide-y divide-stone-100 border-t border-stone-100">
+      <% @inquiries.each do |inq| %>
+        <li class="py-5 first:pt-6">
+          <div class="flex flex-wrap items-baseline justify-between gap-2">
+            <div>
+              <span class="font-semibold text-stone-900"><%= inq.name %></span>
+              <%= mail_to inq.email, inq.email, class: "ml-2 text-sm text-emerald-700 hover:underline" %>
+            </div>
+            <div class="text-sm text-stone-500">
+              <% if inq.group_size.present? %><span class="badge mr-2"><%= inq.group_size %> golfers</span><% end %>
+              <%= inq.created_at.to_date.strftime("%b %-d, %Y") %>
+            </div>
+          </div>
+          <p class="mt-2 whitespace-pre-line text-sm text-stone-700"><%= inq.message %></p>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No concierge leads yet. They land here as the form is submitted.</p>
+  <% end %>
+</div>

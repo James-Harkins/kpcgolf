@@ -16,6 +16,7 @@ module Platform
       @trips_completed = Trip.where(completed: true).count
       @signups_total   = GolferTrip.count
       @signups_new     = GolferTrip.where(created_at: since..).count
+      @concierge_count = ConciergeInquiry.count
 
       # The core view: one row per club, most active first. Preload the whole tree so the
       # per-club aggregates (members, trips, signups, dollars) run in Ruby, no N+1.

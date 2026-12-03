@@ -14,6 +14,12 @@
       <h1 class="mt-1 text-3xl font-black tracking-tight">Operator dashboard</h1>
       <p class="mt-1 text-sm text-stone-500">Every club on kpc.golf, the email list it's building, and the concierge leads.</p>
     </div>
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to platform_concierge_inquiries_path, class: "btn-outline" do %>
+        Concierge leads
+        <% if @concierge_count.positive? %><span class="badge ml-2"><%= @concierge_count %></span><% end %>
+      <% end %>
+    </nav>
   </div>
 
   <div class="mt-6 border-t border-stone-100 pt-6">

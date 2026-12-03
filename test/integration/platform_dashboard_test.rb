@@ -123,6 +123,35 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_equal base, grown, "added clubs should not add queries; the clubs table preloads its tree"
   end
 
+  # --- Concierge inquiries (Task C) ---
+
+  test "the concierge leads page lists inquiries newest first" do
+    old = ConciergeInquiry.create!(name: "Early Bird", email: "early@example.com", message: "First", created_at: 2.days.ago)
+    recent = ConciergeInquiry.create!(name: "Late Comer", email: "late@example.com", group_size: "30", message: "Latest")
+
+    login(@operator)
+    get platform_concierge_inquiries_path
+    assert_response :success
+    assert_match "Early Bird", response.body
+    assert_match "Late Comer", response.body
+    assert_match "30 golfers", response.body
+    assert_operator response.body.index(recent.name), :<, response.body.index(old.name)
+  end
+
+  test "a non-allowlisted account cannot see concierge leads" do
+    ConciergeInquiry.create!(name: "Lead", email: "lead@example.com", message: "Hi")
+    login(@owner_acct)
+    get platform_concierge_inquiries_path
+    assert_response :not_found
+  end
+
+  test "the overview links to concierge leads with a count" do
+    ConciergeInquiry.create!(name: "Lead", email: "lead@example.com", message: "Hi")
+    login(@operator)
+    get platform_root_path
+    assert_select "a[href=?]", platform_concierge_inquiries_path
+  end
+
   private
 
   def count_queries

@@ -5,7 +5,7 @@ class ConciergeController < ApplicationController
 
   def create
     @inquiry = ConciergeInquiry.new(inquiry_params)
-    if @inquiry.valid?
+    if @inquiry.save
       ConciergeMailer.inquiry(
         name: @inquiry.name,
         email: @inquiry.email,

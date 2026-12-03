@@ -62,12 +62,26 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "concierge inquiry enqueues an email to the concierge inbox" do
-    assert_enqueued_emails 1 do
-      post concierge_path, params: {
-        concierge_inquiry: { name: "Mike", email: "mike@example.com", group_size: "24", message: "Run my trip please" }
-      }
+  test "concierge inquiry is persisted and enqueues an email to the concierge inbox" do
+    assert_difference -> { ConciergeInquiry.count }, 1 do
+      assert_enqueued_emails 1 do
+        post concierge_path, params: {
+          concierge_inquiry: { name: "Mike", email: "mike@example.com", group_size: "24", message: "Run my trip please" }
+        }
+      end
     end
     assert_redirected_to root_path
+    inquiry = ConciergeInquiry.last
+    assert_equal "mike@example.com", inquiry.email
+    assert_equal "24", inquiry.group_size
+  end
+
+  test "an invalid concierge inquiry is neither saved nor emailed" do
+    assert_no_difference -> { ConciergeInquiry.count } do
+      assert_no_enqueued_emails do
+        post concierge_path, params: { concierge_inquiry: { name: "", email: "", message: "" } }
+      end
+    end
+    assert_response :unprocessable_entity
   end
 end
