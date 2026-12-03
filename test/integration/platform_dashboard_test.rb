@@ -192,6 +192,40 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", platform_accounts_export_path(format: :csv)
   end
 
+  # --- Club drill-down (Task E) ---
+
+  test "the drill-down shows a club's members, trips, and finances" do
+    Payment.create!(golfer_trip: GolferTrip.find_by(golfer: @member, trip: @trip), amount: 100)
+
+    login(@operator)
+    get platform_club_path(@club)
+    assert_response :success
+    assert_match "North Jersey", response.body
+    assert_match @owner.email, response.body       # members
+    assert_match "Paulie", response.body
+    assert_match "Pebble 2026", response.body       # trips
+    assert_match "$300", response.body              # projected
+    assert_match "$100", response.body              # collected
+  end
+
+  test "the drill-down is reachable by slug from the clubs table" do
+    login(@operator)
+    get platform_root_path
+    assert_select "a[href=?]", platform_club_path(@club)
+  end
+
+  test "a non-allowlisted account cannot drill into a club" do
+    login(@owner_acct)
+    get platform_club_path(@club)
+    assert_response :not_found
+  end
+
+  test "an unknown club slug is a 404" do
+    login(@operator)
+    get "/platform/clubs/does-not-exist"
+    assert_response :not_found
+  end
+
   private
 
   def count_queries

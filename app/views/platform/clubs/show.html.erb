@@ -1,0 +1,81 @@
+<% content_for :title, "#{@club.name} · Platform" %>
+
+<% status = ->(trip) {
+     if trip.completed? then [ "Completed", "bg-stone-100 text-stone-600" ]
+     elsif trip.active? then [ "Active", "bg-emerald-100 text-emerald-800" ]
+     else [ "Draft", "bg-amber-100 text-amber-800" ]
+     end
+   } %>
+
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Platform · club</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @club.name %></h1>
+      <p class="mt-1 text-sm text-stone-500">
+        /c/<%= @club.slug %> · created <%= @club.created_at.to_date.strftime("%b %-d, %Y") %>
+        <% if @owner %> · owner <%= @owner.display_name %> (<%= @owner.email %>)<% end %>
+      </p>
+    </div>
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to "Dashboard", platform_root_path, class: "btn-outline" %>
+      <%= link_to "Export emails", platform_accounts_export_path(club_id: @club.id, format: :csv), class: "btn-primary" %>
+    </nav>
+  </div>
+
+  <!-- Members -->
+  <div class="mt-6 border-t border-stone-100 pt-6">
+    <h2 class="text-xl font-black tracking-tight">Members <span class="text-stone-400">(<%= @golfers.size %>)</span></h2>
+    <ul class="mt-3 divide-y divide-stone-100">
+      <% @golfers.each do |g| %>
+        <li class="flex flex-wrap items-center justify-between gap-2 py-2.5">
+          <span class="text-sm text-stone-800">
+            <%= g.display_name %>
+            <% unless g.default? %><span class="badge ml-1"><%= g.role %></span><% end %>
+          </span>
+          <span class="text-sm text-stone-500"><%= g.email %></span>
+        </li>
+      <% end %>
+    </ul>
+  </div>
+
+  <!-- Trips + read-only finances -->
+  <div class="mt-6 border-t border-stone-100 pt-6">
+    <div class="flex flex-wrap items-baseline justify-between gap-2">
+      <h2 class="text-xl font-black tracking-tight">Trips <span class="text-stone-400">(<%= @trips.size %>)</span></h2>
+      <p class="text-sm text-stone-500">
+        <%= money(@trips.sum(&:total_projected_revenue)) %> projected ·
+        <%= money(@trips.sum(&:total_collected_revenue)) %> collected all-time
+      </p>
+    </div>
+
+    <% if @trips.any? %>
+      <div class="mt-4 space-y-3">
+        <% @trips.each do |trip| %>
+          <% label, chip = status.call(trip) %>
+          <% summary = trip.trip_financial_summary %>
+          <div class="subcard">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="font-bold"><%= trip.name %></h3>
+              <span class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold <%= chip %>"><%= label %></span>
+            </div>
+            <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
+              <div><dt class="text-xs uppercase tracking-wide text-stone-500">Registered</dt><dd class="font-semibold tabular-nums"><%= trip.registered_default_golfer_count %></dd></div>
+              <div><dt class="text-xs uppercase tracking-wide text-stone-500">Projected</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_projected_revenue) %></dd></div>
+              <div><dt class="text-xs uppercase tracking-wide text-stone-500">Collected</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_collected_revenue) %></dd></div>
+              <div><dt class="text-xs uppercase tracking-wide text-stone-500">Outstanding</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_outstanding) %></dd></div>
+            </dl>
+            <% if summary %>
+              <div class="mt-3 border-t border-stone-200 pt-3 text-xs text-stone-500">
+                Snapshot: <%= summary.attendee_count %> attendees · <%= summary.man_nights %> man-nights ·
+                <%= summary.net.negative? ? "committee cost" : "surplus" %> <%= money(summary.net.abs) %>
+              </div>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    <% else %>
+      <p class="mt-4 text-sm text-stone-600">No trips yet.</p>
+    <% end %>
+  </div>
+</div>
