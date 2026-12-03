@@ -27,6 +27,40 @@ class Club < ApplicationRecord
     golfers.find_by(role: :owner)
   end
 
+  # --- Platform superuser aggregates (read-only, used by the operator dashboard). ---
+  # These operate over loaded associations so the clubs table can preload the whole tree
+  # (golfers + trips + golfer_trips + payments) and stay free of N+1 queries.
+
+  def member_count
+    golfers.size
+  end
+
+  def trip_count
+    trips.size
+  end
+
+  # Live trips, computed from loaded trips (mirrors active_trips without a fresh query).
+  def active_trip_list
+    trips.select { |t| t.active? && !t.completed? }
+  end
+
+  # Default (paying) golfers registered across this club's live trips.
+  def active_registered_count
+    active_trip_list.sum { |t| t.golfer_trips.count { |gt| gt.golfer.default? } }
+  end
+
+  def total_signups
+    trips.sum { |t| t.golfer_trips.size }
+  end
+
+  def projected_revenue
+    trips.sum { |t| t.golfer_trips.sum { |gt| gt.cost.to_i } }
+  end
+
+  def collected_revenue
+    trips.sum { |t| t.golfer_trips.sum { |gt| gt.payments.sum { |p| p.amount.to_i } } }
+  end
+
   # Committee = the free-riding organizers (owner + admins) who split the real trip cost.
   def committee
     golfers.where(role: [ :owner, :admin ])

@@ -76,4 +76,59 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".subcard", text: /Trips\s*2/m
     assert_select ".subcard", text: /Signups\s*1/m
   end
+
+  # --- Clubs table (Task B) ---
+
+  test "the clubs table lists every club with its owner and dollars" do
+    login(@operator)
+    get platform_root_path
+    assert_select "table tbody tr", minimum: 1
+    assert_match "North Jersey", response.body
+    assert_match "tony@example.com", response.body     # owner email
+    assert_match "Pebble 2026", response.body          # active trip name
+    assert_match "$300", response.body                 # projected revenue
+  end
+
+  test "clubs are ordered by activity, most signups first" do
+    # A busier club with more signups should sort above the setup club (1 signup).
+    busy = Club.create!(name: "Busy Club")
+    bacct = Account.create!(first_name: "Boss", email: "boss@example.com", password: @pw)
+    Golfer.create!(account: bacct, club: busy, role: :owner)
+    btrip = busy.trips.create!(name: "Busy Trip", active: true)
+    3.times do |i|
+      a = Account.create!(first_name: "M#{i}", email: "m#{i}@example.com", password: @pw)
+      g = Golfer.create!(account: a, club: busy, role: :default)
+      GolferTrip.create!(golfer: g, trip: btrip, cost: 100)
+    end
+
+    login(@operator)
+    get platform_root_path
+    assert_operator response.body.index("Busy Club"), :<, response.body.index("North Jersey")
+  end
+
+  test "the clubs table query count does not grow per club (no N+1)" do
+    login(@operator)
+    get platform_root_path # warm anything lazy
+    base = count_queries { get platform_root_path }
+
+    5.times do |i|
+      c = Club.create!(name: "Filler #{i}")
+      a = Account.create!(first_name: "F#{i}", email: "f#{i}@example.com", password: @pw)
+      g = Golfer.create!(account: a, club: c, role: :owner)
+      t = c.trips.create!(name: "T#{i}", active: true)
+      GolferTrip.create!(golfer: g, trip: t, cost: 50)
+    end
+
+    grown = count_queries { get platform_root_path }
+    assert_equal base, grown, "added clubs should not add queries; the clubs table preloads its tree"
+  end
+
+  private
+
+  def count_queries
+    count = 0
+    counter = ->(*, payload) { count += 1 unless payload[:name] == "SCHEMA" || payload[:sql] =~ /\A\s*(BEGIN|COMMIT|ROLLBACK)/i }
+    ActiveSupport::Notifications.subscribed(counter, "sql.active_record") { yield }
+    count
+  end
 end
