@@ -164,4 +164,29 @@ class ConnectPaymentsTest < ActionDispatch::IntegrationTest
       post_payment_webhook(golfer_trip: @gt, club: other_club)
     end
   end
+
+  # --- The card fee becomes an automatic committee expense ---
+
+  test "a card payment auto-creates the card-fee expense on the committee's books" do
+    post_payment_webhook(golfer_trip: @gt, amount: 30_000) # $300 paid by card
+    fee = @trip.expenses.find_by(stripe_fee: true)
+    assert fee, "expected an auto card-fee expense"
+    assert_equal "Card processing fees", fee.description
+    assert fee.amount.positive?
+    assert_equal @trip.card_fee_estimate, fee.amount
+    assert_includes @club.committee.ids, fee.golfer_id
+    assert_equal fee.amount, @trip.total_expenses
+  end
+
+  test "more card payments grow the single fee expense rather than adding rows" do
+    post_payment_webhook(golfer_trip: @gt, amount: 30_000, session_id: "cs_a")
+    first_amount = @trip.expenses.where(stripe_fee: true).sole.amount
+
+    g2 = Golfer.create!(account: Account.create!(first_name: "Vito", email: "vito@dimeo.test", password: @pw), club: @club, role: :default)
+    gt2 = GolferTrip.create!(golfer: g2, trip: @trip, cost: 300, balance: 300)
+    post_payment_webhook(golfer_trip: gt2, amount: 20_000, session_id: "cs_b")
+
+    assert_equal 1, @trip.expenses.where(stripe_fee: true).count
+    assert_operator @trip.expenses.where(stripe_fee: true).sole.amount, :>, first_amount
+  end
 end

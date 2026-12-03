@@ -74,7 +74,7 @@
         <% else %>
           <p class="text-sm font-semibold text-emerald-700">Card payments are on. Golfers can pay their balance by card.</p>
           <% if @trip.card_fee_estimate.positive? %>
-            <p class="mt-1 text-sm text-stone-600">Estimated card fees so far: <strong class="text-stone-900"><%= money(@trip.card_fee_estimate) %></strong>, which the club absorbs.</p>
+            <p class="mt-1 text-sm text-stone-600">The club absorbs the card fees (<strong class="text-stone-900"><%= money(@trip.card_fee_estimate) %></strong> so far); they're added to the committee's expenses automatically.</p>
           <% end %>
         <% end %>
       </div>
@@ -155,12 +155,15 @@
             <% @expenses.each do |expense| %>
               <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
                 <div>
-                  <p class="font-medium text-stone-800"><%= expense.description %></p>
+                  <p class="font-medium text-stone-800">
+                    <%= expense.description %>
+                    <% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %>
+                  </p>
                   <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
                 </div>
                 <div class="flex items-center gap-3">
                   <span class="font-semibold"><%= money(expense.amount) %></span>
-                  <% if @trip.editable? %>
+                  <% if @trip.editable? && !expense.stripe_fee? %>
                     <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm text-emerald-700" %>
                     <%= button_to "Remove", club_trip_expense_path(current_club, @trip, expense), method: :delete,
                           form: { data: { turbo_confirm: "Remove this expense?" } }, class: "text-sm text-red-700 cursor-pointer" %>

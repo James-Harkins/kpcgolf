@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_131358) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_03_163015) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -96,6 +96,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_131358) do
     t.integer "amount", default: 0, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "stripe_fee", default: false, null: false
     t.index ["golfer_id"], name: "index_expenses_on_golfer_id"
     t.index ["trip_id"], name: "index_expenses_on_trip_id"
   end

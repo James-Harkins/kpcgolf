@@ -287,6 +287,22 @@ class Trip < ApplicationRecord
     (card.sum(:amount) * 0.029 + card.count * 0.30).round
   end
 
+  # Keep the single auto "Card processing fees" expense in step with the fees the club has
+  # absorbed, attributed to the treasurer (or owner), so it rides into the committee settlement
+  # like any other cost. Called whenever a card payment lands.
+  def sync_card_fee_expense!
+    fee = card_fee_estimate
+    expense = expenses.find_or_initialize_by(stripe_fee: true)
+    if fee.positive?
+      payer = club.treasurer || club.owner
+      return unless payer
+
+      expense.update!(golfer: payer, description: "Card processing fees", amount: fee)
+    elsif expense.persisted?
+      expense.destroy!
+    end
+  end
+
   # What the committee is out of pocket after golfer revenue: positive = a shortfall the
   # committee covers, negative = a surplus they share back.
   def admin_net_deficit

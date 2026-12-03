@@ -46,6 +46,7 @@ class StripeWebhooksController < ActionController::Base
       payment.amount = session["amount_total"].to_i / 100
     end
     golfer_trip.recompute_balance!
+    golfer_trip.trip.sync_card_fee_expense!
   end
 
   # Grant the purchased features once Checkout completes. Idempotent, so a retried webhook is

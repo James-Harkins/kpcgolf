@@ -7,6 +7,7 @@ module Clubs
     before_action :set_trip
     before_action :ensure_editable, only: [ :new, :create, :edit, :update, :destroy ]
     before_action :set_expense, only: [ :edit, :update, :destroy ]
+    before_action :block_auto_fee, only: [ :edit, :update, :destroy ]
     before_action :set_committee, only: [ :new, :create, :edit, :update ]
 
     def index
@@ -56,6 +57,14 @@ module Clubs
 
     def set_expense
       @expense = @trip.expenses.find(params[:id])
+    end
+
+    # The card-fee expense is maintained automatically from card payments, so it can't be
+    # edited or removed by hand (it would just be rewritten on the next payment).
+    def block_auto_fee
+      return unless @expense.stripe_fee?
+
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), alert: "Card processing fees are maintained automatically."
     end
 
     def set_committee

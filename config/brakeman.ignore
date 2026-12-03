@@ -1,0 +1,14 @@
+{
+  "ignored_warnings": [
+    {
+      "warning_type": "Redirect",
+      "warning_code": 18,
+      "fingerprint": "c0fef323500b4df8eb74ff3282cdf77d3483d50dff8d2d4f56aeb371709cf4d4",
+      "check_name": "Redirect",
+      "message": "Possible unprotected redirect",
+      "file": "app/controllers/clubs/stripe_accounts_controller.rb",
+      "note": "The redirect target is a Stripe-hosted onboarding URL returned by the Stripe API (Club.stripe_onboarding_link), never user input, so allow_other_host to Stripe is intended and safe."
+    }
+  ],
+  "brakeman_version": "7.1.0"
+}
