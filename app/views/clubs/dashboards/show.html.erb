@@ -41,7 +41,7 @@
             <h2 class="font-bold"><%= trip.name %></h2>
             <% if trip.starts_on %><p class="mt-1 text-sm text-stone-500"><%= trip.starts_on.strftime("%B %-d, %Y") %></p><% end %>
           </div>
-          <div class="flex flex-wrap items-center gap-2">
+          <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
             <% if my.nil? && (trip.registration_open? || admin) %>
               <%= link_to "Sign up", club_trip_register_path(current_club, trip), class: "btn-primary" %>
             <% elsif my && !admin %>
