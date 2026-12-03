@@ -14,8 +14,10 @@
           <%= button_to "Reopen expenses", unsettle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline",
                 data: { turbo_confirm: "Reopen #{@trip.name} so its expenses can be edited again? This hides the settlement until you finalize again." } %>
         <% elsif @trip && current_golfer.owner? && @trip.finalizable? %>
+          <% owed = @unpaid.sum { |gt| gt.balance.to_i } %>
+          <% owe_note = @unpaid.any? ? "#{@unpaid.size} #{'golfer'.pluralize(@unpaid.size)} still #{@unpaid.one? ? 'owes' : 'owe'} #{money(owed)}; the committee settlement assumes they pay. " : "" %>
           <%= button_to "Finalize expenses", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-primary",
-                data: { turbo_confirm: "Finalize #{@trip.name}'s expenses? This locks payments and expenses and reveals the committee settlement." } %>
+                data: { turbo_confirm: "#{owe_note}Finalize #{@trip.name}'s expenses? This locks payments and expenses and reveals the committee settlement." } %>
         <% end %>
       </nav>
     </div>
