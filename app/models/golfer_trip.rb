@@ -5,7 +5,15 @@ class GolferTrip < ApplicationRecord
 
   has_many :payments, dependent: :destroy
 
+  # Owner/admin cost adjustments (discount or surcharge) are capped at this magnitude, so a
+  # fat-finger entry can't wreck the books. A discount can never push the net cost below zero.
+  MAX_COST_ADJUSTMENT = 2000
+
   validates :golfer_id, uniqueness: { scope: :trip_id }
+  validates :cost, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
+  validates :cost_adjustment, numericality: { only_integer: true,
+    greater_than_or_equal_to: -MAX_COST_ADJUSTMENT, less_than_or_equal_to: MAX_COST_ADJUSTMENT }
+  validates :adjustment_note, presence: true, if: -> { !cost_adjustment.to_i.zero? }
 
   # Only re-check bed invariants when the assignment actually changes.
   validate :bed_capacity_not_exceeded, if: -> { bed_id.present? && will_save_change_to_bed_id? }
@@ -22,6 +30,28 @@ class GolferTrip < ApplicationRecord
     self.balance = [ cost - total_paid, 0 ].max
     self.is_paid = balance.zero?
     save!
+  end
+
+  # The itinerary cost before any manual adjustment.
+  def base_cost
+    cost - cost_adjustment
+  end
+
+  def adjusted?
+    !cost_adjustment.to_i.zero?
+  end
+
+  # Apply an owner/admin discount (negative) or surcharge (positive) on top of the base cost,
+  # with a reason, and recompute the balance. Returns false (with errors) when the amount is
+  # out of bounds or would push the net cost below zero. Flows into the committee settlement.
+  def adjust_cost(adjustment:, note:)
+    adjustment = adjustment.to_i
+    self.cost = base_cost + adjustment
+    self.cost_adjustment = adjustment
+    self.adjustment_note = adjustment.zero? ? nil : note.to_s.strip.presence
+    self.balance = [ cost - total_paid, 0 ].max
+    self.is_paid = balance.zero?
+    save
   end
 
   # Settle the remaining balance with a single payment, then recompute.

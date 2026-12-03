@@ -428,6 +428,8 @@ build_completed_trip(north, "Myrtle Beach 2025", Date.new(2025, 6, 2),
 showcase = build_active_trip(north, "Scottsdale 2027", Date.new(2027, 5, 10),
                              [ "TPC Scottsdale", "Troon North" ], [ tony, paulie, silvio, christopher ], soldiers.first(12))
 pay_by_card(soldiers[3].golfer_trips.find_by(trip: showcase), 600) # a card payment -> auto card-fee expense + Pay-by-card UI
+soldiers[5].golfer_trips.find_by(trip: showcase).adjust_cost(adjustment: -75, note: "Goodwill, helped organize") # a discount
+soldiers[6].golfer_trips.find_by(trip: showcase).adjust_cost(adjustment: 50, note: "Single-room premium")        # a surcharge
 comp_unlocks(showcase, %w[beds payments], tony)                    # comped
 purchase_unlock(showcase, :tournament, by: silvio)                 # purchased (charged)
 # email_automation left LOCKED on purpose, so the hub lock chip + upsell show.

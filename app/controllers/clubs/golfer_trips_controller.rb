@@ -13,6 +13,19 @@ module Clubs
       redirect_to finances_path(golfer_trip), notice: "Marked #{golfer_trip.golfer.display_name} paid in full."
     end
 
+    # Owner/admin discount (negative) or surcharge (positive) on a golfer's cost, with a reason.
+    # A discount is absorbed by the committee in the settlement; a surcharge offsets their cost.
+    def adjust
+      golfer_trip = current_club.golfer_trips.find(params[:id])
+      return redirect_to(finances_path(golfer_trip), alert: "This trip is finalized. Reopen it to adjust a cost.") unless golfer_trip.trip.editable?
+
+      if golfer_trip.adjust_cost(adjustment: params[:cost_adjustment], note: params[:adjustment_note])
+        redirect_to finances_path(golfer_trip), notice: "Updated #{golfer_trip.golfer.display_name}'s cost."
+      else
+        redirect_to finances_path(golfer_trip), alert: golfer_trip.errors.full_messages.to_sentence
+      end
+    end
+
     # Remove a golfer's reservation for a trip, clearing their nights and rounds too. Refused
     # if money has changed hands (return it first) or the trip is already completed, so the
     # books never lose a paid reservation.

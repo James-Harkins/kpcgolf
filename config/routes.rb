@@ -92,6 +92,7 @@ Rails.application.routes.draw do
     resources :golfer_trips, only: [ :destroy ] do
       member do
         patch :mark_paid
+        patch :adjust
         # A golfer pays their own balance by card (Stripe Connect direct charge).
         post :pay_by_card, to: "card_payments#create", as: :card_payment
       end

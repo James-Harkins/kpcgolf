@@ -24,7 +24,11 @@
   <% unless free %>
     <div class="mt-4 border-t border-stone-100 pt-4">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-stone-600">
-        <span>Cost <strong class="text-stone-900"><%= money(golfer_trip.cost) %></strong></span>
+        <span>Cost <strong class="text-stone-900"><%= money(golfer_trip.cost) %></strong>
+          <% if golfer_trip.adjusted? %>
+            <span class="text-xs text-stone-500">(base <%= money(golfer_trip.base_cost) %>, <%= golfer_trip.cost_adjustment.negative? ? "discount" : "surcharge" %> <%= money(golfer_trip.cost_adjustment.abs) %><%= ": #{golfer_trip.adjustment_note}" if golfer_trip.adjustment_note.present? %>)</span>
+          <% end %>
+        </span>
         <span>Paid <strong class="text-stone-900"><%= money(golfer_trip.total_paid) %></strong></span>
         <span>Balance <strong class="text-stone-900"><%= money(golfer_trip.balance) %></strong></span>
         <% if @trip.deposit_due_date %>
@@ -99,6 +103,20 @@
           <%= button_to "Mark paid in full", mark_paid_club_golfer_trip_path(current_club, golfer_trip),
                 method: :patch, class: "btn-outline",
                 form: { data: { turbo_confirm: "Record a payment for the full remaining #{money(golfer_trip.balance)}?" } } %>
+        <% end %>
+
+        <%= form_with url: adjust_club_golfer_trip_path(current_club, golfer_trip), method: :patch, class: "flex items-end gap-2" do %>
+          <div>
+            <label class="label text-xs">Adjust cost (±)</label>
+            <%= number_field_tag :cost_adjustment, (golfer_trip.cost_adjustment.zero? ? nil : golfer_trip.cost_adjustment), step: 1, placeholder: "$",
+                  class: "mt-1 w-24 rounded-lg border border-stone-300 bg-white px-3 py-1.5" %>
+          </div>
+          <div>
+            <label class="label text-xs">Reason</label>
+            <%= text_field_tag :adjustment_note, golfer_trip.adjustment_note, placeholder: "e.g. best bedroom",
+                  class: "mt-1 w-40 rounded-lg border border-stone-300 bg-white px-3 py-1.5" %>
+          </div>
+          <%= submit_tag "Apply", class: "btn-outline" %>
         <% end %>
 
         <%= button_to "Delete reservation", club_golfer_trip_path(current_club, golfer_trip),
