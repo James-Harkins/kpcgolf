@@ -9,8 +9,12 @@ srand(1821)
 PASSWORD = "longenoughpass1".freeze
 
 puts "Wiping existing data..."
-Account.destroy_all
-Club.destroy_all
+# delete_all (not destroy_all) skips model callbacks, including Golfer's last-owner guard,
+# which otherwise aborts the cascade when a club's sole owner is removed and leaves the boss
+# accounts behind. Child to parent so every foreign key stays satisfied. Dev-only hard reset.
+[ Payment, GolferNight, GolferRound, TournamentAssignment, TournamentMatchupResult, Expense,
+  BedAlertOptOut, TripUnlock, GolferTrip, Bed, Bedroom, House, Night, Round,
+  TripFinancialSummary, Trip, Course, Golfer, Club, Account ].each(&:delete_all)
 
 def make_golfer(club, full, nick, local, domain, role)
   first, last = full.split(/\s+/, 2)
@@ -128,6 +132,19 @@ def build_completed_trip(club, name, start, course_names, golfers)
   trip
 end
 
+# Comp a mix of premium unlocks so the paywall demos with MONETIZATION_ENABLED=true: some
+# trips fully unlocked, some left locked to show the upsell and the history teaser.
+def comp_unlocks(trip, features, by)
+  features.each do |feature|
+    trip.trip_unlocks.find_or_create_by!(feature: feature.to_s) do |unlock|
+      unlock.comped = true
+      unlock.price_cents = 0
+      unlock.purchased_at = Time.current
+      unlock.purchased_by = by
+    end
+  end
+end
+
 def build_active_trip(club, name, start, course_names, golfers)
   trip = club.trips.create!(name: name, deposit_due_date: Date.current + 20)
   nights, rounds = add_itinerary(trip, start, course_names, 175, 150)
@@ -180,16 +197,18 @@ ROSTERS = {
   ] }
 }.freeze
 
+# The fifth element is the premium features comped on that trip (a mix so the moat demos
+# both unlocked and locked states once MONETIZATION_ENABLED is turned on).
 TRIPS = {
   "North Jersey" => [
-    [ :completed, "Atlantic City 2024", Date.new(2024, 6, 3), [ "Atlantic City Country Club", "Seaview Bay" ] ],
-    [ :completed, "Myrtle Beach 2025", Date.new(2025, 6, 2), [ "TPC Myrtle Beach", "Caledonia Golf & Fish Club" ] ],
-    [ :active,    "Scottsdale 2027",   Date.new(2027, 5, 10), [ "TPC Scottsdale", "Troon North" ] ]
+    [ :completed, "Atlantic City 2024", Date.new(2024, 6, 3), [ "Atlantic City Country Club", "Seaview Bay" ], %w[beds tournament history email_automation] ],
+    [ :completed, "Myrtle Beach 2025", Date.new(2025, 6, 2), [ "TPC Myrtle Beach", "Caledonia Golf & Fish Club" ], [] ],
+    [ :active,    "Scottsdale 2027",   Date.new(2027, 5, 10), [ "TPC Scottsdale", "Troon North" ], %w[beds tournament] ]
   ],
   "New York" => [
-    [ :completed, "Hilton Head 2024", Date.new(2024, 5, 20), [ "Harbour Town Golf Links", "Palmetto Dunes" ] ],
-    [ :completed, "Pinehurst 2025",   Date.new(2025, 5, 19), [ "Pinehurst No. 2", "Pinehurst No. 4" ] ],
-    [ :active,    "Pebble Beach 2027", Date.new(2027, 5, 17), [ "Pebble Beach Golf Links", "Spyglass Hill" ] ]
+    [ :completed, "Hilton Head 2024", Date.new(2024, 5, 20), [ "Harbour Town Golf Links", "Palmetto Dunes" ], %w[tournament history] ],
+    [ :completed, "Pinehurst 2025",   Date.new(2025, 5, 19), [ "Pinehurst No. 2", "Pinehurst No. 4" ], [] ],
+    [ :active,    "Pebble Beach 2027", Date.new(2027, 5, 17), [ "Pebble Beach Golf Links", "Spyglass Hill" ], %w[tournament email_automation] ]
   ]
 }.freeze
 
@@ -199,12 +218,15 @@ ROSTERS.each do |club_name, data|
   golfers = data[:members].map { |full, nick, local, role| make_golfer(club, full, nick, local, data[:domain], role) }
   club.update!(treasurer: golfers.first, treasurer_venmo: "@#{data[:domain].split('.').first}", treasurer_paypal: "paypal.me/#{data[:domain].split('.').first}")
 
-  TRIPS.fetch(club_name).each do |kind, name, start, courses|
-    if kind == :completed
-      build_completed_trip(club, name, start, courses, golfers)
-    else
-      build_active_trip(club, name, start, courses, golfers)
-    end
+  owner = golfers.find(&:owner?)
+  TRIPS.fetch(club_name).each do |kind, name, start, courses, unlocks|
+    trip =
+      if kind == :completed
+        build_completed_trip(club, name, start, courses, golfers)
+      else
+        build_active_trip(club, name, start, courses, golfers)
+      end
+    comp_unlocks(trip, unlocks, owner)
   end
 end
 
