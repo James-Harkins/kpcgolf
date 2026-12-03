@@ -85,10 +85,11 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
-  test "an admin can mark a trip complete once its end date has passed" do
+  test "an admin can mark a trip complete once it is over and finalized" do
     login(@owner_a)
     trip = @club_a.trips.create!(name: "Past Trip")
     trip.nights.create!(stay_on: Date.current - 1, cost: 100)
+    trip.settle! # finalize the books first; completion is gated on it
 
     get club_trip_path(@club_a, trip)
     assert_select "form[action=?]", complete_club_trip_path(@club_a, trip)

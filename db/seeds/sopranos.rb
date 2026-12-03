@@ -44,6 +44,8 @@
 # ============================================================================
 # KPC-2026 SETTLE-UP PARITY (North Jersey "Virginia Beach 2026" active trip)
 # ----------------------------------------------------------------------------
+#   This trip is already over but NOT finalized: open its Finances, click "Finalize expenses"
+#   (owner only) to reveal the committee settlement, then it can be marked complete.
 #   Reproduces the real KPC 2026 books exactly so the committee settlement matches prod:
 #     Projected revenue $13,460 (18 soldiers)   Total expenses $15,573   Deficit $2,113
 #     fair_share = 2113 / 4 = $528
@@ -272,8 +274,9 @@ def build_completed_trip(club, name, start, course_names, golfers)
   seed_expenses(trip, golfers.select(&:admin_or_owner?), trip.total_projected_revenue)
   run_tournament(trip, golfers, rounds)
   assign_beds(trip)
-  trip.complete! # marks complete and freezes the financial snapshot
-  puts "  completed: #{name} (#{golfers.size} golfers, settled)"
+  trip.settle!   # finalize the books (locks + snapshot + reveals settlement)
+  trip.complete! # then mark complete
+  puts "  completed: #{name} (#{golfers.size} golfers, finalized + complete)"
   trip
 end
 
@@ -330,7 +333,9 @@ end
 KPC_2026_COSTS = [ 125, 315, 315, 585, 585, 630, 630, 705, 750, 780, 900, 1020, 1020, 1020, 1020, 1020, 1020, 1020 ].freeze
 
 def build_parity_trip(club, owner, treasurer, creditor, other_admin, soldiers)
-  trip = club.trips.create!(name: "Virginia Beach 2026", starts_on: Date.current + 2.months)
+  # starts_on in the past so the trip is already over (ended?): the finances page shows the
+  # "Finalize expenses" button, and clicking it reveals the KPC-2026 parity settlement.
+  trip = club.trips.create!(name: "Virginia Beach 2026", starts_on: Date.current - 2.months)
   nights, rounds = add_itinerary(trip, trip.starts_on, [ "Virginia Beach National", "Bay Creek Resort" ], 150, 140)
 
   [ owner, treasurer, creditor, other_admin ].each { |g| register(trip, g, nights, rounds) }
@@ -358,8 +363,8 @@ def build_parity_trip(club, owner, treasurer, creditor, other_admin, soldiers)
   ]
   expenses.each { |payer, description, amount| trip.expenses.create!(golfer: payer, description: description, amount: amount) }
 
-  trip.activate!
-  puts "  active: #{trip.name} (KPC-2026 parity: revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses})"
+  trip.activate! # active + ended + NOT finalized: click "Finalize expenses" to reveal the settlement
+  puts "  active: #{trip.name} (KPC-2026 parity, ended, not finalized: revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses})"
   trip
 end
 

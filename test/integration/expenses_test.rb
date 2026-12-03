@@ -31,12 +31,18 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     end
   end
 
-  test "the settlement shows on finances once expenses exist" do
+  test "the settlement renders only after expenses are finalized" do
     login(@owner_acct)
+    @trip.nights.create!(stay_on: Date.current - 1, cost: 100) # trip is over
     @trip.expenses.create!(golfer: @owner, description: "House", amount: 900)
+
     get club_finances_path(@club, trip_id: @trip.id)
     assert_response :success
-    assert_match "Committee settlement", response.body
+    assert_no_match "Settle up", response.body # not finalized: placeholder only
+
+    @trip.settle!
+    get club_finances_path(@club, trip_id: @trip.id)
+    assert_match "Settle up", response.body # finalized: the settlement renders
   end
 
   test "a default golfer cannot manage expenses" do

@@ -55,21 +55,34 @@ class Trip < ApplicationRecord
     [ nights.maximum(:stay_on), rounds.maximum(:plays_on) ].compact.max
   end
 
-  # A trip can be marked complete once its end date has arrived and it isn't already done.
-  def completable?
-    ends_on.present? && Date.current >= ends_on && !completed?
+  # Whether the trip is over (its last round or night has passed). Finalizing the books and
+  # the committee settlement are both gated on this.
+  def ended?
+    ends_on.present? && Date.current >= ends_on
   end
 
-  # Mark complete and freeze a snapshot of the trip's financials for the history page.
-  # Completing also settles the trip, locking finances until an owner unsettles it.
+  # Expenses can be finalized once the trip is over and hasn't been finalized or completed yet.
+  def finalizable?
+    ended? && !settled? && !completed?
+  end
+
+  # A trip can only be marked complete after its expenses are finalized (settlement gates
+  # completion), which in turn can only happen once the trip is over.
+  def completable?
+    ended? && settled? && !completed?
+  end
+
+  # Mark complete and refresh the financial snapshot for the history page. The trip must
+  # already be finalized (settled); completion is the final step after the committee settles.
   def complete!
     transaction do
-      update!(completed: true, settled: true)
+      update!(completed: true)
       capture_financial_summary!
     end
   end
 
-  # Re-lock finances and refresh the snapshot.
+  # Finalize the books: lock payments and expenses and freeze the snapshot. This is what
+  # reveals the committee settlement, so it comes before completion.
   def settle!
     transaction do
       update!(settled: true)
@@ -77,11 +90,12 @@ class Trip < ApplicationRecord
     end
   end
 
+  # Reopen the books for editing (hides the settlement again until re-finalized).
   def unsettle!
     update!(settled: false)
   end
 
-  # Finances (payments, expenses) can only be edited while the trip isn't settled.
+  # Finances (payments, expenses) can only be edited while the trip isn't finalized.
   def editable?
     !settled?
   end

@@ -5,16 +5,17 @@
     <div>
       <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Finances</p>
       <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
-      <% if @trip&.settled? %><span class="badge mt-2 inline-block">Settled · locked</span><% end %>
+      <% if @trip&.settled? %><span class="badge mt-2 inline-block">Expenses finalized · locked</span><% end %>
     </div>
     <div class="flex flex-col items-end gap-2">
       <nav class="flex flex-wrap items-center gap-2">
         <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
-        <% if @trip && current_golfer.owner? && @trip.settled? %>
-          <%= button_to "Unsettle", unsettle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline",
-                data: { turbo_confirm: "Unsettle #{@trip.name} so its finances can be edited again?" } %>
-        <% elsif @trip && current_golfer.owner? && @trip.completed? %>
-          <%= button_to "Settle", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
+        <% if @trip && current_golfer.owner? && @trip.settled? && !@trip.completed? %>
+          <%= button_to "Reopen expenses", unsettle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline",
+                data: { turbo_confirm: "Reopen #{@trip.name} so its expenses can be edited again? This hides the settlement until you finalize again." } %>
+        <% elsif @trip && current_golfer.owner? && @trip.finalizable? %>
+          <%= button_to "Finalize expenses", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-primary",
+                data: { turbo_confirm: "Finalize #{@trip.name}'s expenses? This locks payments and expenses and reveals the committee settlement." } %>
         <% end %>
       </nav>
     </div>
@@ -114,6 +115,15 @@
             <p class="mt-2 text-sm text-stone-600">All square. No settlements needed.</p>
           <% end %>
         </div>
+      </div>
+    <% else %>
+      <div class="mt-6 border-t border-stone-100 pt-6">
+        <h2 class="font-bold">Committee settlement</h2>
+        <% if @trip.ended? %>
+          <p class="mt-1 text-sm text-stone-600">Add any last expenses, then finalize to calculate who owes whom. Finalizing locks payments and expenses.</p>
+        <% else %>
+          <p class="mt-1 text-sm text-stone-600">The committee settlement can be finalized once the trip's last round or night has passed.</p>
+        <% end %>
       </div>
     <% end %>
 

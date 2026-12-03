@@ -48,18 +48,24 @@ module Clubs
     end
 
     def complete
+      return redirect_to club_trip_path(current_club, @trip), alert: "Finalize #{@trip.name}'s expenses before marking it complete." unless @trip.completable?
+
       @trip.complete!
       redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is marked complete."
     end
 
     def settle
+      return redirect_to club_finances_path(current_club, trip_id: @trip.id), alert: "#{@trip.name} can't be finalized until its last round or night has passed." unless @trip.finalizable?
+
       @trip.settle!
-      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name} is settled; finances are locked."
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name}'s expenses are finalized; the committee settlement is ready."
     end
 
     def unsettle
+      return redirect_to club_finances_path(current_club, trip_id: @trip.id), alert: "#{@trip.name} is complete; its books can't be reopened." if @trip.completed?
+
       @trip.unsettle!
-      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name} is unsettled; finances can be edited."
+      redirect_to club_finances_path(current_club, trip_id: @trip.id), notice: "#{@trip.name}'s expenses are reopened for editing."
     end
 
     private

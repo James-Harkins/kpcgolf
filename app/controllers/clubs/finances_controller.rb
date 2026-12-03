@@ -19,7 +19,9 @@ module Clubs
       @nights = @trip.nights.order(:stay_on).to_a
       @rounds_by_date = @trip.rounds.index_by(&:plays_on)
 
-      return unless @trip.total_expenses.positive?
+      # The committee settlement only renders once the books are finalized (which can only
+      # happen after the trip is over). Until then the finances page shows a placeholder.
+      return unless @trip.settled?
 
       @breakdown = @trip.admin_cost_breakdown
       @settlements = @trip.admin_settlements

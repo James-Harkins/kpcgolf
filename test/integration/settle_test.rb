@@ -12,6 +12,9 @@ class SettleTest < ActionDispatch::IntegrationTest
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
 
     @trip = @club.trips.create!(name: "2026")
+    # A past night/round so the trip is over (ended?) and its books can be finalized.
+    @trip.nights.create!(stay_on: Date.current - 2, cost: 100)
+    @trip.rounds.create!(plays_on: Date.current - 2, cost: 80)
     @trip.activate!
     @gt = GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300)
   end
@@ -20,10 +23,23 @@ class SettleTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
-  test "completing a trip settles it" do
+  test "a trip cannot be completed until its expenses are finalized" do
     login(@owner_acct)
     patch complete_club_trip_path(@club, @trip)
-    assert @trip.reload.settled?
+    assert_not @trip.reload.completed?, "completion should be blocked until finalized"
+
+    @trip.settle! # finalize the books
+    patch complete_club_trip_path(@club, @trip)
+    assert @trip.reload.completed?, "completion is allowed once finalized"
+  end
+
+  test "a trip cannot be finalized until it is over" do
+    future = @club.trips.create!(name: "2099")
+    future.nights.create!(stay_on: Date.current + 1.month, cost: 100)
+    future.activate!
+    login(@owner_acct)
+    patch settle_club_trip_path(@club, future)
+    assert_not future.reload.settled?, "finalizing should be blocked before the trip ends"
   end
 
   test "a settled trip blocks payments until unsettled" do

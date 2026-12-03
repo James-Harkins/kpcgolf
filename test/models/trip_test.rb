@@ -13,12 +13,15 @@ class TripTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 6, 3), @trip.ends_on
   end
 
-  test "completable? only after the end date and only while not complete" do
+  test "completable? requires the trip to be over, finalized, and not already complete" do
     @trip.nights.create!(stay_on: Date.current + 2, cost: 100)
     assert_not @trip.completable?, "not completable before the end date"
 
     @trip.nights.update_all(stay_on: Date.current)
-    assert @trip.completable?, "completable once the end date has arrived"
+    assert_not @trip.completable?, "not completable until the books are finalized"
+
+    @trip.settle!
+    assert @trip.completable?, "completable once over and finalized"
 
     @trip.update!(completed: true)
     assert_not @trip.completable?, "not completable once already complete"
@@ -26,5 +29,15 @@ class TripTest < ActiveSupport::TestCase
 
   test "completable? is false with no itinerary" do
     assert_not @trip.completable?
+  end
+
+  test "ended? and finalizable? track the end date and the finalized state" do
+    assert_not @trip.ended?
+    assert_not @trip.finalizable?
+    @trip.nights.create!(stay_on: Date.current - 1, cost: 100)
+    assert @trip.ended?
+    assert @trip.finalizable?, "finalizable once the trip is over and not yet finalized"
+    @trip.settle!
+    assert_not @trip.finalizable?, "not finalizable once finalized"
   end
 end
