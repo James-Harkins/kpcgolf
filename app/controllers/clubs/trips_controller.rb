@@ -48,10 +48,10 @@ module Clubs
     end
 
     def complete
-      return redirect_to club_trip_path(current_club, @trip), alert: "Finalize #{@trip.name}'s expenses before marking it complete." unless @trip.completable?
+      return redirect_to club_dashboard_path(current_club), alert: "Finalize #{@trip.name}'s expenses before marking it complete." unless @trip.completable?
 
       @trip.complete!
-      redirect_to club_trip_path(current_club, @trip), notice: "#{@trip.name} is marked complete."
+      redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} is marked complete."
     end
 
     def settle
