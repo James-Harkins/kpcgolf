@@ -346,6 +346,11 @@ def build_parity_trip(club, owner, treasurer, creditor, other_admin, soldiers)
     rounds.each { |round| golfer.golfer_rounds.create!(round: round) }
     cost = KPC_2026_COSTS[idx]
     golfer_trip.update!(cost: cost, balance: cost) # forced to prod; itinerary math is not used here
+    # The trip already happened, so most golfers are paid up; two stragglers still owe. Payments
+    # do not affect the parity settlement (that keys off cost, not collected revenue).
+    paid = idx < 16 ? cost : cost / 3
+    golfer_trip.payments.create!(amount: paid, created_at: (trip.starts_on + 5).to_time) if paid.positive?
+    golfer_trip.recompute_balance!
   end
 
   expenses = [
