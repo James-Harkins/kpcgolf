@@ -44,8 +44,11 @@
             <% if admin %>
               <%= link_to "Finances", club_finances_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <%= link_to "Attendance", club_attendance_path(current_club, trip_id: trip.id), class: "btn-outline" %>
-              <%= link_to "Beds", club_trip_bed_assignments_path(current_club, trip), class: "btn-outline" %>
-              <%= link_to "Tournament", club_trip_tournament_path(current_club, trip), class: "btn-outline" %>
+              <%= gated_feature_link trip, :beds, "Beds", club_trip_bed_assignments_path(current_club, trip) %>
+              <%= gated_feature_link trip, :tournament, "Tournament", club_trip_tournament_path(current_club, trip) %>
+              <% if feature_locked?(trip, :email_automation) %>
+                <%= link_to "🔒 Email automation · Unlock", club_trip_unlock_path(current_club, trip, "email_automation"), class: "btn-outline" %>
+              <% end %>
               <%= link_to "Edit", edit_club_trip_path(current_club, trip), class: "btn-outline" %>
               <% if trip.completable? %>
                 <%= button_to "Mark complete", complete_club_trip_path(current_club, trip), method: :patch,
