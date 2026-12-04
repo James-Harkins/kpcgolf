@@ -96,7 +96,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
   test "the signup header shows the full date range, not just the start" do
     login(@member_acct)
     get club_trip_register_path(@club, @trip)
-    assert_match "June 1 to 3, 2026", response.body # nights Jun 1-2 => checkout Jun 3
+    assert_match "June 1 - 3, 2026", response.body # nights Jun 1-2 => checkout Jun 3
   end
 
   test "an a-la-carte round shows pay-the-course and adds nothing to the counter" do
