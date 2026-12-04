@@ -73,6 +73,26 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_no_match "comps your first night", response.body
   end
 
+  test "the signup form carries the live cost counter data" do
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "form[data-controller='signup-cost']"
+    assert_select "form[data-signup-cost-admin-value='false']"
+    assert_select "form[data-signup-cost-first-night-free-value='true']"
+    assert_select "form[data-signup-cost-night-count-value='2']"
+    assert_select "form[data-signup-cost-first-night-cost-value='100']"
+    assert_select "[data-signup-cost-target='total']"
+    assert_select "input[data-signup-cost-target='night'][data-cost='100']", count: 2
+    assert_match "Estimated cost", response.body
+  end
+
+  test "admins see the cost counter flagged as free" do
+    login(@owner_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "form[data-signup-cost-admin-value='true']"
+    assert_match "You ride free", response.body
+  end
+
   test "the registration form renders for a member" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     login(@member_acct)

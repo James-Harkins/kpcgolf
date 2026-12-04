@@ -10,7 +10,11 @@
       <% if admin %> · you ride free as <%= current_golfer.role %><% end %>
     </p>
 
-    <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6" do %>
+    <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6",
+          data: { controller: "signup-cost", signup_cost_admin_value: admin,
+                  signup_cost_first_night_free_value: @trip.first_night_free?,
+                  signup_cost_first_night_cost_value: (@nights.first&.cost || 0),
+                  signup_cost_night_count_value: @nights.size } do %>
       <% if @nights.any? %>
         <fieldset>
           <legend class="font-bold">Nights</legend>
@@ -20,7 +24,8 @@
               <% full = @full_night_ids.include?(night.id) %>
               <label class="subcard flex items-center justify-between <%= "opacity-60" if full %>">
                 <span class="flex items-center gap-3">
-                  <%= check_box_tag "nights[]", night.id, false, disabled: full, class: "rounded border-stone-300" %>
+                  <%= check_box_tag "nights[]", night.id, false, disabled: full, class: "rounded border-stone-300",
+                        data: { signup_cost_target: "night", cost: night.cost.to_i, action: "signup-cost#refresh" } %>
                   <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
                   <% if full %><span class="badge-warn">Full</span><% end %>
                 </span>
@@ -38,7 +43,8 @@
             <% @rounds.each do |round| %>
               <label class="subcard flex items-center justify-between">
                 <span class="flex items-center gap-3">
-                  <%= check_box_tag "rounds[]", round.id, false, class: "rounded border-stone-300" %>
+                  <%= check_box_tag "rounds[]", round.id, false, class: "rounded border-stone-300",
+                        data: { signup_cost_target: "round", cost: round.cost.to_i, action: "signup-cost#refresh" } %>
                   <span>
                     <span class="font-medium"><%= round.course&.name || "Round" %></span>
                     <span class="block text-sm text-stone-500">
@@ -68,6 +74,10 @@
       <% end %>
 
       <% if @nights.any? || @rounds.any? %>
+        <div class="sticky bottom-0 -mx-6 flex items-center justify-between border-t border-stone-200 bg-white px-6 py-3">
+          <span class="text-sm text-stone-500"><%= admin ? "You ride free" : "Estimated cost" %></span>
+          <span class="text-xl font-black tracking-tight" data-signup-cost-target="total">$0</span>
+        </div>
         <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
           <%= submit_tag "Sign me up", class: "btn-primary" %>
           <%= submit_tag "Whole Enchilada 🌯", name: "full_trip", value: "1", class: "btn-outline",
