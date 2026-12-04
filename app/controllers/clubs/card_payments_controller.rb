@@ -33,7 +33,12 @@ module Clubs
       )
       redirect_to session.url, allow_other_host: true
     rescue Stripe::StripeError => e
-      redirect_to club_dashboard_path(current_club), alert: "Card payment is unavailable right now: #{e.message}"
+      # Keep Stripe's raw message (which can name the connected account id) out of the
+      # golfer-facing flash; log it for the operator instead. A rejected or not-yet-chargeable
+      # Connect account lands here, so the golfer can still fall back to Venmo/PayPal.
+      Rails.logger.error("Card payment start failed on club #{current_club.id}: #{e.class}: #{e.message}")
+      redirect_to club_dashboard_path(current_club),
+        alert: "Card payment couldn't be started. Please use another payment method or try again later."
     end
 
     private

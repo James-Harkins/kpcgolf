@@ -81,6 +81,18 @@ class ConnectPaymentsTest < ActionDispatch::IntegrationTest
     assert_equal @gt.id, captured[:params][:metadata][:golfer_trip_id]
   end
 
+  test "a Stripe error starting a card payment fails gracefully without leaking the account id" do
+    connect_club!
+    login(@member_acct)
+    raiser = ->(*) { raise Stripe::StripeError.new("provided key does not have access to account 'acct_1'") }
+    stub_method(Stripe::Checkout::Session, :create, raiser) do
+      post card_payment_club_golfer_trip_path(@club, @gt)
+    end
+    assert_redirected_to club_dashboard_path(@club)
+    assert_match(/couldn't be started/i, flash[:alert])
+    assert_no_match(/acct_1/, flash[:alert])
+  end
+
   test "a golfer cannot start a payment against another golfer's reservation" do
     connect_club!
     other = Golfer.create!(account: Account.create!(first_name: "Bobby", email: "b@dimeo.test", password: @pw), club: @club, role: :default)

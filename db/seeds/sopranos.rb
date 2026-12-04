@@ -86,7 +86,12 @@ def add_membership(account, club, role, nickname)
 end
 
 def connect_stripe(club)
-  club.update!(stripe_account_id: "acct_demo_#{club.slug}", stripe_charges_enabled: true)
+  # The demo id is a placeholder: it makes the Pay-by-card button appear but cannot
+  # actually charge (Stripe rejects the key for an account it doesn't own, which the
+  # controller now handles gracefully). To exercise a real direct charge end to end,
+  # set STRIPE_TEST_CONNECT_ACCOUNT to a chargeable test Connect account id.
+  account_id = ENV.fetch("STRIPE_TEST_CONNECT_ACCOUNT", "acct_demo_#{club.slug}")
+  club.update!(stripe_account_id: account_id, stripe_charges_enabled: true)
 end
 
 # --- Itinerary / house / bed helpers ---
