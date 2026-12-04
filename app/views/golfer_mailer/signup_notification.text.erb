@@ -1,6 +1,6 @@
 New signup
 
-<%= @golfer.display_name %> (<%= @golfer.email %>) just signed up for <%= @trip.name %>.
+<%= @golfer.email_name %> (<%= @golfer.email %>) just signed up for <%= @trip.name %>.
 
 Nights: <%= @nights.any? ? @nights.map { |n| n.stay_on.strftime("%b %-d") }.join(", ") : "none" %>
 Rounds: <%= @rounds.any? ? @rounds.map { |r| r.plays_on.strftime("%b %-d") }.join(", ") : "none" %>

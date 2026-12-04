@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "💸", heading: "Deposit due soon", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @golfer.display_name %></strong>, your 50% deposit for <strong><%= @trip.name %></strong> is due <strong><%= @due_date.strftime("%B %-d") %></strong>. Paying by the deadline locks in your bed priority, so get it in before then.
+  Hey <strong><%= @golfer.email_name %></strong>, your 50% deposit for <strong><%= @trip.name %></strong> is due <strong><%= @due_date.strftime("%B %-d") %></strong>. Paying by the deadline locks in your bed priority, so get it in before then.
 </p>
 
 <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">

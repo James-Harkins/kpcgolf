@@ -1,6 +1,6 @@
 No full-week beds left
 
-Hey <%= @admin.display_name %>, a signup just took <%= @trip.name %> to zero open full-week beds. <%= @registered_count %> golfers are registered. <% if @any_open %>Some individual nights still have room, so partial-stay golfers can still get in.<% else %>Every night is now full.<% end %>
+Hey <%= @admin.email_name %>, a signup just took <%= @trip.name %> to zero open full-week beds. <%= @registered_count %> golfers are registered. <% if @any_open %>Some individual nights still have room, so partial-stay golfers can still get in.<% else %>Every night is now full.<% end %>
 
 Open beds by night:
 <% @open_by_night.each do |night, open| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= open.positive? ? "#{open} open" : "full" %>

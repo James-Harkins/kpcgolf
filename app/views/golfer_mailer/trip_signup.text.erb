@@ -1,6 +1,6 @@
 You're in!
 
-Hey <%= @golfer.display_name %>, you're locked in for <%= @trip.name %>. Here's what you signed up for:
+Hey <%= @golfer.email_name %>, you're locked in for <%= @trip.name %>. Here's what you signed up for:
 <%= render "self_lodging", audience: :golfer %><% if @nights.any? %>
 Nights:
 <% @nights.each do |night| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= money(night.cost) %>

@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "🛏️", heading: "No full-week beds left", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @admin.display_name %></strong>, a signup just took <strong><%= @trip.name %></strong> to zero open full-week beds. <%= @registered_count %> golfers are registered.
+  Hey <strong><%= @admin.email_name %></strong>, a signup just took <strong><%= @trip.name %></strong> to zero open full-week beds. <%= @registered_count %> golfers are registered.
   <% if @any_open %>
     Some individual nights still have room, so partial-stay golfers can still get in.
   <% else %>

@@ -1,6 +1,6 @@
 Deposit due soon
 
-Hey <%= @golfer.display_name %>, your 50% deposit for <%= @trip.name %> is due <%= @due_date.strftime("%B %-d") %>. Paying by the deadline locks in your bed priority, so get it in before then.
+Hey <%= @golfer.email_name %>, your 50% deposit for <%= @trip.name %> is due <%= @due_date.strftime("%B %-d") %>. Paying by the deadline locks in your bed priority, so get it in before then.
 
 Deposit: <%= money(@deposit_amount) %>
 Paid so far: <%= money(@paid_so_far) %>

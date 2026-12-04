@@ -14,7 +14,7 @@ class GolferMailer < ApplicationMailer
     assign_context(golfer_trip)
     load_itinerary
     @finances_url = club_finances_url(@club, trip_id: @trip.id)
-    mail(to: @admin.email, subject: "#{@golfer.display_name} signed up for #{@trip.name}")
+    mail(to: @admin.email, subject: "#{@golfer.email_name} signed up for #{@trip.name}")
   end
 
   # Sent to a golfer when a payment is recorded against their balance.
@@ -44,6 +44,7 @@ class GolferMailer < ApplicationMailer
   def welcome(account, club, token)
     @account = account
     @club = club
+    @greeting = club.golfers.find_by(account_id: account.id)&.email_name || account.first_name
     @set_password_url = edit_password_reset_url(token)
     mail(to: account.email, subject: "You're in #{club.name} on KPC")
   end
@@ -51,6 +52,7 @@ class GolferMailer < ApplicationMailer
   # Sent when someone requests a password reset.
   def password_reset(account, token)
     @account = account
+    @greeting = account.golfers.order(:id).first&.email_name || account.first_name
     @reset_url = edit_password_reset_url(token)
     mail(to: account.email, subject: "Reset your KPC password")
   end

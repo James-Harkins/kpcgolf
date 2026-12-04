@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "⛳", heading: "One month to go", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @golfer.display_name %></strong>, <strong><%= @trip.name %></strong> is one month out. You're all paid up, so there's nothing left to do but show up. Here's your itinerary:
+  Hey <strong><%= @golfer.email_name %></strong>, <strong><%= @trip.name %></strong> is one month out. You're all paid up, so there's nothing left to do but show up. Here's your itinerary:
 </p>
 
 <%= render "itinerary" %>

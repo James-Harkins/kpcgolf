@@ -1,6 +1,6 @@
 Payment received
 
-Hey <%= @golfer.display_name %>, we logged your payment.
+Hey <%= @golfer.email_name %>, we logged your payment.
 
 Payment received: <%= money(@payment.amount) %>
 Remaining balance: <%= money(@golfer_trip.balance) %>

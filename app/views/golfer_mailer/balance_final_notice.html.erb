@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "⏰", heading: "One week out", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @golfer.display_name %></strong>, <strong><%= @trip.name %></strong> is a week away and your balance is still open. Please square up before we leave. Here's your itinerary:
+  Hey <strong><%= @golfer.email_name %></strong>, <strong><%= @trip.name %></strong> is a week away and your balance is still open. Please square up before we leave. Here's your itinerary:
 </p>
 
 <%= render "itinerary" %>

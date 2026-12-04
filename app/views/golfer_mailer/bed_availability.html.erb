@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "🛏️", heading: "Beds are going", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @golfer.display_name %></strong>,
+  Hey <strong><%= @golfer.email_name %></strong>,
   <% if @open_spots.positive? %>
     there <%= @open_spots == 1 ? "is" : "are" %> still <strong><%= @open_spots %> full-week <%= 'bed'.pluralize(@open_spots) %></strong> open for <strong><%= @trip.name %></strong>. Beds go by deposit priority, so sign up and get yours in to claim a good one.
   <% elsif @any_open %>

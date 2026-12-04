@@ -34,6 +34,11 @@ class Golfer < ApplicationRecord
     nickname.presence || name
   end
 
+  # Emails address a golfer by nickname only, never their legal first/last name.
+  def email_name
+    nickname.presence || account.first_name
+  end
+
   # --- Cost calculation (ported from ~/kpc Golfer) ---
   # Gross = attended night costs + attended round costs, filtered to one trip.
   # Full-trip golfers get the first night comped.

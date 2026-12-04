@@ -1,6 +1,6 @@
 Beds are going
 
-Hey <%= @golfer.display_name %>, <% if @open_spots.positive? %>there <%= @open_spots == 1 ? "is" : "are" %> still <%= @open_spots %> full-week <%= 'bed'.pluralize(@open_spots) %> open for <%= @trip.name %>. Beds go by deposit priority, so sign up to claim a good one.<% elsif @any_open %>the house is full for the whole week on <%= @trip.name %>, but some individual nights still have room.<% else %>the house is full for <%= @trip.name %>. We'll let you know if a spot opens up.<% end %>
+Hey <%= @golfer.email_name %>, <% if @open_spots.positive? %>there <%= @open_spots == 1 ? "is" : "are" %> still <%= @open_spots %> full-week <%= 'bed'.pluralize(@open_spots) %> open for <%= @trip.name %>. Beds go by deposit priority, so sign up to claim a good one.<% elsif @any_open %>the house is full for the whole week on <%= @trip.name %>, but some individual nights still have room.<% else %>the house is full for <%= @trip.name %>. We'll let you know if a spot opens up.<% end %>
 
 Open beds by night:
 <% @open_by_night.each do |night, open| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= open.positive? ? "#{open} open" : "full" %>

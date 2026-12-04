@@ -1,7 +1,7 @@
 <%= render "card_top", emoji: "⛳", heading: "You're in!", subheading: @trip.name %>
 
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
-  Hey <strong><%= @golfer.display_name %></strong>, you're locked in for <strong><%= @trip.name %></strong>. Here's what you signed up for:
+  Hey <strong><%= @golfer.email_name %></strong>, you're locked in for <strong><%= @trip.name %></strong>. Here's what you signed up for:
 </p>
 
 <%= render "self_lodging", audience: :golfer %>
