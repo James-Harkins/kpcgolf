@@ -4,6 +4,8 @@
   Hey <strong><%= @golfer.display_name %></strong>, you're locked in for <strong><%= @trip.name %></strong>. Here's what you signed up for:
 </p>
 
+<%= render "self_lodging", audience: :golfer %>
+
 <% if @nights.any? %>
   <h3 style="color:#047857; font-size:13px; text-transform:uppercase; letter-spacing:1.5px; margin:0 0 8px; padding-bottom:6px; border-bottom:2px solid #047857;">Nights</h3>
   <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
@@ -38,8 +40,6 @@
 <% if @golfer_trip.is_full_trip %>
   <p style="color:#777777; font-size:13px; font-style:italic; margin:6px 0 0;">Whole Enchilada: your first night is comped.</p>
 <% end %>
-
-<%= render "self_lodging", audience: :golfer %>
 
 <%= render "pay_instructions" %>
 

@@ -37,6 +37,26 @@ class AttendanceTest < ActionDispatch::IntegrationTest
     assert_match "Expenses", response.body
   end
 
+  test "the self-lodging heading uses his for one golfer and their for several" do
+    @trip.houses.create!(name: "Main").bedrooms.create!(name: "R1").beds.create!(capacity: 1, rank: 1)
+    round = @trip.rounds.create!(plays_on: Date.new(2026, 6, 1), cost: 50) # @member already fills 6/1
+
+    solo = Golfer.create!(account: Account.create!(first_name: "Solo", email: "solo@example.com", password: @pw), club: @club, role: :default)
+    GolferTrip.create!(golfer: solo, trip: @trip, cost: 50, balance: 50)
+    solo.golfer_rounds.create!(round: round) # plays the round, books no night
+
+    login(@owner_acct)
+    get club_attendance_path(@club, trip_id: @trip.id)
+    assert_match "Arranging his own lodging", response.body
+
+    second = Golfer.create!(account: Account.create!(first_name: "Duo", email: "duo@example.com", password: @pw), club: @club, role: :default)
+    GolferTrip.create!(golfer: second, trip: @trip, cost: 50, balance: 50)
+    second.golfer_rounds.create!(round: round)
+
+    get club_attendance_path(@club, trip_id: @trip.id)
+    assert_match "Arranging their own lodging", response.body
+  end
+
   test "a default golfer cannot view attendance" do
     login(@member_acct)
     get club_attendance_path(@club, trip_id: @trip.id)

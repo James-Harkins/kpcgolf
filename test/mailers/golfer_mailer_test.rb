@@ -117,7 +117,7 @@ class GolferMailerTest < ActionMailer::TestCase
     admin = Golfer.create!(account: Account.create!(first_name: "Carm", email: "carm2@example.com", password: "longenoughpass1"), club: @club, role: :admin)
     mail = GolferMailer.signup_notification(admin, gt)
     body = mail.html_part.body.decoded
-    assert_match "is arranging their own lodging", body
+    assert_match "is arranging his own lodging", body
     assert_match "Selfie", body
   end
 
