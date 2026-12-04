@@ -8,7 +8,7 @@ Open full-week beds: <%= @open_spots %>
 Unregistered golfers on the list: <%= @recipient_count %>
 
 Open beds by night:
-<% @open_by_night.each do |night, open| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= open.positive? ? "#{open} open" : "full" %>
+<% @open_by_night.each do |night, balance| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= balance.negative? ? "#{balance.abs} over capacity" : (balance.positive? ? "#{balance} open" : "full") %>
 <% end %>
 Bed assignments: <%= @bed_assignments_url %>
 

@@ -155,16 +155,24 @@ class Trip < ApplicationRecord
     beds.sum(:capacity)
   end
 
-  # A golfer marked reserved_all_week holds their spot every night, attending or not;
-  # everyone else holds one only on the nights they attend.
-  def open_bed_spots_by_night
+  # Signed free spots per night: negative means the night is oversubscribed. A golfer marked
+  # reserved_all_week holds a spot every night; everyone else only on the nights they attend.
+  # Nights can go over capacity because owners/admins are exempt from the full-night block, so
+  # the admin bed views surface the shortfall instead of masking it.
+  def bed_balance_by_night
     total          = total_bed_spots
     reserved       = golfer_trips.where(reserved_all_week: true)
     reserved_count = reserved.count
     counts = GolferNight.where(night_id: nights.select(:id))
                         .where.not(golfer_id: reserved.select(:golfer_id))
                         .group(:night_id).count
-    nights.order(:stay_on).map { |night| [ night, [ total - reserved_count - counts.fetch(night.id, 0), 0 ].max ] }
+    nights.order(:stay_on).map { |night| [ night, total - reserved_count - counts.fetch(night.id, 0) ] }
+  end
+
+  # Free spots per night, floored at 0 (an oversubscribed night reads as full). Drives
+  # full_night_ids and the signup/availability logic.
+  def open_bed_spots_by_night
+    bed_balance_by_night.map { |night, balance| [ night, [ balance, 0 ].max ] }
   end
 
   # Beds a full-week guest could still take: the tightest night decides. 0 means no bed

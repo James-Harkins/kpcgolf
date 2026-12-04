@@ -105,6 +105,17 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_match "/c/#{@club.slug}/trips/#{@trip.id}/bed_assignments", mail.html_part.body.decoded
   end
 
+  test "bed_count_report flags an oversubscribed night as over capacity" do
+    @trip.houses.create!(name: "H").bedrooms.create!(name: "B").beds.create!(capacity: 1, rank: 1)
+    # @golfer already occupies @night; a reserved admin on top pushes it over the single spot.
+    admin = Golfer.create!(account: Account.create!(first_name: "Sil", email: "sil2@example.com", password: "longenoughpass1"), club: @club, role: :admin)
+    GolferTrip.create!(golfer: admin, trip: @trip, reserved_all_week: true, cost: 0, balance: 0)
+
+    mail = GolferMailer.bed_count_report(admin, @trip)
+    assert_match "over capacity", mail.html_part.body.decoded
+    assert_match "over capacity", mail.text_part.body.decoded
+  end
+
   test "trip_signup warns the golfer when they are self-lodging on a full night" do
     gt = self_lodging_gt
     mail = GolferMailer.trip_signup(gt)

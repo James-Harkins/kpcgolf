@@ -20,6 +20,7 @@ module Clubs
       return redirect_to(club_trip_register_path(current_club, @trip), alert: reason) if reason
 
       had_open_spots = @trip.open_bed_spots.positive?
+      full_warning = admin_full_night_warning # computed before the signup fills a spot
 
       golfer_trip = nil
       ActiveRecord::Base.transaction do
@@ -31,6 +32,7 @@ module Clubs
 
       send_signup_emails(golfer_trip)
       @trip.send_bed_alerts(had_open_spots)
+      flash[:alert] = full_warning if full_warning
       redirect_to club_dashboard_path(current_club), notice: "You're signed up for #{@trip.name}."
     end
 
@@ -95,6 +97,18 @@ module Clubs
 
       names = clashing.map { |n| n.stay_on&.strftime("%A, %b %-d") || "a night" }
       "#{names.to_sentence} #{clashing.one? ? 'is' : 'are'} full. Please pick other nights."
+    end
+
+    # Owners/admins bypass the full-night block, so when one claims a spot on a night that was
+    # already full, warn them that the house is now over capacity there (to resolve in Beds).
+    def admin_full_night_warning
+      return nil unless current_golfer.admin_or_owner?
+
+      clashing = @trip.nights.where(id: @trip.full_night_ids & selected_night_ids).order(:stay_on)
+      return nil if clashing.empty?
+
+      names = clashing.map { |n| n.stay_on&.strftime("%A, %b %-d") || "a night" }
+      "Heads up: #{names.to_sentence} #{clashing.one? ? 'was' : 'were'} already full, so the house is now over capacity. Sort out beds on the Beds page."
     end
 
     def selected_night_ids

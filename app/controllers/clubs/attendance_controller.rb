@@ -12,7 +12,7 @@ module Clubs
       @calendar = @trip.attendance_calendar
 
       @show_open_beds = !@trip.completed? && @trip.total_bed_spots.positive?
-      @open_beds_by_night = @trip.open_bed_spots_by_night if @show_open_beds
+      @bed_balance_by_night = @trip.bed_balance_by_night if @show_open_beds
 
       # Golfers playing a round on a full night with no bed; they arrange their own lodging.
       @self_lodging = @trip.self_lodging_golfer_trips

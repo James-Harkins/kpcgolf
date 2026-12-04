@@ -168,6 +168,18 @@ class BedLogicTest < ActiveSupport::TestCase
     assert_equal [ @n1.stay_on ], result.first.last
   end
 
+  test "bed_balance_by_night goes negative when a night is oversubscribed" do
+    @bedroom.beds.create!(description: "King", capacity: 1, rank: 1) # 1 spot total
+    register(make_golfer, nights: [ @n1 ])                             # fills night 1
+    admin = make_golfer(role: :owner)
+    register(admin, nights: [ @n1 ], reserved: true)                   # exempt, pushes night 1 over
+
+    balance = @trip.bed_balance_by_night.to_h
+    assert_equal(-1, balance[@n1], "night 1 is oversubscribed by one")
+    assert_equal 0, @trip.open_bed_spots_by_night.to_h[@n1], "the floored view still reads full"
+    assert_includes @trip.full_night_ids, @n1.id, "an oversubscribed night still counts as full"
+  end
+
   test "a golfer_trip rejects a bed from another trip" do
     other_trip = @club.trips.create!(name: "Other")
     other_bed = other_trip.houses.create!(name: "H").bedrooms.create!(name: "B").beds.create!(description: "X", capacity: 1, rank: 1)

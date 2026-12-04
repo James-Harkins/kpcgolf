@@ -22,19 +22,21 @@
         <table class="mt-3 w-full text-center text-sm">
           <thead>
             <tr class="text-stone-500">
-              <% @open_beds_by_night.each do |night, _open| %>
+              <% @bed_balance_by_night.each do |night, _bal| %>
                 <th class="px-2 py-1 font-semibold whitespace-nowrap"><%= night.stay_on.strftime("%a %-m/%-d") %></th>
               <% end %>
             </tr>
           </thead>
           <tbody>
             <tr>
-              <% @open_beds_by_night.each do |_night, open| %>
+              <% @bed_balance_by_night.each do |_night, bal| %>
                 <td class="px-2 py-2">
-                  <% if open.zero? %>
+                  <% if bal.negative? %>
+                    <span class="rounded bg-red-100 px-2 py-1 text-xs font-semibold uppercase text-red-700"><%= bal.abs %> over</span>
+                  <% elsif bal.zero? %>
                     <span class="rounded bg-stone-200 px-2 py-1 text-xs font-semibold uppercase text-stone-500">Full</span>
                   <% else %>
-                    <span class="text-lg font-black <%= open == 1 ? "text-amber-600" : "text-emerald-700" %>"><%= open %></span>
+                    <span class="text-lg font-black <%= bal == 1 ? "text-amber-600" : "text-emerald-700" %>"><%= bal %></span>
                   <% end %>
                 </td>
               <% end %>

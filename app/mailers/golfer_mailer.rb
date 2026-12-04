@@ -123,7 +123,7 @@ class GolferMailer < ApplicationMailer
     @recipient_count     = trip.bed_alert_recipients.count
     @total_spots         = trip.total_bed_spots
     @open_spots          = trip.open_bed_spots
-    @open_by_night       = trip.open_bed_spots_by_night
+    @open_by_night       = trip.bed_balance_by_night
     @bed_assignments_url = club_trip_bed_assignments_url(@club, @trip)
     mail(to: @admin.email, subject: "Weekly bed count: #{@open_spots} full-week #{'bed'.pluralize(@open_spots)} open for #{@trip.name}")
   end

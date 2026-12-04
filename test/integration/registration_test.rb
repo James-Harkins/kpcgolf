@@ -163,6 +163,20 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert gt.reserved_all_week
   end
 
+  test "an owner who signs onto an already-full night gets an over-capacity warning" do
+    @trip.houses.create!(name: "H").bedrooms.create!(name: "B").beds.create!(capacity: 1, rank: 1)
+    GolferTrip.create!(golfer: @member, trip: @trip, cost: 100, balance: 100)
+    @member.golfer_nights.create!(night: @n1) # fills the only spot on night 1
+    assert_includes @trip.full_night_ids, @n1.id
+
+    login(@owner_acct)
+    post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ] }
+    assert_redirected_to club_dashboard_path(@club)
+    follow_redirect!
+    assert_match "over capacity", response.body # the owner is exempt but warned
+    assert @owner.golfer_trips.exists?(trip: @trip), "the signup still goes through"
+  end
+
   test "registration is closed until the trip has nights or rounds" do
     @trip.nights.destroy_all
     @trip.rounds.destroy_all
