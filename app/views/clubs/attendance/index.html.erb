@@ -60,23 +60,32 @@
       </div>
     <% end %>
 
-    <div class="mt-6 border-t border-stone-100 pt-6">
-      <h2 class="font-bold">Who's in</h2>
-      <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: @trip %></div>
-    </div>
-
-    <div class="mt-6 border-t border-stone-100 pt-6">
-      <h2 class="font-bold">By day</h2>
-      <div class="mt-4 space-y-3">
-        <% @calendar.each do |day| %>
-          <div class="subcard">
-            <p class="font-semibold text-stone-800"><%= day[:date].strftime("%A, %B %-d") %></p>
-            <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">House (<%= day[:house_list].size %>):</span> <%= day[:house_list].any? ? day[:house_list].join(", ") : "no one yet" %></p>
-            <% unless day[:round_list].nil? %>
-              <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">Round (<%= day[:round_list].size %>):</span> <%= day[:round_list].any? ? day[:round_list].join(", ") : "no one yet" %></p>
-            <% end %>
-          </div>
+    <div class="mt-6 border-t border-stone-100 pt-6" data-controller="tabs">
+      <div class="flex flex-wrap gap-1 border-b border-stone-200">
+        <% [ [ "calendar", "Calendar" ], [ "day-lists", "Day Lists" ] ].each do |name, label| %>
+          <button type="button" data-tabs-target="tab" data-tab="<%= name %>" data-action="tabs#select"
+                  class="cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">
+            <%= label %>
+          </button>
         <% end %>
+      </div>
+
+      <div data-tabs-target="panel" data-tab="calendar" class="hidden pt-5">
+        <%= render "clubs/shared/attendance_grid", trip: @trip %>
+      </div>
+
+      <div data-tabs-target="panel" data-tab="day-lists" class="hidden pt-5">
+        <div class="space-y-3">
+          <% @calendar.each do |day| %>
+            <div class="subcard">
+              <p class="font-semibold text-stone-800"><%= day[:date].strftime("%A, %B %-d") %></p>
+              <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">House (<%= day[:house_list].size %>):</span> <%= day[:house_list].any? ? day[:house_list].join(", ") : "no one yet" %></p>
+              <% unless day[:round_list].nil? %>
+                <p class="mt-1 text-sm text-stone-600"><span class="font-medium text-stone-700">Round (<%= day[:round_list].size %>):</span> <%= day[:round_list].any? ? day[:round_list].join(", ") : "no one yet" %></p>
+              <% end %>
+            </div>
+          <% end %>
+        </div>
       </div>
     </div>
   <% end %>

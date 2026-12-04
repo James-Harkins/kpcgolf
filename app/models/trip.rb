@@ -17,7 +17,13 @@ class Trip < ApplicationRecord
   belongs_to :captain_a, class_name: "Golfer", optional: true
   belongs_to :captain_b, class_name: "Golfer", optional: true
 
+  # The treasurer who collected this trip's golfer revenue. Optional: it falls back to the
+  # club treasurer, so a club that keeps the same treasurer never sets it, while one whose
+  # treasurer rotates per year sets it per trip without rewriting past trips' settlements.
+  belongs_to :treasurer, class_name: "Golfer", optional: true
+
   validates :name, presence: true
+  validate :treasurer_is_a_club_admin
 
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is
   # intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
@@ -365,6 +371,12 @@ class Trip < ApplicationRecord
     end
   end
 
+  # The treasurer credited with collecting this trip's golfer revenue in the committee
+  # settlement: the trip's own treasurer if set, otherwise the club default.
+  def settlement_treasurer
+    treasurer || club.treasurer
+  end
+
   # What the committee is out of pocket after golfer revenue: positive = a shortfall the
   # committee covers, negative = a surplus they share back.
   def admin_net_deficit
@@ -374,7 +386,7 @@ class Trip < ApplicationRecord
   # Each committee member's fair share of the net cost, what they actually paid (the
   # treasurer's figure offset by the golfer revenue they collected), and their balance.
   def admin_cost_breakdown
-    treasurer = club.treasurer
+    treasurer = settlement_treasurer
     members = club.committee.includes(:account).to_a
       .sort_by { |g| [ g.id == treasurer&.id ? 0 : 1, g.display_name.to_s.downcase ] }
     return [] if members.empty?
@@ -424,6 +436,17 @@ class Trip < ApplicationRecord
         house_list: night.golfer_nights.includes(:golfer).map { |gn| gn.golfer.display_name }.sort,
         round_list: round ? round.golfer_rounds.includes(:golfer).map { |gr| gr.golfer.display_name }.sort : nil
       }
+    end
+  end
+
+  private
+
+  # The per-trip treasurer must be an admin or owner of this trip's club (guards a forged id).
+  def treasurer_is_a_club_admin
+    return if treasurer.nil?
+
+    unless treasurer.club_id == club_id && treasurer.admin_or_owner?
+      errors.add(:treasurer, "must be an admin of this club")
     end
   end
 end

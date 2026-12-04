@@ -20,7 +20,11 @@
       <li class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
         <div class="min-w-0">
           <p class="font-semibold text-stone-800">
-            <%= member.display_name %>
+            <% if member.nickname.present? %>
+              <%= [ member.account.first_name, "\"#{member.nickname}\"", member.account.last_name ].compact_blank.join(" ") %>
+            <% else %>
+              <%= member.name %>
+            <% end %>
             <% if member == current_golfer %><span class="text-sm font-normal text-stone-500">(you)</span><% end %>
           </p>
           <p class="text-sm text-stone-500"><%= member.email %></p>

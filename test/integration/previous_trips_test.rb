@@ -25,7 +25,7 @@ class PreviousTripsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_match "Pebble 2024", response.body
     assert_match "Revenue", response.body
-    assert_select "h3", text: "Expenses"
+    assert_select "button", text: "Expenses"
     assert_match "House", response.body            # the expense line
     assert_no_match "Settle up", response.body     # the settle-up box is gone
   end

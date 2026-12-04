@@ -41,8 +41,7 @@
             </div>
           <% else %>
           <% s = trip.trip_financial_summary %>
-          <% has_expenses = trip.total_expenses.positive? %>
-          <% breakdown = has_expenses ? trip.admin_cost_breakdown : [] %>
+          <% breakdown = trip.total_expenses.positive? ? trip.admin_cost_breakdown : [] %>
           <% if s %>
             <div class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               <%= stat.call("Revenue", money(s.total_revenue)) %>
@@ -55,49 +54,61 @@
             <p class="text-sm text-stone-600">No financial snapshot was captured for this trip.</p>
           <% end %>
 
-          <% if breakdown.any? %>
-            <div class="mt-6 border-t border-stone-100 pt-6">
-              <h3 class="font-bold">Committee settlement</h3>
-              <ul class="mt-3 divide-y divide-stone-100">
-                <% breakdown.each do |b| %>
-                  <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
-                    <span class="text-sm text-stone-800">
-                      <%= b[:golfer].display_name %>
-                      <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
-                    </span>
-                    <span class="text-sm text-stone-600">
-                      paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
-                      <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
-                      <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
-                      <% else %><span class="text-stone-500">even</span><% end %>
-                    </span>
-                  </li>
-                <% end %>
-              </ul>
+          <div class="mt-6 border-t border-stone-100 pt-6" data-controller="tabs">
+            <div class="flex flex-wrap gap-1 border-b border-stone-200">
+              <% [ [ "settle-t#{trip.id}", "Committee settlement" ], [ "exp-t#{trip.id}", "Expenses" ], [ "att-t#{trip.id}", "Attendance" ] ].each do |name, label| %>
+                <button type="button" data-tabs-target="tab" data-tab="<%= name %>" data-action="tabs#select"
+                        class="cursor-pointer border-b-2 border-transparent px-4 py-2 text-sm font-semibold text-stone-500 hover:text-stone-700">
+                  <%= label %>
+                </button>
+              <% end %>
             </div>
-          <% end %>
 
-          <% if trip.expenses.any? %>
-            <div class="mt-6 border-t border-stone-100 pt-6">
-              <h3 class="font-bold">Expenses</h3>
-              <ul class="mt-3 divide-y divide-stone-100">
-                <% trip.expenses.includes(:golfer).order(amount: :desc, id: :asc).each do |expense| %>
-                  <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
-                    <div>
-                      <p class="font-medium text-stone-800"><%= expense.description %><% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %></p>
-                      <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
-                    </div>
-                    <span class="font-semibold"><%= money(expense.amount) %></span>
-                  </li>
-                <% end %>
-              </ul>
-              <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= money(trip.total_expenses) %></p>
+            <div data-tabs-target="panel" data-tab="settle-t<%= trip.id %>" class="hidden pt-5">
+              <% if breakdown.any? %>
+                <ul class="divide-y divide-stone-100">
+                  <% breakdown.each do |b| %>
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+                      <span class="text-sm text-stone-800">
+                        <%= b[:golfer].display_name %>
+                        <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
+                      </span>
+                      <span class="text-sm text-stone-600">
+                        paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
+                        <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
+                        <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
+                        <% else %><span class="text-stone-500">even</span><% end %>
+                      </span>
+                    </li>
+                  <% end %>
+                </ul>
+              <% else %>
+                <p class="text-sm text-stone-600">No committee expenses to settle for this trip.</p>
+              <% end %>
             </div>
-          <% end %>
 
-          <div class="mt-6 border-t border-stone-100 pt-6">
-            <h3 class="font-bold">Attendance</h3>
-            <div class="mt-4"><%= render "clubs/shared/attendance_grid", trip: trip %></div>
+            <div data-tabs-target="panel" data-tab="exp-t<%= trip.id %>" class="hidden pt-5">
+              <% if trip.expenses.any? %>
+                <ul class="divide-y divide-stone-100">
+                  <% trip.expenses.includes(:golfer).order(amount: :desc, id: :asc).each do |expense| %>
+                    <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
+                      <div>
+                        <p class="font-medium text-stone-800"><%= expense.description %><% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %></p>
+                        <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
+                      </div>
+                      <span class="font-semibold"><%= money(expense.amount) %></span>
+                    </li>
+                  <% end %>
+                </ul>
+                <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= money(trip.total_expenses) %></p>
+              <% else %>
+                <p class="text-sm text-stone-600">No expenses were recorded for this trip.</p>
+              <% end %>
+            </div>
+
+            <div data-tabs-target="panel" data-tab="att-t<%= trip.id %>" class="hidden pt-5">
+              <%= render "clubs/shared/attendance_grid", trip: trip %>
+            </div>
           </div>
           <% end %>
         </div>

@@ -75,7 +75,7 @@ module Clubs
     end
 
     def trip_params
-      params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :first_night_free)
+      params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :first_night_free, :treasurer_id)
     end
   end
 end

@@ -44,6 +44,29 @@ class ExpenseSettlementTest < ActiveSupport::TestCase
     assert_equal [ @a, @owner ].to_set, settlements.map { |s| s[:payee] }.to_set
   end
 
+  test "settlement falls back to the club treasurer when the trip has none" do
+    assert_nil @trip.treasurer
+    assert_equal @owner, @trip.settlement_treasurer
+  end
+
+  test "a trip's own treasurer overrides the club treasurer in the settlement" do
+    @trip.update!(treasurer: @a)
+
+    assert_equal @a, @trip.settlement_treasurer
+    by = @trip.admin_cost_breakdown.index_by { |b| b[:golfer] }
+    assert by[@a][:is_treasurer]
+    assert_not by[@owner][:is_treasurer]
+    # A is now credited with the $600 collected: 300 expenses - 600 revenue = -300.
+    assert_in_delta(-300, by[@a][:paid], 0.01)
+  end
+
+  test "a trip treasurer must be a committee member of this club" do
+    @trip.treasurer = make_golfer("plain2", :default)
+
+    assert_not @trip.valid?
+    assert_includes @trip.errors[:treasurer], "must be an admin of this club"
+  end
+
   private
 
   def make_golfer(local, role)

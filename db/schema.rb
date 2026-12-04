@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000003) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -282,10 +282,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
     t.string "team_b_name"
     t.boolean "settled", default: false, null: false
     t.boolean "first_night_free", default: true, null: false
+    t.bigint "treasurer_id"
     t.index ["captain_a_id"], name: "index_trips_on_captain_a_id"
     t.index ["captain_b_id"], name: "index_trips_on_captain_b_id"
     t.index ["club_id", "active"], name: "index_trips_on_club_id_and_active"
     t.index ["club_id"], name: "index_trips_on_club_id"
+    t.index ["treasurer_id"], name: "index_trips_on_treasurer_id"
   end
 
   add_foreign_key "bed_alert_opt_outs", "golfers"
@@ -322,4 +324,5 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000002) do
   add_foreign_key "trips", "clubs"
   add_foreign_key "trips", "golfers", column: "captain_a_id", on_delete: :nullify
   add_foreign_key "trips", "golfers", column: "captain_b_id", on_delete: :nullify
+  add_foreign_key "trips", "golfers", column: "treasurer_id", on_delete: :nullify
 end

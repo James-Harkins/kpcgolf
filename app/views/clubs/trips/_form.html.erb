@@ -22,6 +22,16 @@
     <%= f.date_field :deposit_due_date, class: "input" %>
     <p class="mt-1 text-xs text-stone-500">Set this to turn on the 50% deposit policy and bed-priority tiers.</p>
   </div>
+  <% club_treasurer = current_club.treasurer %>
+  <div>
+    <%= f.label :treasurer_id, "Trip treasurer (optional)", class: "label" %>
+    <%= f.collection_select :treasurer_id,
+          current_club.committee.includes(:account).sort_by { |g| g.display_name.to_s.downcase },
+          :id, :display_name,
+          { include_blank: club_treasurer ? "Use club treasurer (#{club_treasurer.display_name})" : "Use club treasurer" },
+          class: "input" %>
+    <p class="mt-1 text-xs text-stone-500">Who collected this trip's money and settles the committee up. Leave blank to use the club treasurer; set it when the treasurer changes year to year.</p>
+  </div>
   <p class="text-xs text-stone-500">Registration opens automatically once you add nights or rounds below.</p>
 
   <label class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
