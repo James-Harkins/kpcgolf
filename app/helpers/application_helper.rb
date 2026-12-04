@@ -4,6 +4,23 @@ module ApplicationHelper
     number_to_currency(amount.to_i, precision: 0)
   end
 
+  # A trip's calendar span for display, e.g. "January 4 to 8, 2027" or "January 4 to
+  # February 2, 2027". Falls back to the single day, or "Dates TBD" when unknown.
+  def trip_date_range(trip)
+    from = trip.start_date
+    to = trip.checkout_date
+    return "Dates TBD" unless from
+    return from.strftime("%B %-d, %Y") if to.nil? || to == from
+
+    if from.year == to.year && from.month == to.month
+      "#{from.strftime('%B %-d')} to #{to.strftime('%-d, %Y')}"
+    elsif from.year == to.year
+      "#{from.strftime('%B %-d')} to #{to.strftime('%B %-d, %Y')}"
+    else
+      "#{from.strftime('%B %-d, %Y')} to #{to.strftime('%B %-d, %Y')}"
+    end
+  end
+
   # Renders a broadcast/announcement body written in Markdown to safe HTML.
   def markdown(text)
     renderer = Redcarpet::Render::HTML.new(escape_html: true)

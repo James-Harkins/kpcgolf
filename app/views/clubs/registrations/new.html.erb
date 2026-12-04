@@ -6,7 +6,7 @@
     <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Trip registration</p>
     <h1 class="mt-1 text-2xl font-black tracking-tight">Sign up for <%= @trip.name %></h1>
     <p class="mt-1 text-sm text-stone-500">
-      <%= @trip.starts_on ? @trip.starts_on.strftime("%B %-d, %Y") : "Dates TBD" %>
+      <%= trip_date_range(@trip) %>
       <% if admin %> · you ride free as <%= current_golfer.role %><% end %>
     </p>
 
@@ -104,7 +104,7 @@
           <span class="text-xl font-black tracking-tight text-amber-600" data-signup-cost-target="total">$0</span>
         </div>
         <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
-          <%= submit_tag "Sign me up", class: "btn-primary" %>
+          <%= submit_tag "Sign me up!", class: "btn-primary" %>
         </div>
       <% end %>
     <% end %>

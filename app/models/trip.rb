@@ -62,6 +62,19 @@ class Trip < ApplicationRecord
     [ nights.maximum(:stay_on), rounds.maximum(:plays_on) ].compact.max
   end
 
+  # The first calendar day golfers are on the trip: the trip's own start date, or the
+  # earliest night/round if it isn't set.
+  def start_date
+    [ starts_on, nights.minimum(:stay_on), rounds.minimum(:plays_on) ].compact.min
+  end
+
+  # The last calendar day for display: checkout is the morning after the last night,
+  # unless a later round (with no night that day) runs past it.
+  def checkout_date
+    last_night = nights.maximum(:stay_on)
+    [ (last_night + 1 if last_night), rounds.maximum(:plays_on) ].compact.max
+  end
+
   # Whether the trip is over (its last round or night has passed). Finalizing the books and
   # the committee settlement are both gated on this.
   def ended?

@@ -93,6 +93,12 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_match "You ride free", response.body
   end
 
+  test "the signup header shows the full date range, not just the start" do
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_match "June 1 to 3, 2026", response.body # nights Jun 1-2 => checkout Jun 3
+  end
+
   test "the registration form renders for a member" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     login(@member_acct)

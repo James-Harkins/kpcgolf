@@ -13,6 +13,21 @@ class TripTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 6, 3), @trip.ends_on
   end
 
+  test "checkout_date is the morning after the last night, or a later round" do
+    @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    @trip.nights.create!(stay_on: Date.new(2026, 6, 3), cost: 100)
+    assert_equal Date.new(2026, 6, 4), @trip.checkout_date
+
+    @trip.rounds.create!(plays_on: Date.new(2026, 6, 5), cost: 120)
+    assert_equal Date.new(2026, 6, 5), @trip.checkout_date
+  end
+
+  test "start_date is the earliest of the trip start, nights, and rounds" do
+    @trip.update!(starts_on: Date.new(2026, 6, 2))
+    @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    assert_equal Date.new(2026, 6, 1), @trip.start_date
+  end
+
   test "full_trip_default_bookings? counts only whole-trip default golfers" do
     default = make_golfer("d", :default)
     admin = make_golfer("a", :admin)
