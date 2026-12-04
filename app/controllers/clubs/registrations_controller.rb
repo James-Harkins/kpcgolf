@@ -9,6 +9,8 @@ module Clubs
 
       @nights = @trip.nights.order(:stay_on)
       @rounds = @trip.rounds.order(:plays_on)
+      # Admins ride free and hold a spot all week, so full nights never block them.
+      @full_night_ids = current_golfer.admin_or_owner? ? Set.new : @trip.full_night_ids.to_set
     end
 
     def create
@@ -77,7 +79,29 @@ module Clubs
       end
       return "Pick at least one night or round to sign up." unless full_trip? || something_selected?
 
-      nil
+      full_night_conflict
+    end
+
+    # Default golfers can't book a night that's already at bed capacity, the Whole
+    # Enchilada button included. Admins are exempt; nothing blocks until beds exist.
+    def full_night_conflict
+      return nil if current_golfer.admin_or_owner?
+
+      full_ids = @trip.full_night_ids
+      return nil if full_ids.empty?
+
+      clashing = @trip.nights.where(id: full_ids & selected_night_ids).order(:stay_on)
+      return nil if clashing.empty?
+
+      names = clashing.map { |n| n.stay_on&.strftime("%A, %b %-d") || "a night" }
+      "#{names.to_sentence} #{clashing.one? ? 'is' : 'are'} full. Please pick other nights."
+    end
+
+    def selected_night_ids
+      return @trip.nights.ids if full_trip?
+
+      valid = @trip.nights.ids.map(&:to_s)
+      Array(registration_params[:nights]).map(&:to_s).select { |id| valid.include?(id) }.map(&:to_i)
     end
 
     def full_trip?

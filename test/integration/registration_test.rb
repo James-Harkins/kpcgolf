@@ -172,6 +172,61 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  # One capacity-1 bed filled by another golfer makes @n1 a full night.
+  def fill_first_night!
+    @trip.houses.create!(name: "Main").bedrooms.create!(name: "R1").beds.create!(capacity: 1, rank: 1)
+    hog = Golfer.create!(account: Account.create!(first_name: "Hog", email: "hog@example.com", password: @pw), club: @club, role: :default)
+    GolferTrip.create!(golfer: hog, trip: @trip, cost: 100, balance: 100)
+    hog.golfer_nights.create!(night: @n1)
+    assert_includes @trip.full_night_ids, @n1.id
+  end
+
+  test "a default golfer is rejected from a full night" do
+    fill_first_night!
+    login(@member_acct)
+    assert_no_difference "GolferTrip.count" do
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n1.id ] }
+    end
+    assert_redirected_to club_trip_register_path(@club, @trip)
+    assert_match(/full/i, flash[:alert])
+  end
+
+  test "the Whole Enchilada button is rejected when any night is full" do
+    fill_first_night!
+    login(@member_acct)
+    assert_no_difference "GolferTrip.count" do
+      post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
+    end
+    assert_redirected_to club_trip_register_path(@club, @trip)
+  end
+
+  test "a default golfer can still take a night that isn't full" do
+    fill_first_night!
+    login(@member_acct)
+    assert_difference "GolferTrip.count", 1 do
+      post club_trip_register_path(@club, @trip), params: { nights: [ @n2.id ] }
+    end
+    assert_redirected_to club_dashboard_path(@club)
+  end
+
+  test "admins are exempt from the full-night block" do
+    fill_first_night!
+    login(@owner_acct)
+    assert_difference "GolferTrip.count", 1 do
+      post club_trip_register_path(@club, @trip), params: { full_trip: "1" }
+    end
+    assert @owner.golfer_nights.exists?(night: @n1)
+  end
+
+  test "the form disables a full night and the whole-trip button for default golfers" do
+    fill_first_night!
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "input[type=checkbox][value=?][disabled]", @n1.id.to_s
+    assert_select "input[type=checkbox][value=?]:not([disabled])", @n2.id.to_s
+    assert_select "input[name=full_trip][disabled]"
+  end
+
   test "a forged night id from another trip is ignored" do
     other = Club.create!(name: "Club B")
     other_trip = other.trips.create!(name: "B")
