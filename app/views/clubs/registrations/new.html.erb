@@ -11,10 +11,23 @@
     </p>
 
     <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6",
-          data: { controller: "signup-cost", signup_cost_admin_value: admin,
+          data: { controller: "signup-cost lodging-warning", signup_cost_admin_value: admin,
                   signup_cost_first_night_free_value: @trip.first_night_free?,
                   signup_cost_first_night_cost_value: (@nights.first&.cost || 0),
                   signup_cost_night_count_value: @nights.size } do %>
+      <% full_night_dates = @nights.select { |n| @full_night_ids.include?(n.id) }.filter_map(&:stay_on).to_set %>
+
+      <% if @nights.any? || @rounds.any? %>
+        <div class="flex flex-wrap items-center gap-3">
+          <%= button_tag "Whole Enchilada 🌯", type: "submit", name: "full_trip", value: "1", class: "btn-outline",
+                disabled: @full_night_ids.any?,
+                data: { turbo_confirm: "Sign up for every night and round?" } %>
+          <span class="text-xs text-stone-500">
+            <% if @full_night_ids.any? %>Some nights are full, so the whole trip isn't available.<% else %>Whole Enchilada = every night + round.<% end %>
+          </span>
+        </div>
+      <% end %>
+
       <% if @nights.any? %>
         <fieldset>
           <legend class="font-bold">Nights</legend>
@@ -41,10 +54,14 @@
           <legend class="font-bold">Rounds</legend>
           <div class="mt-3 space-y-2">
             <% @rounds.each do |round| %>
+              <% round_full = round.plays_on && full_night_dates.include?(round.plays_on) %>
               <label class="subcard flex items-center justify-between">
                 <span class="flex items-center gap-3">
                   <%= check_box_tag "rounds[]", round.id, false, class: "rounded border-stone-300",
-                        data: { signup_cost_target: "round", cost: round.cost.to_i, action: "signup-cost#refresh" } %>
+                        data: { signup_cost_target: "round", cost: round.cost.to_i,
+                                lodging_warning_target: "round",
+                                full_night_date: (round.plays_on.strftime("%A, %b %-d") if round_full),
+                                action: "signup-cost#refresh lodging-warning#refresh" } %>
                   <span>
                     <span class="font-medium"><%= round.course&.name || "Round" %></span>
                     <span class="block text-sm text-stone-500">
@@ -73,6 +90,14 @@
         </label>
       <% end %>
 
+      <% if @full_night_ids.any? %>
+        <div class="hidden rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700"
+             data-lodging-warning-target="box">
+          The house is full on <strong data-lodging-warning-target="dates"></strong>. You can still play that day's round,
+          but you'll need to arrange your own lodging that night.
+        </div>
+      <% end %>
+
       <% if @nights.any? || @rounds.any? %>
         <div class="sticky bottom-0 -mx-6 flex items-center justify-between border-t border-stone-200 bg-white px-6 py-3">
           <span class="text-sm text-stone-500"><%= admin ? "You ride free" : "Estimated cost" %></span>
@@ -80,12 +105,6 @@
         </div>
         <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
           <%= submit_tag "Sign me up", class: "btn-primary" %>
-          <%= submit_tag "Whole Enchilada 🌯", name: "full_trip", value: "1", class: "btn-outline",
-                disabled: @full_night_ids.any?,
-                data: { turbo_confirm: "Sign up for every night and round?" } %>
-          <span class="text-xs text-stone-500">
-            <% if @full_night_ids.any? %>Some nights are full, so the whole trip isn't available.<% else %>Whole Enchilada = every night + round.<% end %>
-          </span>
         </div>
       <% end %>
     <% end %>

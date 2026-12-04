@@ -76,7 +76,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
   test "the signup form carries the live cost counter data" do
     login(@member_acct)
     get club_trip_register_path(@club, @trip)
-    assert_select "form[data-controller='signup-cost']"
+    assert_select "form[data-controller~='signup-cost']"
     assert_select "form[data-signup-cost-admin-value='false']"
     assert_select "form[data-signup-cost-first-night-free-value='true']"
     assert_select "form[data-signup-cost-night-count-value='2']"
@@ -249,7 +249,22 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     get club_trip_register_path(@club, @trip)
     assert_select "input[type=checkbox][value=?][disabled]", @n1.id.to_s
     assert_select "input[type=checkbox][value=?]:not([disabled])", @n2.id.to_s
-    assert_select "input[name=full_trip][disabled]"
+    assert_select "button[name=full_trip][disabled]"
+  end
+
+  test "the whole-trip button shows its label, not its submit value" do
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "button[name=full_trip][value=?]", "1", text: /Whole Enchilada/
+  end
+
+  test "the signup form warns about self-lodging for a round on a full night" do
+    fill_first_night!
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "[data-lodging-warning-target=box]"
+    # @r1 plays on the same date as the full night @n1
+    assert_select "input[type=checkbox][value=?][data-full-night-date]", @r1.id.to_s
   end
 
   test "a forged night id from another trip is ignored" do
