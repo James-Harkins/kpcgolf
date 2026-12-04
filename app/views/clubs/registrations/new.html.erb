@@ -104,7 +104,7 @@
 
       <% if @nights.any? || @rounds.any? %>
         <div class="sticky bottom-0 -mx-6 flex items-center justify-between border-t border-stone-200 bg-white px-6 py-3">
-          <span class="text-sm font-semibold text-amber-600"><%= admin ? "You ride free" : "Estimated cost" %></span>
+          <span class="text-xl font-semibold text-amber-600"><%= admin ? "You ride free" : "Estimated cost" %></span>
           <span class="text-xl font-black tracking-tight text-amber-600" data-signup-cost-target="total">$0</span>
         </div>
         <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">
