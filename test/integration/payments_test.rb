@@ -18,6 +18,20 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
+  test "finances card flags a late deposit, renders owed in red, and collapses payment history" do
+    @trip.update!(deposit_due_date: Date.current - 1)
+    @gt.payments.create!(amount: 150) # meets the 150 deposit, but after the deadline
+    @gt.recompute_balance!
+    login(@owner_acct)
+
+    get club_finances_path(@club, trip_id: @trip.id)
+    assert_response :success
+    card = "#gt-#{@gt.id}"
+    assert_select "#{card} .badge-warn", text: "late", count: 2 # collapsed summary + expanded body
+    assert_select "#{card} strong.text-red-600"                 # owed amount in red
+    assert_select "#{card} summary", text: /Payment history \(1\)/
+  end
+
   test "recording a payment recomputes balance and is_paid" do
     login(@owner_acct)
     post club_golfer_trip_payments_path(@club, @gt), params: { amount: 100 }
