@@ -507,12 +507,27 @@ comp_unlocks(ny_active, %w[beds], carmine)
 purchase_unlock(ny_active, :history, by: johnny)
 
 # ============================================================================
-# Junior's Crew: a small empty-state club (owner + one member, no completed trips)
+# Junior's Crew: a small club with a draft trip and one completed trip whose history is
+# left LOCKED (no history unlock anywhere in this club), so the Previous Trips page shows
+# the "Trip history is locked" teaser and upsell under monetization.
 # ============================================================================
 puts "\nJunior's Crew (junior.test)"
 juniors = Club.create!(name: "Juniors Crew")
-make_golfer(juniors, "Corrado Soprano", "Junior", "junior", "junior.test", :owner)
+junior_boss = make_golfer(juniors, "Corrado Soprano", "Junior", "junior", "junior.test", :owner)
 make_golfer(juniors, "Mikey Palmice", "Mikey", "mikey", "junior.test", :default)
+
+JUNIORS_SOLDIERS = [
+  [ "Chucky Signore", "Chucky", "chucky" ],
+  [ "Donnie Paduana", "Donnie", "donnie" ],
+  [ "Philly Parisi", "Philly Spoons", "philly" ],
+  [ "Larry Barese", "Larry Boy", "larry" ]
+].freeze
+juniors_soldiers = JUNIORS_SOLDIERS.map { |full, nick, local| make_golfer(juniors, full, nick, local, "junior.test", :default) }
+
+build_completed_trip(juniors, "Boca Raton 2024", Date.new(2024, 5, 15),
+                     [ "The Boca Raton Resort", "Broken Sound" ], [ junior_boss ] + juniors_soldiers)
+# history intentionally left LOCKED for this club (no comp_unlocks/purchase_unlock history call)
+
 build_draft_trip(juniors, "Pinehurst 2028")
 
 # ============================================================================
