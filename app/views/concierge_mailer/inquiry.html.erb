@@ -1,6 +1,21 @@
-<h2>New concierge inquiry</h2>
-<p><strong>Name:</strong> <%= @name %></p>
-<p><strong>Email:</strong> <%= @email %></p>
-<p><strong>Group size:</strong> <%= @group_size.presence || "Not specified" %></p>
-<p><strong>Message:</strong></p>
-<%= simple_format(@message) %>
+<%= render "golfer_mailer/card_top", emoji: "⛳", heading: "New concierge inquiry", subheading: "Someone wants to run a trip" %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+  <strong><%= @name %></strong> reached out through the KPC concierge form.
+</p>
+
+<table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+  <tr style="background-color:#f0fdf4;">
+    <td style="padding:10px 12px; color:#777777; font-size:14px; width:120px; border-bottom:1px solid #e8e8e8;">Email</td>
+    <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><a href="mailto:<%= @email %>" style="color:#047857; text-decoration:none;"><%= @email %></a></td>
+  </tr>
+  <tr>
+    <td style="padding:10px 12px; color:#777777; font-size:14px; border-bottom:1px solid #e8e8e8;">Group size</td>
+    <td style="padding:10px 12px; color:#333333; font-size:15px; border-bottom:1px solid #e8e8e8;"><%= @group_size.presence || "Not specified" %></td>
+  </tr>
+</table>
+
+<p style="color:#777777; font-size:14px; margin:0 0 6px;">Message</p>
+<div style="color:#333333; font-size:15px; line-height:1.5;"><%= simple_format(@message) %></div>
+
+<%= render "golfer_mailer/card_bottom" %>
