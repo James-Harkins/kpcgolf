@@ -36,6 +36,16 @@ class MultiActiveTripsTest < ActionDispatch::IntegrationTest
     assert_match "Fall", response.body
   end
 
+  test "multiple active trips render as tabs in one container, earliest first" do
+    login(@member.account)
+    get club_dashboard_path(@club)
+    assert_select "[data-controller='tabs'] button[data-tabs-target='tab']", 2
+    tab_labels = css_select("[data-tabs-target='tab']").map { |node| node.text.strip }
+    assert_equal [ "Spring", "Fall" ], tab_labels # starts_on ascending
+    assert_select "[data-tabs-target='panel'][data-tab='trip-#{@spring.id}']"
+    assert_select "[data-tabs-target='panel'][data-tab='trip-#{@fall.id}']"
+  end
+
   test "a golfer registers for each active trip independently" do
     login(@member.account)
     assert_difference "GolferTrip.count", 1 do
