@@ -19,12 +19,15 @@ class PreviousTripsTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
-  test "an admin sees completed trips with their snapshot" do
+  test "an admin sees completed trips with their snapshot, expenses, and no settle-up box" do
     login(@owner_acct)
     get club_previous_trips_path(@club)
     assert_response :success
     assert_match "Pebble 2024", response.body
     assert_match "Revenue", response.body
+    assert_select "h3", text: "Expenses"
+    assert_match "House", response.body            # the expense line
+    assert_no_match "Settle up", response.body     # the settle-up box is gone
   end
 
   test "with monetization on a locked trip shows the history teaser, not its analytics" do
