@@ -89,8 +89,8 @@
         <div data-tabs-target="panel" data-tab="trip-<%= trip.id %>" class="<%= "hidden " if i.positive? %>pt-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
-            <h2 class="font-bold"><%= trip.name %></h2>
-            <% if trip.starts_on %><p class="mt-1 text-sm text-stone-500"><%= trip.starts_on.strftime("%B %-d, %Y") %></p><% end %>
+            <% unless @active_trips.many? %><h2 class="font-bold"><%= trip.name %></h2><% end %>
+            <p class="mt-1 text-sm text-stone-500"><%= trip_date_range(trip) %></p>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
             <% if my.nil? && (trip.registration_open? || admin) %>

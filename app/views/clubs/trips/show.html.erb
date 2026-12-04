@@ -9,7 +9,7 @@
       <% if @trip.completed? %><span class="badge">Completed</span><% end %>
     </div>
     <p class="mt-1 text-sm text-stone-500">
-      <%= @trip.starts_on ? @trip.starts_on.strftime("%B %-d, %Y") : "No start date set" %>
+      <%= trip_date_range(@trip) %>
       · Registration <%= @trip.registration_open? ? "open" : "closed" %>
       <% if @trip.deposit_due_date %> · Deposit due <%= @trip.deposit_due_date.strftime("%b %-d") %><% end %>
     </p>
