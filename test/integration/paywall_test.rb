@@ -12,6 +12,10 @@ class PaywallTest < ActionDispatch::IntegrationTest
     @admin = Golfer.create!(account: @admin_acct, club: @club, role: :admin)
     @member_acct = Account.create!(first_name: "Chris", email: "chris@dimeo.test", password: @pw)
     @member = Golfer.create!(account: @member_acct, club: @club, role: :default)
+    # The platform operator (test env PLATFORM_ADMIN_EMAILS = operator@kpc.golf), also a club
+    # admin so they can reach the club-scoped upsell. Only they may comp.
+    @operator_acct = Account.create!(first_name: "Op", email: "operator@kpc.golf", password: @pw)
+    @operator = Golfer.create!(account: @operator_acct, club: @club, role: :admin)
 
     @trip = @club.trips.create!(name: "Scottsdale 2027", starts_on: Date.current + 60)
     @trip.nights.create!(stay_on: Date.current + 60, cost: 150)
@@ -58,7 +62,8 @@ class PaywallTest < ActionDispatch::IntegrationTest
       follow_redirect!
       assert_response :success
       assert_select "h1", text: "Beds"
-      assert_select "form[action=?]", club_trip_unlock_comp_path(@club, @trip, "beds")
+      assert_select "form[action=?]", club_trip_unlock_checkout_path(@club, @trip, "beds") # the buy path
+      assert_select "form[action=?]", club_trip_unlock_comp_path(@club, @trip, "beds"), count: 0 # no free comp for a club admin
     end
   end
 
@@ -95,11 +100,14 @@ class PaywallTest < ActionDispatch::IntegrationTest
     end
   end
 
-  # --- The comp path (task D): any admin can unlock, scoped to that admin ---
+  # --- The comp path: platform operators only (a free paywall bypass, not self-serve) ---
 
-  test "an admin comps an unlock and it is scoped to that admin" do
+  test "a platform operator sees the comp button and comps an unlock scoped to them" do
     with_monetization do
-      login(@admin_acct)
+      login(@operator_acct)
+      get club_trip_unlock_path(@club, @trip, "beds")
+      assert_select "form[action=?]", club_trip_unlock_comp_path(@club, @trip, "beds")
+
       assert_difference -> { @trip.trip_unlocks.count }, 1 do
         post club_trip_unlock_comp_path(@club, @trip, "beds")
       end
@@ -107,21 +115,26 @@ class PaywallTest < ActionDispatch::IntegrationTest
       unlock = @trip.trip_unlocks.find_by(feature: "beds")
       assert unlock.comped
       assert_equal 0, unlock.price_cents
-      assert_equal @admin.id, unlock.purchased_by_id
+      assert_equal @operator.id, unlock.purchased_by_id
     end
   end
 
-  test "the owner can also comp an unlock" do
+  test "a club owner or admin cannot comp, nor see the comp button" do
     with_monetization do
       login(@owner_acct)
-      post club_trip_unlock_comp_path(@club, @trip, "tournament")
-      assert_equal @owner.id, @trip.trip_unlocks.find_by(feature: "tournament").purchased_by_id
+      get club_trip_unlock_path(@club, @trip, "tournament")
+      assert_select "form[action=?]", club_trip_unlock_comp_path(@club, @trip, "tournament"), count: 0
+
+      assert_no_difference -> { @trip.trip_unlocks.count } do
+        post club_trip_unlock_comp_path(@club, @trip, "tournament")
+      end
+      assert_response :not_found
     end
   end
 
   test "comping history unlocks it at the club level, not on the trip" do
     with_monetization do
-      login(@admin_acct)
+      login(@operator_acct)
       assert_difference -> { @club.club_unlocks.count }, 1 do
         assert_no_difference -> { @trip.trip_unlocks.count } do
           post club_trip_unlock_comp_path(@club, @trip, "history")
@@ -158,7 +171,7 @@ class PaywallTest < ActionDispatch::IntegrationTest
 
   test "comping is idempotent and does not duplicate the unlock" do
     with_monetization do
-      login(@admin_acct)
+      login(@operator_acct)
       @trip.trip_unlocks.create!(feature: "beds")
       assert_no_difference -> { @trip.trip_unlocks.count } do
         post club_trip_unlock_comp_path(@club, @trip, "beds")

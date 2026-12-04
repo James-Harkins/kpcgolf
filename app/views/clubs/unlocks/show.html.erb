@@ -44,10 +44,12 @@
               method: :post, class: "btn-primary mt-3 w-full", form: { data: { turbo: false } } %>
       </div>
     </div>
-    <div class="mt-4 flex flex-wrap items-center gap-3">
-      <%= button_to "Comp it (no charge)", club_trip_unlock_comp_path(current_club, @trip, @feature),
-            method: :post, class: "btn-outline" %>
-      <p class="text-xs text-stone-400">Card checkout needs Stripe keys wired in; the comp button unlocks it now for testing.</p>
-    </div>
+    <% if platform_admin? %>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <%= button_to "Comp it (no charge)", club_trip_unlock_comp_path(current_club, @trip, @feature),
+              method: :post, class: "btn-outline" %>
+        <p class="text-xs text-stone-400">Platform operator only: grant this unlock at no charge (comp, beta, or support).</p>
+      </div>
+    <% end %>
   </div>
 </div>

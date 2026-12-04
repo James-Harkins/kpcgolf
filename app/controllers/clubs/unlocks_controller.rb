@@ -5,6 +5,7 @@ module Clubs
   # can unlock another's trip.
   class UnlocksController < BaseController
     before_action :require_admin
+    before_action :require_platform_admin, only: :comp # comping is a platform-operator tool, not self-serve
     before_action :set_trip
     before_action :set_feature
 
@@ -104,6 +105,12 @@ module Clubs
     end
 
     private
+
+    # Comping is a free paywall bypass, so only the platform operator (PLATFORM_ADMIN_EMAILS)
+    # may do it; a club owner/admin only ever gets the Stripe checkout path. 404 hides it.
+    def require_platform_admin
+      raise ActiveRecord::RecordNotFound unless platform_admin?
+    end
 
     # Comp a single feature, routing a club-level feature (history) to the club and a
     # per-trip feature to this trip.
