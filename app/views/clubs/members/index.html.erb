@@ -8,7 +8,9 @@
       <p class="mt-1 text-sm text-stone-500"><%= pluralize(@members.size, "member") %></p>
     </div>
     <nav class="flex items-center gap-2">
-      <%= link_to "Add golfer", new_club_member_path(current_club), class: "btn-primary" %>
+      <% if current_golfer.owner? %>
+        <%= link_to "Add golfer", new_club_member_path(current_club), class: "btn-primary" %>
+      <% end %>
       <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
     </nav>
   </div>
@@ -28,23 +30,25 @@
           <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
           <% if member == current_club.treasurer %><span class="badge">treasurer</span><% end %>
 
-          <%= link_to "Edit", edit_club_member_path(current_club, member), class: "btn-outline" %>
+          <% if current_golfer.owner? %>
+            <%= link_to "Edit", edit_club_member_path(current_club, member), class: "btn-outline" %>
 
-          <% unless member == current_golfer %>
-            <% if member.default? %>
-              <%= button_to "Make admin", role_club_member_path(current_club, member), method: :patch,
-                    params: { role: "admin" }, class: "btn-outline" %>
-            <% elsif member.admin? %>
-              <%= button_to "Make default", role_club_member_path(current_club, member), method: :patch,
-                    params: { role: "default" }, class: "btn-outline" %>
-              <%= button_to "Make owner", role_club_member_path(current_club, member), method: :patch,
-                    params: { role: "owner" }, class: "btn-outline",
-                    data: { turbo_confirm: "Make #{member.display_name} the owner? You'll step down to admin." } %>
-            <% end %>
+            <% unless member == current_golfer %>
+              <% if member.default? %>
+                <%= button_to "Make admin", role_club_member_path(current_club, member), method: :patch,
+                      params: { role: "admin" }, class: "btn-outline" %>
+              <% elsif member.admin? %>
+                <%= button_to "Make default", role_club_member_path(current_club, member), method: :patch,
+                      params: { role: "default" }, class: "btn-outline" %>
+                <%= button_to "Make owner", role_club_member_path(current_club, member), method: :patch,
+                      params: { role: "owner" }, class: "btn-outline",
+                      data: { turbo_confirm: "Make #{member.display_name} the owner? You'll step down to admin." } %>
+              <% end %>
 
-            <% unless member.owner? %>
-              <%= button_to "Remove", club_member_path(current_club, member), method: :delete, class: "btn-danger",
-                    data: { turbo_confirm: "Remove #{member.display_name} from the club? This clears their trip registrations and payments." } %>
+              <% unless member.owner? %>
+                <%= button_to "Remove", club_member_path(current_club, member), method: :delete, class: "btn-danger",
+                      data: { turbo_confirm: "Remove #{member.display_name} from the club? This clears their trip registrations and payments." } %>
+              <% end %>
             <% end %>
           <% end %>
         </div>

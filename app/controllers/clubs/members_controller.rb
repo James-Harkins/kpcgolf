@@ -1,9 +1,10 @@
 module Clubs
-  # Owner-only roster management: add a golfer by hand, edit a golfer's profile, change
-  # roles (promote/demote/transfer ownership), and revoke. Every lookup is scoped through
-  # current_club.golfers so no club can touch another's roster.
+  # The club roster: any admin can view it; only the owner can manage it (add a golfer by
+  # hand, edit a golfer's profile, change roles / transfer ownership, revoke). Every lookup
+  # is scoped through current_club.golfers so no club can touch another's roster.
   class MembersController < BaseController
-    before_action :require_owner
+    before_action :require_admin, only: :index
+    before_action :require_owner, except: :index
     before_action :set_member, only: [ :edit, :update, :role, :destroy ]
 
     def index

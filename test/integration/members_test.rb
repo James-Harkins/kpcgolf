@@ -77,10 +77,12 @@ class MembersTest < ActionDispatch::IntegrationTest
     assert @owner.reload.owner?
   end
 
-  test "a non-owner admin cannot manage members" do
+  test "a non-owner admin can view the roster but not manage it" do
     login(@admin_acct)
     get club_members_path(@club)
-    assert_redirected_to club_dashboard_path(@club)
+    assert_response :success
+    assert_select "a", text: "Add golfer", count: 0 # management controls are owner-only
+    assert_select "form[action=?]", role_club_member_path(@club, @member), count: 0
 
     patch role_club_member_path(@club, @member), params: { role: "admin" }
     assert_redirected_to club_dashboard_path(@club)

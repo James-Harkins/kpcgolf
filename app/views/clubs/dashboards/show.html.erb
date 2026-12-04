@@ -16,9 +16,9 @@
         <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
         <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
         <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
+        <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
       <% end %>
       <% if current_golfer.owner? %>
-        <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
         <%= link_to "Settings", club_settings_path(current_club), class: "btn-outline" %>
       <% end %>
     </nav>
