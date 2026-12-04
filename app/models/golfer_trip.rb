@@ -117,6 +117,21 @@ class GolferTrip < ApplicationRecord
     golfer.nights.where(trip_id: trip_id).count
   end
 
+  # Nights this golfer plays that day's round but has no bed in the full house, so they're
+  # arranging their own lodging. Returns the dates, sorted. Pass the trip's full-night dates
+  # to avoid recomputing them per golfer when scanning a whole trip.
+  def self_lodging_dates(full_dates = nil)
+    return [] if reserved_all_week?
+
+    full_dates = (full_dates || trip.nights.where(id: trip.full_night_ids).pluck(:stay_on)).to_set
+    return [] if full_dates.empty?
+
+    attending = golfer.nights.where(trip_id: trip_id).pluck(:stay_on).to_set
+    golfer.rounds.where(trip_id: trip_id).filter_map(&:plays_on).uniq
+          .select { |date| full_dates.include?(date) && !attending.include?(date) }
+          .sort
+  end
+
   def rounds_playing
     golfer.rounds.where(trip_id: trip_id).count
   end

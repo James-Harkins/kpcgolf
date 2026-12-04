@@ -185,6 +185,18 @@ class Trip < ApplicationRecord
     open_bed_spots_by_night.select { |_night, open| open.zero? }.map { |night, _open| night.id }
   end
 
+  # Golfers playing a round on a full night they have no bed for, so they're arranging
+  # their own lodging. Returns [[golfer_trip, [dates]], ...] sorted by golfer name.
+  def self_lodging_golfer_trips
+    full_dates = nights.where(id: full_night_ids).pluck(:stay_on)
+    return [] if full_dates.empty?
+
+    golfer_trips.includes(golfer: :account).filter_map do |golfer_trip|
+      dates = golfer_trip.self_lodging_dates(full_dates)
+      [ golfer_trip, dates ] if dates.any?
+    end.sort_by { |golfer_trip, _dates| golfer_trip.golfer.display_name.downcase }
+  end
+
   # Default golfers in this club who haven't registered for this trip and haven't
   # opted out of bed-availability emails. Committee (owner/admin) never gets these.
   def bed_alert_recipients

@@ -98,6 +98,76 @@ class BedLogicTest < ActiveSupport::TestCase
     assert_equal [ owner_gt.id, on_time_gt.id, not_met_gt.id ], order.map(&:id)
   end
 
+  test "self_lodging_dates flags a round played on a full night with no bed" do
+    @bedroom.beds.create!(description: "King", capacity: 1, rank: 1) # 1 spot total
+    register(make_golfer, nights: [ @n1 ]) # fills night 1
+    round = @trip.rounds.create!(plays_on: @n1.stay_on, cost: 50)
+
+    golfer = make_golfer
+    gt = golfer.golfer_trips.create!(trip: @trip, cost: 50, balance: 50)
+    golfer.golfer_rounds.create!(round: round) # plays night 1's round, books no night
+
+    assert_equal [ @n1.id ], @trip.full_night_ids
+    assert_equal [ @n1.stay_on ], gt.self_lodging_dates
+  end
+
+  test "self_lodging_dates excludes a golfer actually staying that night" do
+    @bedroom.beds.create!(description: "King", capacity: 1, rank: 1)
+    register(make_golfer, nights: [ @n1 ])
+    round = @trip.rounds.create!(plays_on: @n1.stay_on, cost: 50)
+
+    golfer = make_golfer
+    gt = golfer.golfer_trips.create!(trip: @trip, cost: 50, balance: 50)
+    golfer.golfer_rounds.create!(round: round)
+    golfer.golfer_nights.create!(night: @n1) # staying the night, not self-lodging
+
+    assert_empty gt.self_lodging_dates
+  end
+
+  test "self_lodging_dates is empty for a reserved_all_week golfer" do
+    @bedroom.beds.create!(description: "King", capacity: 1, rank: 1)
+    register(make_golfer, nights: [ @n1 ])
+    round = @trip.rounds.create!(plays_on: @n1.stay_on, cost: 50)
+
+    golfer = make_golfer(role: :admin)
+    gt = golfer.golfer_trips.create!(trip: @trip, cost: 0, balance: 0, reserved_all_week: true)
+    golfer.golfer_rounds.create!(round: round)
+
+    assert_empty gt.self_lodging_dates
+  end
+
+  test "self_lodging_dates is empty when no night is full" do
+    @bedroom.beds.create!(description: "King", capacity: 2, rank: 1) # room to spare
+    round = @trip.rounds.create!(plays_on: @n1.stay_on, cost: 50)
+
+    golfer = make_golfer
+    gt = golfer.golfer_trips.create!(trip: @trip, cost: 50, balance: 50)
+    golfer.golfer_rounds.create!(round: round)
+
+    assert_empty @trip.full_night_ids
+    assert_empty gt.self_lodging_dates
+  end
+
+  test "self_lodging_golfer_trips collects every self-lodging golfer with their dates" do
+    @bedroom.beds.create!(description: "King", capacity: 1, rank: 1)
+    register(make_golfer, nights: [ @n1 ]) # fills night 1
+    round = @trip.rounds.create!(plays_on: @n1.stay_on, cost: 50)
+
+    lodger = make_golfer
+    lodger_gt = lodger.golfer_trips.create!(trip: @trip, cost: 50, balance: 50)
+    lodger.golfer_rounds.create!(round: round)
+
+    # Plays that night's round and is staying that night: not self-lodging.
+    staying = make_golfer
+    staying.golfer_trips.create!(trip: @trip, cost: 50, balance: 50)
+    staying.golfer_rounds.create!(round: round)
+    staying.golfer_nights.create!(night: @n1)
+
+    result = @trip.self_lodging_golfer_trips
+    assert_equal [ lodger_gt.id ], result.map { |gt, _dates| gt.id }
+    assert_equal [ @n1.stay_on ], result.first.last
+  end
+
   test "a golfer_trip rejects a bed from another trip" do
     other_trip = @club.trips.create!(name: "Other")
     other_bed = other_trip.houses.create!(name: "H").bedrooms.create!(name: "B").beds.create!(description: "X", capacity: 1, rank: 1)

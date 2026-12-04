@@ -18,6 +18,9 @@ module Clubs
       @committee_count = @trip.golfers.where(role: [ :admin, :owner ]).count
       @nights = @trip.nights.order(:stay_on).to_a
       @rounds_by_date = @trip.rounds.index_by(&:plays_on)
+      # Dates the house is full, so cards can flag golfers arranging their own lodging
+      # without recomputing full_night_ids per golfer.
+      @full_night_dates = @trip.nights.where(id: @trip.full_night_ids).pluck(:stay_on)
 
       # The committee settlement only renders once the books are finalized (which can only
       # happen after the trip is over). Until then the finances page shows a placeholder.

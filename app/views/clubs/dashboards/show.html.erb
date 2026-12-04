@@ -115,6 +115,13 @@
               <%= pluralize(my.nights_attending, "night") %> · <%= pluralize(my.rounds_playing, "round") %>
             <% end %>
           </p>
+          <% lodging_dates = my.self_lodging_dates %>
+          <% if lodging_dates.any? %>
+            <div class="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-700">
+              The house is full on <strong><%= lodging_dates.map { |d| d.strftime("%A, %b %-d") }.to_sentence %></strong>.
+              You're playing that day's round, but you'll need to arrange your own lodging that night.
+            </div>
+          <% end %>
         <% end %>
 
         <% if my && !admin %>
