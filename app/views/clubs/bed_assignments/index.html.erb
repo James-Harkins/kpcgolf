@@ -59,8 +59,11 @@
                 <% if golfer_trip.bed %><%= golfer_trip.bed.house.name %> · <%= golfer_trip.bed.description %><% else %>-<% end %>
               </td>
               <% if @houses.any? %>
+                <% auto_reserved = golfer_trip.is_full_trip? || golfer_trip.golfer.admin_or_owner? %>
                 <td class="py-2 text-center">
-                  <input type="checkbox" name="reserved_all_week[]" value="<%= golfer_trip.id %>" form="assignments-form" <%= "checked" if golfer_trip.reserved_all_week? %>>
+                  <input type="checkbox" name="reserved_all_week[]" value="<%= golfer_trip.id %>" form="assignments-form"
+                         <%= "checked" if golfer_trip.reserved_all_week? || auto_reserved %> <%= "disabled" if auto_reserved %>
+                         title="<%= auto_reserved ? "Held all week automatically" : "" %>">
                 </td>
               <% end %>
             </tr>

@@ -121,6 +121,8 @@ module Clubs
         golfer_trip.cost = current_golfer.trip_net_total_cost(@trip.id)
         golfer_trip.balance = golfer_trip.cost
         golfer_trip.is_paid = golfer_trip.cost.zero?
+        # Staying every night means holding a bed spot all week, so reserve it automatically.
+        golfer_trip.reserved_all_week = golfer_trip.is_full_trip
         golfer_trip.deposit_policy_acknowledged_at = Time.current if @trip.deposit_due_date.present?
       end
     end

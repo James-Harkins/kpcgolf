@@ -21,10 +21,10 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
     @g2 = make_member("g2@example.com", [ @n1, @n2 ])
   end
 
-  def make_member(email, nights)
+  def make_member(email, nights, full_trip: false)
     acct = Account.create!(first_name: email, email: email, password: @pw)
     golfer = Golfer.create!(account: acct, club: @club, role: :default)
-    gt = golfer.golfer_trips.create!(trip: @trip, cost: 200, balance: 200)
+    gt = golfer.golfer_trips.create!(trip: @trip, cost: 200, balance: 200, is_full_trip: full_trip)
     nights.each { |n| golfer.golfer_nights.create!(night: n) }
     gt
   end
@@ -52,6 +52,20 @@ class BedAssignmentsTest < ActionDispatch::IntegrationTest
     assert_equal @bed2.id, @g2.reload.bed_id
     assert @g1.reserved_all_week?
     assert_not @g2.reserved_all_week?
+  end
+
+  test "committee and full-trip golfers stay reserved through a save without their checkbox" do
+    admin_gt = @admin.golfer_trips.create!(trip: @trip, cost: 0, balance: 0, is_paid: true)
+    @admin.golfer_nights.create!(night: @n1) # admin attends only one night
+    partial = make_member("partial@example.com", [ @n1 ])
+    full_gt = make_member("fw@example.com", [ @n1, @n2 ], full_trip: true)
+    login(@admin_acct)
+
+    patch club_trip_bed_assignments_path(@club, @trip), params: { beds: {}, reserved_all_week: [] }
+
+    assert admin_gt.reload.reserved_all_week?, "an admin holds a bed all week even attending one night"
+    assert full_gt.reload.reserved_all_week?, "a whole-trip golfer holds a bed all week"
+    assert_not partial.reload.reserved_all_week?, "a partial golfer is not auto-reserved"
   end
 
   test "the same golfer in two beds is rejected whole" do

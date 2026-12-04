@@ -102,6 +102,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_equal 2, @member.golfer_nights.count
     assert_equal 1, @member.golfer_rounds.count
     assert_equal 220, gt.cost # 100 + 100 + 120 - 100 (first night comped)
+    assert gt.reserved_all_week?, "a whole-trip golfer holds a bed all week"
   end
 
   test "deposit policy must be acknowledged when a deposit date is set" do

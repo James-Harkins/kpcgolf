@@ -60,6 +60,12 @@ module Clubs
       GolferTrip.transaction do
         @trip.golfer_trips.update_all(bed_id: nil, reserved_all_week: false)
         @trip.golfer_trips.where(id: Array(params[:reserved_all_week])).update_all(reserved_all_week: true)
+        # Always hold a bed all week for golfers staying every night and for the committee
+        # (owners/admins hold their spot even when they only attend part of the week).
+        @trip.golfer_trips.where(is_full_trip: true).update_all(reserved_all_week: true)
+        @trip.golfer_trips.joins(:golfer)
+             .where(golfers: { role: [ Golfer.roles[:admin], Golfer.roles[:owner] ] })
+             .update_all(reserved_all_week: true)
         assignments.each do |bed_id, golfer_trip_ids|
           bed = @trip.beds.find(bed_id)
           golfer_trip_ids.each { |golfer_trip_id| @trip.golfer_trips.find(golfer_trip_id).update!(bed: bed) }
