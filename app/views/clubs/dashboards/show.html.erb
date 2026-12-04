@@ -32,6 +32,18 @@
     </div>
   <% end %>
 
+  <% if @draft_trips.any? %>
+    <div class="mt-6 border-t border-stone-100 pt-6">
+      <h2 class="font-bold">Pending trips</h2>
+      <p class="mt-1 text-sm text-stone-500">Finish setting these up (add nights and rounds, then mark active) to start booking.</p>
+      <div class="mt-3 flex flex-wrap gap-2">
+        <% @draft_trips.each do |trip| %>
+          <%= link_to "#{trip.name} · complete to start booking", club_trip_path(current_club, trip), class: "btn-warning" %>
+        <% end %>
+      </div>
+    </div>
+  <% end %>
+
   <% unless admin %>
     <% paying_trips = current_golfer.golfer_trips.includes(:trip).to_a %>
     <% if paying_trips.any? %>
@@ -182,15 +194,4 @@
     </div>
   <% end %>
 
-  <% if @draft_trips.any? %>
-    <div class="mt-6 border-t border-stone-100 pt-6">
-      <h2 class="font-bold">Pending trips</h2>
-      <p class="mt-1 text-sm text-stone-500">Finish setting these up (add nights and rounds, then mark active) to start booking.</p>
-      <div class="mt-3 flex flex-wrap gap-2">
-        <% @draft_trips.each do |trip| %>
-          <%= link_to "#{trip.name} · complete to start booking", club_trip_path(current_club, trip), class: "btn-outline" %>
-        <% end %>
-      </div>
-    </div>
-  <% end %>
 </div>

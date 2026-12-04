@@ -13,6 +13,9 @@
   .btn-danger {
     @apply inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50;
   }
+  .btn-warning {
+    @apply inline-flex cursor-pointer items-center justify-center rounded-lg px-4 py-2 text-sm font-semibold bg-amber-300 text-amber-950 hover:bg-amber-400;
+  }
   .label {
     @apply block text-sm font-medium text-stone-700;
   }
