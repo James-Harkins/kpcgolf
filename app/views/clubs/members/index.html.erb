@@ -26,6 +26,7 @@
 
         <div class="flex flex-wrap items-center justify-end gap-2">
           <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
+          <% if member == current_club.treasurer %><span class="badge">treasurer</span><% end %>
 
           <%= link_to "Edit", edit_club_member_path(current_club, member), class: "btn-outline" %>
 

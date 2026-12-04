@@ -24,6 +24,14 @@ class MembersTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "the roster shows a treasurer badge in addition to the admin role" do
+    @club.update!(treasurer: @admin)
+    login(@owner_acct)
+    get club_members_path(@club)
+    assert_select ".badge", text: "treasurer"
+    assert_select ".badge", text: "admin"
+  end
+
   test "the owner promotes a default golfer to admin and back" do
     login(@owner_acct)
     patch role_club_member_path(@club, @member), params: { role: "admin" }
