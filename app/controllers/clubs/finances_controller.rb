@@ -13,7 +13,7 @@ module Clubs
       paying = @trip.golfer_trips.includes(:golfer, :payments).reject { |gt| gt.golfer.admin_or_owner? }
       @unpaid = paying.reject(&:is_paid).sort_by { |gt| -gt.balance }
       @paid = paying.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
-      @expenses = @trip.expenses.includes(:golfer).order(:id)
+      @expenses = @trip.expenses.includes(:golfer).order(amount: :desc, id: :asc)
       @golfer_count = @trip.golfers.count
       @committee_count = @trip.golfers.where(role: [ :admin, :owner ]).count
       @nights = @trip.nights.order(:stay_on).to_a

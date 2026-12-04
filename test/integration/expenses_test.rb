@@ -45,6 +45,18 @@ class ExpensesTest < ActionDispatch::IntegrationTest
     assert_match "Settle up", response.body # finalized: the settlement renders
   end
 
+  test "the finances expense list is ordered largest first" do
+    login(@owner_acct)
+    @trip.expenses.create!(golfer: @owner, description: "Small bar tab", amount: 120)
+    @trip.expenses.create!(golfer: @owner, description: "House rental", amount: 9000)
+    @trip.expenses.create!(golfer: @owner, description: "Dinner", amount: 700)
+
+    get club_finances_path(@club, trip_id: @trip.id)
+    body = response.body
+    assert_operator body.index("House rental"), :<, body.index("Dinner")
+    assert_operator body.index("Dinner"), :<, body.index("Small bar tab")
+  end
+
   test "a default golfer cannot manage expenses" do
     login(@member_acct)
     get club_trip_expenses_path(@club, @trip)

@@ -81,7 +81,7 @@
             <div class="mt-6 border-t border-stone-100 pt-6">
               <h3 class="font-bold">Expenses</h3>
               <ul class="mt-3 divide-y divide-stone-100">
-                <% trip.expenses.includes(:golfer).each do |expense| %>
+                <% trip.expenses.includes(:golfer).order(amount: :desc, id: :asc).each do |expense| %>
                   <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
                     <div>
                       <p class="font-medium text-stone-800"><%= expense.description %><% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %></p>
