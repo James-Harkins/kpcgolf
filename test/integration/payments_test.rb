@@ -45,6 +45,43 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_not @gt.is_paid
   end
 
+  test "a return cannot exceed the amount already paid" do
+    login(@owner_acct)
+    @gt.payments.create!(amount: 300)
+    @gt.recompute_balance!
+
+    assert_no_difference "@gt.payments.count" do
+      post club_golfer_trip_payments_path(@club, @gt), params: { amount: 600, direction: "return" }
+    end
+    assert_match(/can't be more than/i, flash[:alert])
+    @gt.reload
+    assert_equal 300, @gt.total_paid
+    assert_equal 0, @gt.balance
+  end
+
+  test "editing a payment into an overdrawing return is rejected" do
+    login(@owner_acct)
+    payment = @gt.payments.create!(amount: 100)
+    @gt.recompute_balance!
+
+    patch club_golfer_trip_payment_path(@club, @gt, payment), params: { amount: 200, direction: "return" }
+    assert_match(/can't be more than/i, flash[:alert])
+    assert_equal 100, payment.reload.amount
+  end
+
+  test "a return down to exactly zero is allowed" do
+    login(@owner_acct)
+    @gt.payments.create!(amount: 300)
+    @gt.recompute_balance!
+
+    assert_difference "@gt.payments.count", 1 do
+      post club_golfer_trip_payments_path(@club, @gt), params: { amount: 300, direction: "return" }
+    end
+    @gt.reload
+    assert_equal 0, @gt.total_paid
+    assert_equal 300, @gt.balance
+  end
+
   test "mark paid settles the full remaining balance" do
     login(@owner_acct)
     @gt.payments.create!(amount: 120)

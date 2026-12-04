@@ -10,6 +10,7 @@ module Clubs
     def create
       amount = signed_amount
       return redirect_back_with_error if amount.nil?
+      return redirect_overdrawn if @golfer_trip.total_paid + amount < 0
 
       was_paid = @golfer_trip.is_paid?
       payment = @golfer_trip.payments.create!(amount: amount)
@@ -23,6 +24,8 @@ module Clubs
       return redirect_back_with_error if amount.nil?
 
       payment = @golfer_trip.payments.find(params[:id])
+      return redirect_overdrawn if @golfer_trip.total_paid - payment.amount + amount < 0
+
       payment.update!(amount: amount)
       @golfer_trip.recompute_balance!
       redirect_to finances_path, notice: "Updated payment."
@@ -69,6 +72,12 @@ module Clubs
 
     def redirect_back_with_error
       redirect_to finances_path, alert: "Enter an amount greater than zero."
+    end
+
+    # A return can never pull net paid below zero; that only produced a nonsensical
+    # balance larger than the cost and a deposit that reads as unmet.
+    def redirect_overdrawn
+      redirect_to finances_path, alert: "A return can't be more than the amount already paid."
     end
   end
 end
