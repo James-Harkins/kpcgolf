@@ -104,7 +104,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     login(@member_acct)
     get club_trip_register_path(@club, @trip)
     assert_select "input[type=checkbox][value=?][data-cost='0']", ala.id.to_s
-    assert_match "A la carte", response.body
+    assert_match "À la carte", response.body
   end
 
   test "the registration form renders for a member" do

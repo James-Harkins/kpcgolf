@@ -96,13 +96,16 @@ end
 
 # --- Itinerary / house / bed helpers ---
 
-def add_itinerary(trip, start, course_names, night_cost, round_cost)
+def add_itinerary(trip, start, course_names, night_cost, round_cost, a_la_carte: 0)
   region = trip.name.sub(/\s+\d{4}\z/, "")
   courses = course_names.map { |name| trip.club.courses.find_or_create_by!(name: name) { |c| c.region = region } }
   nights = (0..3).map { |i| trip.nights.create!(stay_on: start + i, cost: night_cost) }
   rounds = (0..3).map do |i|
+    # The first `a_la_carte` rounds are pay-at-the-course (off the trip bill); the model
+    # forces their cost to 0. These are the opening, non-tournament rounds.
     trip.rounds.create!(plays_on: start + i, course: courses[i % courses.size], cost: round_cost,
-                        tee_time: format("%02d:30", 8 + i), is_tournament_round: i >= 2)
+                        tee_time: format("%02d:30", 8 + i), is_tournament_round: i >= 2,
+                        a_la_carte: i < a_la_carte)
   end
   [ nights, rounds ]
 end
@@ -301,9 +304,9 @@ end
 
 # A fully-worked active trip: beds entered AND assigned, every payment state / bed tier, a return,
 # and a generated tournament. The paywall/Stripe extras are layered on by the caller.
-def build_active_trip(club, name, start, course_names, committee, golfers, first_night_free: true)
+def build_active_trip(club, name, start, course_names, committee, golfers, first_night_free: true, a_la_carte_rounds: 0)
   trip = club.trips.create!(name: name, starts_on: start, deposit_due_date: Date.current - 1.week, first_night_free: first_night_free)
-  nights, rounds = add_itinerary(trip, start, course_names, 175, 150)
+  nights, rounds = add_itinerary(trip, start, course_names, 175, 150, a_la_carte: a_la_carte_rounds)
   build_house(trip, committee.size + golfers.size)
 
   committee.each { |g| register(trip, g, nights, rounds) }
@@ -448,7 +451,8 @@ build_completed_trip(north, "Myrtle Beach 2025", Date.new(2025, 6, 2),
 
 # Premium showcase active trip (Stripe + paywall centerpiece). NOT the parity trip.
 showcase = build_active_trip(north, "Scottsdale 2027", Date.new(2027, 5, 10),
-                             [ "TPC Scottsdale", "Troon North" ], [ tony, paulie, silvio, christopher ], soldiers.first(12))
+                             [ "TPC Scottsdale", "Troon North" ], [ tony, paulie, silvio, christopher ], soldiers.first(12),
+                             a_la_carte_rounds: 2) # opening two rounds are pay-at-the-course
 pay_by_card(soldiers[3].golfer_trips.find_by(trip: showcase), 600) # a card payment -> auto card-fee expense + Pay-by-card UI
 soldiers[5].golfer_trips.find_by(trip: showcase).adjust_cost(adjustment: -75, note: "Goodwill, helped organize") # a discount
 soldiers[6].golfer_trips.find_by(trip: showcase).adjust_cost(adjustment: 50, note: "Single-room premium")        # a surcharge
