@@ -119,6 +119,19 @@ class PaywallTest < ActionDispatch::IntegrationTest
     end
   end
 
+  test "comping history unlocks it at the club level, not on the trip" do
+    with_monetization do
+      login(@admin_acct)
+      assert_difference -> { @club.club_unlocks.count }, 1 do
+        assert_no_difference -> { @trip.trip_unlocks.count } do
+          post club_trip_unlock_comp_path(@club, @trip, "history")
+        end
+      end
+      assert @club.reload.unlocked?("history")
+      assert @trip.unlocked?("history")
+    end
+  end
+
   test "a default golfer cannot reach the upsell or comp an unlock" do
     with_monetization do
       login(@member_acct)

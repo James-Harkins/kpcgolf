@@ -21,15 +21,16 @@
     </ul>
   </div>
 
+  <% club_feature = ClubUnlock::FEATURES.include?(@feature) %>
   <div class="mt-6 border-t border-stone-100 pt-6">
     <p class="text-sm text-stone-600">
-      <%= @copy[:title] %> is a one-time unlock for this trip, not a subscription. Unlock just this feature, or
-      get the whole set for less. Unlock it once while you're setting <%= @trip.name %> up.
+      <%= @copy[:title] %> is a one-time unlock<%= club_feature ? " for your whole club, every trip past and future" : " for this trip" %>, not a subscription.
+      Unlock just this feature, or get the whole set for less.
     </p>
     <div class="mt-4 grid gap-3 sm:grid-cols-2">
       <div class="subcard">
         <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Just <%= @copy[:title] %></p>
-        <p class="mt-1 text-2xl font-black tracking-tight"><%= money(TripUnlock::PRICES[@feature] / 100) %></p>
+        <p class="mt-1 text-2xl font-black tracking-tight"><%= money((TripUnlock::PRICES[@feature] || ClubUnlock::PRICES.fetch(@feature)) / 100) %></p>
         <%= button_to "Unlock #{@copy[:title]}", club_trip_unlock_checkout_path(current_club, @trip, @feature),
               method: :post, class: "btn-primary mt-3 w-full", form: { data: { turbo: false } } %>
       </div>

@@ -35,7 +35,7 @@ class PreviousTripsTest < ActionDispatch::IntegrationTest
     login(@owner_acct)
     get club_previous_trips_path(@club)
     assert_response :success
-    assert_match "This trip's history is locked", response.body
+    assert_match "Trip history is locked", response.body
     assert_select "a[href=?]", club_trip_unlock_path(@club, @trip, "history")
     assert_no_match "Revenue", response.body
   ensure
@@ -44,12 +44,27 @@ class PreviousTripsTest < ActionDispatch::IntegrationTest
 
   test "with monetization on the history unlock reveals the analytics" do
     ENV["MONETIZATION_ENABLED"] = "true"
-    @trip.trip_unlocks.create!(feature: "history")
+    @club.club_unlocks.create!(feature: "history")
     login(@owner_acct)
     get club_previous_trips_path(@club)
     assert_response :success
     assert_match "Revenue", response.body
     assert_no_match "history is locked", response.body
+  ensure
+    ENV.delete("MONETIZATION_ENABLED")
+  end
+
+  test "one club history unlock reveals every completed trip" do
+    ENV["MONETIZATION_ENABLED"] = "true"
+    second = @club.trips.create!(name: "Augusta 2025")
+    second.complete!
+    @club.club_unlocks.create!(feature: "history")
+    login(@owner_acct)
+    get club_previous_trips_path(@club)
+    assert_response :success
+    assert_no_match "history is locked", response.body
+    assert_match "Augusta 2025", response.body
+    assert_match "Pebble 2024", response.body
   ensure
     ENV.delete("MONETIZATION_ENABLED")
   end

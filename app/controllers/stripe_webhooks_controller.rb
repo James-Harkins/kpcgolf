@@ -59,16 +59,24 @@ class StripeWebhooksController < ActionController::Base
     trip = Trip.find_by(id: meta["trip_id"])
     return unless trip
 
-    features = meta["features"].to_s.split(",") & Trip::FEATURES
-    return if features.empty?
+    requested = meta["features"].to_s.split(",")
+    trip_features = requested & Trip::PER_TRIP_FEATURES
+    club_features = requested & ClubUnlock::FEATURES
+    return if trip_features.empty? && club_features.empty?
 
-    purchaser = trip.club.golfers.find_by(id: meta["purchased_by_id"])
-    TripUnlock.grant!(
-      trip: trip,
-      features: features,
-      amount_cents: session["amount_total"].to_i,
-      session_id: session["id"],
-      purchased_by_id: purchaser&.id
-    )
+    purchaser_id = trip.club.golfers.find_by(id: meta["purchased_by_id"])&.id
+    amount = session["amount_total"].to_i
+
+    # Club-level features (history) bill at their list price; the per-trip features take the rest.
+    if club_features.any?
+      club_amount = ClubUnlock::PRICES.values_at(*club_features).sum
+      ClubUnlock.grant!(club: trip.club, features: club_features, amount_cents: club_amount,
+                        session_id: session["id"], purchased_by_id: purchaser_id)
+      amount -= club_amount
+    end
+    if trip_features.any?
+      TripUnlock.grant!(trip: trip, features: trip_features, amount_cents: amount,
+                        session_id: session["id"], purchased_by_id: purchaser_id)
+    end
   end
 end

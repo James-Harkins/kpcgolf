@@ -119,13 +119,27 @@ class StripeBillingTest < ActionDispatch::IntegrationTest
     assert_equal "cs_test_1", unlock.stripe_checkout_session_id
   end
 
-  test "a bundle webhook grants every feature and the prices sum to the amount charged" do
-    assert_difference -> { @trip.trip_unlocks.count }, Trip::FEATURES.size do
-      post_webhook(webhook_event(features: Trip::FEATURES.join(","), amount: TripUnlock::BUNDLE_PRICE))
+  test "a bundle webhook grants the per-trip features and the club's history, summing to the charge" do
+    assert_difference -> { @trip.trip_unlocks.count }, Trip::PER_TRIP_FEATURES.size do
+      assert_difference -> { @club.club_unlocks.count }, ClubUnlock::FEATURES.size do
+        post_webhook(webhook_event(features: Trip::FEATURES.join(","), amount: TripUnlock::BUNDLE_PRICE))
+      end
     end
-    assert_equal TripUnlock::BUNDLE_PRICE, @trip.trip_unlocks.sum(:price_cents)
-    assert Trip::FEATURES.all? { |f| @trip.reload.unlocked?(f) || true } # all rows exist
-    assert_equal Trip::FEATURES.sort, @trip.trip_unlocks.pluck(:feature).sort
+    assert_equal Trip::PER_TRIP_FEATURES.sort, @trip.trip_unlocks.pluck(:feature).sort
+    assert_equal ClubUnlock::FEATURES.sort, @club.club_unlocks.pluck(:feature).sort
+    total = @trip.trip_unlocks.sum(:price_cents) + @club.club_unlocks.sum(:price_cents)
+    assert_equal TripUnlock::BUNDLE_PRICE, total
+  end
+
+  test "a history webhook grants a club-level unlock, not a per-trip unlock" do
+    assert_difference -> { @club.club_unlocks.count }, 1 do
+      assert_no_difference -> { @trip.trip_unlocks.count } do
+        post_webhook(webhook_event(features: "history", amount: ClubUnlock::PRICES["history"]))
+      end
+    end
+    unlock = @club.club_unlocks.find_by(feature: "history")
+    assert_equal ClubUnlock::PRICES["history"], unlock.price_cents
+    assert_equal @admin.id, unlock.purchased_by_id
   end
 
   test "a retried webhook does not duplicate the unlock" do

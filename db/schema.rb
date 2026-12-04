@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_03_213528) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_04_000001) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -52,6 +52,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_213528) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["bedroom_id"], name: "index_beds_on_bedroom_id"
+  end
+
+  create_table "club_unlocks", force: :cascade do |t|
+    t.bigint "club_id", null: false
+    t.string "feature", null: false
+    t.boolean "comped", default: false, null: false
+    t.integer "price_cents", default: 0, null: false
+    t.datetime "purchased_at"
+    t.bigint "purchased_by_id"
+    t.string "stripe_checkout_session_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["club_id", "feature"], name: "index_club_unlocks_on_club_id_and_feature", unique: true
+    t.index ["club_id"], name: "index_club_unlocks_on_club_id"
+    t.index ["purchased_by_id"], name: "index_club_unlocks_on_purchased_by_id"
   end
 
   create_table "clubs", force: :cascade do |t|
@@ -276,6 +291,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_03_213528) do
   add_foreign_key "bed_alert_opt_outs", "trips"
   add_foreign_key "bedrooms", "houses"
   add_foreign_key "beds", "bedrooms"
+  add_foreign_key "club_unlocks", "clubs"
+  add_foreign_key "club_unlocks", "golfers", column: "purchased_by_id", on_delete: :nullify
   add_foreign_key "clubs", "golfers", column: "treasurer_id", on_delete: :nullify
   add_foreign_key "courses", "clubs"
   add_foreign_key "expenses", "golfers"

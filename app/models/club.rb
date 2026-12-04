@@ -4,9 +4,19 @@ class Club < ApplicationRecord
   has_many :trips, dependent: :destroy
   has_many :golfer_trips, through: :trips
   has_many :courses, dependent: :destroy
+  has_many :club_unlocks, dependent: :destroy
 
   # The committee member who collects golfer payments; chosen from the club's admins.
   belongs_to :treasurer, class_name: "Golfer", optional: true
+
+  # The gating seam for club-level premium features (history). While monetization is off
+  # everything is unlocked (free); when it's on, the feature needs a ClubUnlock row. Bought
+  # once, it covers every trip the club has run or will run.
+  def unlocked?(feature)
+    return true unless Trip.monetization_enabled?
+
+    club_unlocks.exists?(feature: feature.to_s)
+  end
 
   # Trips that are live now: activated and not yet completed. A club can run several
   # concurrently, and each is its own hub on the dashboard.

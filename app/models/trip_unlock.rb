@@ -5,17 +5,17 @@ class TripUnlock < ApplicationRecord
   belongs_to :purchased_by, class_name: "Golfer", optional: true
 
   validates :feature, presence: true,
-                      inclusion: { in: Trip::FEATURES },
+                      inclusion: { in: Trip::PER_TRIP_FEATURES },
                       uniqueness: { scope: :trip_id }
 
-  # One-time, per-trip unlock prices in cents: a flat price per feature, or the discounted
-  # BUNDLE that unlocks everything (a break on the a-la-carte total). These are KPC's prices
-  # to club admins, the same across every club; edit them here to reprice.
-  PRICES = { "beds" => 2900, "tournament" => 1900, "history" => 1500, "email_automation" => 1500, "payments" => 2500 }.freeze
-  BUNDLE_PRICE = 7500
+  # One-time, per-trip unlock prices in cents. The discounted BUNDLE unlocks everything for a
+  # trip (these four) plus the club's permanent history unlock (see ClubUnlock). These are
+  # KPC's prices to club admins, the same across every club; edit them here to reprice.
+  PRICES = { "beds" => 2900, "tournament" => 1900, "email_automation" => 1500, "payments" => 2500 }.freeze
+  BUNDLE_PRICE = 9900
 
   def self.bundle_savings_cents
-    PRICES.values.sum - BUNDLE_PRICE
+    (PRICES.values.sum + ClubUnlock::PRICES.values.sum) - BUNDLE_PRICE
   end
 
   # Grant one or more features to a trip from a completed purchase, idempotently (a retried

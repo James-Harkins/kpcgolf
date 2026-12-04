@@ -66,7 +66,7 @@ puts "Wiping existing data..."
 # which otherwise aborts the cascade when a club's sole owner is removed and leaves the boss
 # accounts behind. Child to parent so every foreign key stays satisfied. Dev-only hard reset.
 [ Payment, GolferNight, GolferRound, TournamentAssignment, TournamentMatchupResult, Expense,
-  BedAlertOptOut, TripUnlock, GolferTrip, Bed, Bedroom, House, Night, Round,
+  BedAlertOptOut, TripUnlock, ClubUnlock, GolferTrip, Bed, Bedroom, House, Night, Round,
   TripFinancialSummary, Trip, Course, Golfer, Club, ConciergeInquiry, Account ].each(&:delete_all)
 
 # --- Golfer / membership helpers ---
@@ -235,10 +235,13 @@ end
 
 # --- Unlock helpers (only matter with MONETIZATION_ENABLED=true) ---
 
-# Comped unlocks: free rows an admin granted in-app (no Stripe charge).
+# Comped unlocks: free rows an admin granted in-app (no Stripe charge). History is club-level
+# (one unlock covers every trip), so it routes to the club; the rest are per trip.
 def comp_unlocks(trip, features, by)
   features.each do |feature|
-    trip.trip_unlocks.find_or_create_by!(feature: feature.to_s) do |unlock|
+    feature = feature.to_s
+    target = ClubUnlock::FEATURES.include?(feature) ? trip.club.club_unlocks : trip.trip_unlocks
+    target.find_or_create_by!(feature: feature) do |unlock|
       unlock.comped = true
       unlock.price_cents = 0
       unlock.purchased_at = Time.current
@@ -249,12 +252,23 @@ end
 
 # A purchased unlock: the shape the Stripe webhook writes (charged, with a session id).
 def purchase_unlock(trip, feature, by:)
-  trip.trip_unlocks.find_or_create_by!(feature: feature.to_s) do |unlock|
-    unlock.comped = false
-    unlock.price_cents = TripUnlock::PRICES.fetch(feature.to_s)
-    unlock.purchased_at = Time.current
-    unlock.purchased_by = by
-    unlock.stripe_checkout_session_id = "cs_test_unlock_#{trip.id}_#{feature}"
+  feature = feature.to_s
+  if ClubUnlock::FEATURES.include?(feature)
+    trip.club.club_unlocks.find_or_create_by!(feature: feature) do |unlock|
+      unlock.comped = false
+      unlock.price_cents = ClubUnlock::PRICES.fetch(feature)
+      unlock.purchased_at = Time.current
+      unlock.purchased_by = by
+      unlock.stripe_checkout_session_id = "cs_test_unlock_club#{trip.club_id}_#{feature}"
+    end
+  else
+    trip.trip_unlocks.find_or_create_by!(feature: feature) do |unlock|
+      unlock.comped = false
+      unlock.price_cents = TripUnlock::PRICES.fetch(feature)
+      unlock.purchased_at = Time.current
+      unlock.purchased_by = by
+      unlock.stripe_checkout_session_id = "cs_test_unlock_#{trip.id}_#{feature}"
+    end
   end
 end
 

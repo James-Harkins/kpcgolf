@@ -32,12 +32,12 @@
           <% unless trip.unlocked?("history") %>
             <div class="subcard">
               <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Premium feature</p>
-              <h3 class="mt-1 text-xl font-black tracking-tight">This trip's history is locked</h3>
+              <h3 class="mt-1 text-xl font-black tracking-tight">Trip history is locked</h3>
               <p class="mt-2 text-sm text-stone-600">
-                Unlock Trip history and analytics for <%= trip.name %> to see its frozen revenue, expenses,
-                committee settlement, and attendance. It's a one-time unlock for this trip.
+                Unlock Trip history and analytics to see every completed trip's frozen revenue, expenses,
+                committee settlement, and attendance. It's a one-time unlock for your whole club, every trip past and future.
               </p>
-              <%= link_to "Unlock #{trip.name} history", club_trip_unlock_path(current_club, trip, "history"), class: "btn-primary mt-4" %>
+              <%= link_to "Unlock trip history", club_trip_unlock_path(current_club, trip, "history"), class: "btn-primary mt-4" %>
             </div>
           <% else %>
           <% s = trip.trip_financial_summary %>

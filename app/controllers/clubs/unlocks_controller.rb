@@ -99,18 +99,23 @@ module Clubs
     # charge, so the moat is usable without live billing. Scoped to the acting admin. Kept
     # separate from the Stripe path above so item 4's real charge slots in cleanly.
     def comp
-      purchase_features.each do |feature|
-        @trip.trip_unlocks.find_or_create_by!(feature: feature) do |unlock|
-          unlock.comped = true
-          unlock.price_cents = 0
-          unlock.purchased_at = Time.current
-          unlock.purchased_by = current_golfer
-        end
-      end
+      purchase_features.each { |feature| comp_feature(feature) }
       redirect_to unlocked_feature_path, notice: "#{purchase_title} unlocked for #{@trip.name}."
     end
 
     private
+
+    # Comp a single feature, routing a club-level feature (history) to the club and a
+    # per-trip feature to this trip.
+    def comp_feature(feature)
+      target = ClubUnlock::FEATURES.include?(feature) ? current_club.club_unlocks : @trip.trip_unlocks
+      target.find_or_create_by!(feature: feature) do |unlock|
+        unlock.comped = true
+        unlock.price_cents = 0
+        unlock.purchased_at = Time.current
+        unlock.purchased_by = current_golfer
+      end
+    end
 
     def set_trip
       @trip = current_club.trips.find(params[:trip_id])
@@ -131,7 +136,12 @@ module Clubs
     end
 
     def purchase_amount_cents
-      bundle? ? TripUnlock::BUNDLE_PRICE : TripUnlock::PRICES.fetch(@feature)
+      bundle? ? TripUnlock::BUNDLE_PRICE : feature_price_cents(@feature)
+    end
+
+    # The list price of a single feature, from whichever map owns it.
+    def feature_price_cents(feature)
+      TripUnlock::PRICES[feature] || ClubUnlock::PRICES.fetch(feature)
     end
 
     def purchase_title

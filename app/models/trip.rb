@@ -19,20 +19,27 @@ class Trip < ApplicationRecord
 
   validates :name, presence: true
 
-  # Premium features gated behind a per-trip unlock (Phase 4 billing). Expenses/settlement
-  # is intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
-  FEATURES = %w[beds tournament history email_automation payments].freeze
+  # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is
+  # intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
+  # Most are per-trip; "history" is club-level (see ClubUnlock) so it's bought once and
+  # covers every trip. FEATURES is the full set the upsell and bundle work over.
+  PER_TRIP_FEATURES = %w[beds tournament email_automation payments].freeze
+  FEATURES = (PER_TRIP_FEATURES + ClubUnlock::FEATURES).freeze
 
   def self.monetization_enabled?
     ENV["MONETIZATION_ENABLED"] == "true"
   end
 
   # The gating seam. While monetization is off, everything is unlocked (free) so adoption
-  # isn't blocked; when it's on, a feature needs a TripUnlock row for this trip.
+  # isn't blocked; when it's on, a per-trip feature needs a TripUnlock row for this trip,
+  # and a club-level feature (history) defers to the club's one-time unlock.
   def unlocked?(feature)
     return true unless self.class.monetization_enabled?
 
-    trip_unlocks.exists?(feature: feature.to_s)
+    feature = feature.to_s
+    return club.unlocked?(feature) if ClubUnlock::FEATURES.include?(feature)
+
+    trip_unlocks.exists?(feature: feature)
   end
 
   # Marks this trip active so it shows as a live hub on the dashboard. A club can run
