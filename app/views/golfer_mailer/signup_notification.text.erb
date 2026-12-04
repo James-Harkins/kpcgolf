@@ -5,7 +5,7 @@ New signup
 Nights: <%= @nights.any? ? @nights.map { |n| n.stay_on.strftime("%b %-d") }.join(", ") : "none" %>
 Rounds: <%= @rounds.any? ? @rounds.map { |r| r.plays_on.strftime("%b %-d") }.join(", ") : "none" %>
 Owes: <%= money(@golfer_trip.cost) %>
-
+<%= render "self_lodging", audience: :admin %>
 View finances: <%= @finances_url %>
 
 <%= @club.name %> · powered by KPC

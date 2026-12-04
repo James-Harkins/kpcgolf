@@ -2,6 +2,7 @@ One month to go
 
 Hey <%= @golfer.display_name %>, <%= @trip.name %> is one month out. You've still got a balance to settle. Here's your itinerary:
 <%= render "itinerary" %>
+<%= render "self_lodging", audience: :golfer %>
 Balance due: <%= money(@golfer_trip.balance) %>
 
 <%= render "pay_instructions" %>

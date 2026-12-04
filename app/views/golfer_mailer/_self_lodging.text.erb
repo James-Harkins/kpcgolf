@@ -1,0 +1,9 @@
+<% dates = @golfer_trip&.self_lodging_dates || [] -%>
+<% if dates.any? -%>
+<% date_list = dates.map { |d| d.strftime("%A, %B %-d") }.to_sentence -%>
+<% if local_assigns.fetch(:audience, :golfer) == :admin -%>
+Heads up: <%= @golfer.display_name %> is arranging their own lodging on <%= date_list %>, playing that day's round with no bed in the full house.
+<% else -%>
+Heads up: the house is full on <%= date_list %>. You're playing that day's round, but you'll need to arrange your own lodging that night.
+<% end -%>
+<% end -%>

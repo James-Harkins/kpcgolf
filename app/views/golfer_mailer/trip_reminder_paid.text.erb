@@ -2,6 +2,7 @@ One month to go
 
 Hey <%= @golfer.display_name %>, <%= @trip.name %> is one month out. You're all paid up, so there's nothing left to do but show up. Here's your itinerary:
 <%= render "itinerary" %>
+<%= render "self_lodging", audience: :golfer %>
 See you on the course.
 
 <%= @club.name %> · powered by KPC

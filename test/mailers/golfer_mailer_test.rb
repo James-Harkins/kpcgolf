@@ -104,4 +104,45 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_equal [ "sil@example.com" ], mail.to
     assert_match "/c/#{@club.slug}/trips/#{@trip.id}/bed_assignments", mail.html_part.body.decoded
   end
+
+  test "trip_signup warns the golfer when they are self-lodging on a full night" do
+    gt = self_lodging_gt
+    mail = GolferMailer.trip_signup(gt)
+    assert_match "arrange your own lodging", mail.html_part.body.decoded
+    assert_match "arrange your own lodging", mail.text_part.body.decoded
+  end
+
+  test "signup_notification tells admins which golfer is self-lodging" do
+    gt = self_lodging_gt
+    admin = Golfer.create!(account: Account.create!(first_name: "Carm", email: "carm2@example.com", password: "longenoughpass1"), club: @club, role: :admin)
+    mail = GolferMailer.signup_notification(admin, gt)
+    body = mail.html_part.body.decoded
+    assert_match "is arranging their own lodging", body
+    assert_match "Selfie", body
+  end
+
+  test "trip_reminder_unpaid repeats the self-lodging warning" do
+    gt = self_lodging_gt
+    mail = GolferMailer.trip_reminder_unpaid(gt.golfer, @trip)
+    assert_match "arrange your own lodging", mail.text_part.body.decoded
+  end
+
+  test "trip_signup has no lodging warning when the golfer has a bed" do
+    assert_no_match(/own lodging/, GolferMailer.trip_signup(@gt).html_part.body.decoded)
+  end
+
+  private
+
+  # A registration in the self-lodging scenario: plays a round on a night the house is
+  # full, with no bed of their own. Reuses @night (filled below) as the full night.
+  def self_lodging_gt
+    @trip.houses.create!(name: "Main").bedrooms.create!(name: "R1").beds.create!(capacity: 1, rank: 1)
+    # @golfer already occupies @night in setup, so with a single capacity-1 bed it is full.
+    day1_round = @trip.rounds.create!(plays_on: @night.stay_on, cost: 50)
+
+    acct = Account.create!(first_name: "Gigi Cestone", email: "gigi@example.com", password: "longenoughpass1")
+    golfer = Golfer.create!(account: acct, club: @club, role: :default, nickname: "Selfie")
+    golfer.golfer_rounds.create!(round: day1_round) # plays the round, books no night
+    GolferTrip.create!(golfer: golfer, trip: @trip, cost: 50, balance: 50)
+  end
 end

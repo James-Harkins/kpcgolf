@@ -11,5 +11,6 @@ Rounds:
 Total owed: <%= money(@golfer_trip.balance) %>
 <% if @golfer_trip.is_full_trip %>Whole Enchilada: your first night is comped.
 <% end %>
+<%= render "self_lodging", audience: :golfer %>
 <%= render "pay_instructions" %>
 <%= @club.name %> · powered by KPC
