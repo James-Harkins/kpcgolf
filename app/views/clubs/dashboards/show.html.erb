@@ -90,7 +90,7 @@
           <div class="flex flex-wrap items-center justify-between gap-3">
           <div>
             <% unless @active_trips.many? %><h2 class="font-bold"><%= trip.name %></h2><% end %>
-            <p class="mt-1 text-sm text-stone-500"><%= trip_date_range(trip) %></p>
+            <p class="mt-1 text-sm text-stone-500 dark:text-white"><%= trip_date_range(trip) %></p>
           </div>
           <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
             <% if my.nil? && (trip.registration_open? || admin) %>
