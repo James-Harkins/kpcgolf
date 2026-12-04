@@ -7,13 +7,27 @@
         <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Broadcast</p>
         <h1 class="mt-1 text-3xl font-black tracking-tight">Message the club</h1>
         <p class="mt-1 text-sm text-stone-500">
-          Goes to every golfer in <%= current_club.name %>.
+          Goes to everyone in <%= current_club.name %>, or just the golfers registered for an active trip.
         </p>
       </div>
       <%= link_to "Back", club_dashboard_path(current_club), class: "btn-outline" %>
     </div>
 
     <%= form_with url: club_announcements_path(current_club), method: :post, class: "mt-6 space-y-4" do |form| %>
+      <% active_trips = current_club.active_trips %>
+      <% if active_trips.any? %>
+        <div>
+          <%= label_tag :recipients, "Send to", class: "label" %>
+          <%= select_tag :recipients,
+                options_for_select(
+                  [ [ "Everyone in #{current_club.name}", "all" ] ] +
+                    active_trips.map { |t| [ "Registered for #{t.name}", "trip_#{t.id}" ] },
+                  params[:recipients].presence || "all"
+                ),
+                class: "input" %>
+        </div>
+      <% end %>
+
       <div>
         <%= form.label :subject, "Subject", class: "label" %>
         <%= form.text_field :subject, value: params[:subject], placeholder: "Email subject", class: "input" %>
@@ -27,7 +41,7 @@
         </p>
       </div>
 
-      <%= form.submit "Send to the club", class: "btn-primary w-full" %>
+      <%= form.submit "Send broadcast", class: "btn-primary w-full" %>
     <% end %>
   </div>
 </div>

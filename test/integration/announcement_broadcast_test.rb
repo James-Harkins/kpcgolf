@@ -34,6 +34,53 @@ class AnnouncementBroadcastTest < ActionDispatch::IntegrationTest
     assert_not_includes recipient_ids, @other_owner.id
   end
 
+  test "an admin can broadcast to only a trip's registered golfers" do
+    trip = @club.trips.create!(name: "Myrtle 2026")
+    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    trip.activate!
+    registered = Golfer.create!(account: Account.create!(first_name: "Paulie", email: "paulie@nj.test", password: @pw), club: @club, role: :default)
+    GolferTrip.create!(golfer: registered, trip: trip, cost: 100, balance: 100)
+    login(@owner.account)
+
+    post club_announcements_path(@club), params: { subject: "Trip", body: "Body.", recipients: "trip_#{trip.id}" }
+    enqueued = enqueued_jobs.find { |j| j[:args].first == "announcement" }
+    assert_equal [ registered.id ], enqueued[:args][1] # not @owner/@member, who aren't registered
+  end
+
+  test "a forged trip id falls back to the whole club, never another club" do
+    other_trip = @other_club.trips.create!(name: "NY")
+    other_trip.activate!
+    login(@owner.account)
+
+    post club_announcements_path(@club), params: { subject: "Hi", body: "B", recipients: "trip_#{other_trip.id}" }
+    recipient_ids = enqueued_jobs.find { |j| j[:args].first == "announcement" }[:args][1]
+    assert_equal [ @owner.id, @member.id ].sort, recipient_ids.sort
+    assert_not_includes recipient_ids, @other_owner.id
+  end
+
+  test "broadcasting to a trip with no registrations is rejected" do
+    trip = @club.trips.create!(name: "Empty 2026")
+    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    trip.activate!
+    login(@owner.account)
+
+    assert_no_enqueued_jobs only: BulkMailJob do
+      post club_announcements_path(@club), params: { subject: "Hi", body: "B", recipients: "trip_#{trip.id}" }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "the compose form offers a recipient dropdown when a trip is active" do
+    trip = @club.trips.create!(name: "Myrtle 2026")
+    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    trip.activate!
+    login(@owner.account)
+
+    get new_club_announcement_path(@club)
+    assert_select "select[name=recipients]"
+    assert_select "option[value=?]", "trip_#{trip.id}"
+  end
+
   test "a default golfer cannot broadcast" do
     login(@member.account)
     assert_no_enqueued_jobs only: BulkMailJob do
