@@ -34,9 +34,12 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_match "@club-pay", response.body
   end
 
-  test "a registered member sees a collapsible personal itinerary with round details" do
+  test "a registered member sees a collapsible personal itinerary with only their own rounds" do
     @r1.update!(tee_time: "8:30")
-    GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300, is_full_trip: true)
+    spyglass = @club.courses.create!(name: "Spyglass", region: "Monterey")
+    skipped = @trip.rounds.create!(course: spyglass, plays_on: Date.new(2026, 6, 2), cost: 120)
+    GolferTrip.create!(golfer: @member, trip: @trip, cost: 300, balance: 300)
+    @member.golfer_rounds.create!(round: @r1) # plays Pebble, not Spyglass
     other_acct = Account.create!(first_name: "Other", last_name: "Golfer", email: "other@example.com", password: @pw)
     other = Golfer.create!(account: other_acct, club: @club, role: :default)
     GolferTrip.create!(golfer: other, trip: @trip, cost: 300, balance: 300, is_full_trip: true)
@@ -44,9 +47,10 @@ class RegistrationTest < ActionDispatch::IntegrationTest
 
     get club_dashboard_path(@club)
     assert_select "summary", text: /Itinerary/
-    assert_match "Pebble", response.body     # course name
-    assert_match "tee 8:30", response.body    # tee time rendered when present
-    assert_no_match "Other Golfer", response.body # personal calendar, not the whole group
+    assert_match "Pebble", response.body       # the round they play
+    assert_match "tee 8:30", response.body      # tee time rendered when present
+    assert_no_match "Spyglass", response.body   # a round they don't play is hidden
+    assert_no_match "Other Golfer", response.body # personal, not the whole group
   end
 
   test "a registered member with a balance gets a pay-by-card option when the club is Stripe-connected" do

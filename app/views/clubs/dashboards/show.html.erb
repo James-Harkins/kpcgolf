@@ -39,7 +39,7 @@
         <h2 class="font-bold text-emerald-700">How to pay</h2>
         <% if current_club.treasurer.present? && (current_club.treasurer_venmo.present? || current_club.treasurer_paypal.present?) %>
           <p class="mt-2 text-sm text-stone-600">Send your balance to the treasurer, <strong><%= current_club.treasurer_name %></strong>.</p>
-          <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm text-stone-700">
+          <div class="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-sm font-semibold text-emerald-700">
             <% if current_club.treasurer_venmo.present? %><span>Venmo <strong><%= current_club.treasurer_venmo %></strong></span><% end %>
             <% if current_club.treasurer_paypal.present? %><span>PayPal <strong><%= current_club.treasurer_paypal %></strong></span><% end %>
           </div>
@@ -141,10 +141,10 @@
                   </div>
                 </div>
               <% end %>
-              <% rounds = trip.rounds.order(:plays_on).includes(:course).to_a %>
+              <% rounds = current_golfer.rounds.where(trip_id: trip.id).order(:plays_on).includes(:course).to_a %>
               <% if rounds.any? %>
                 <div class="mt-4">
-                  <h4 class="text-xs font-semibold uppercase tracking-wide text-stone-500">Rounds</h4>
+                  <h4 class="text-xs font-semibold uppercase tracking-wide text-stone-500">Your rounds</h4>
                   <ul class="mt-2 space-y-1 text-sm text-stone-700">
                     <% rounds.each do |round| %>
                       <% bits = [] %>
