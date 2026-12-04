@@ -50,6 +50,20 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_select "summary", text: /Estimate it/
   end
 
+  test "the dashboard surfaces a draft trip for the committee but not default golfers" do
+    draft = @club_a.trips.create!(name: "Draft 2027") # created but not activated => draft
+
+    login(@owner_a)
+    get club_dashboard_path(@club_a)
+    assert_select "a[href=?]", club_trip_path(@club_a, draft), text: /complete to start booking/
+
+    member_acct = Account.create!(first_name: "D", email: "d@example.com", password: @pw)
+    Golfer.create!(account: member_acct, club: @club_a, role: :default)
+    login(member_acct)
+    get club_dashboard_path(@club_a)
+    assert_select "a[href=?]", club_trip_path(@club_a, draft), count: 0
+  end
+
   test "the trip edit form flags the first-night toggle only when whole-trip bookings exist" do
     login(@owner_a)
     trip = @club_a.trips.create!(name: "2026")
