@@ -7,7 +7,7 @@
     <h1 class="mt-1 text-2xl font-black tracking-tight">Sign up for <%= @trip.name %></h1>
     <p class="mt-1 text-sm text-stone-500">
       <%= trip_date_range(@trip) %>
-      <% if admin %> · you ride free as <%= current_golfer.role %><% end %>
+      <% if admin %> · you ride at cost as <%= current_golfer.role %><% end %>
     </p>
 
     <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6",
@@ -104,7 +104,7 @@
 
       <% if @nights.any? || @rounds.any? %>
         <div class="sticky bottom-0 -mx-6 flex items-center justify-between border-t border-stone-200 bg-white px-6 py-3">
-          <span class="text-xl font-semibold text-amber-600"><%= admin ? "You ride free" : "Estimated cost" %></span>
+          <span class="text-xl font-semibold text-amber-600"><%= admin ? "You ride at cost" : "Estimated cost" %></span>
           <span class="text-xl font-black tracking-tight text-amber-600" data-signup-cost-target="total">$0</span>
         </div>
         <div class="flex flex-wrap items-center gap-3 border-t border-stone-100 pt-4">

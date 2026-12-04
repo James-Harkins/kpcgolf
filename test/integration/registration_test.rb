@@ -86,11 +86,11 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_match "Estimated cost", response.body
   end
 
-  test "admins see the cost counter flagged as free" do
+  test "admins see the cost counter flagged as at-cost" do
     login(@owner_acct)
     get club_trip_register_path(@club, @trip)
     assert_select "form[data-signup-cost-admin-value='true']"
-    assert_match "You ride free", response.body
+    assert_match "You ride at cost", response.body
   end
 
   test "the signup header shows the full date range, not just the start" do
