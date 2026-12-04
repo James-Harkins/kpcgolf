@@ -7,7 +7,8 @@ module Platform
       @club = Club.includes(golfers: :account).find_by!(slug: params[:id])
       @owner = @club.golfers.detect(&:owner?)
       @golfers = @club.golfers.sort_by { |g| [ role_rank(g), g.display_name.to_s.downcase ] }
-      @trips = @club.trips.includes(:trip_financial_summary).order(created_at: :desc)
+      @trips = @club.trips.includes(:trip_financial_summary, :trip_unlocks).order(created_at: :desc)
+      @history_unlock = @club.club_unlocks.find_by(feature: "history")
     end
 
     private
