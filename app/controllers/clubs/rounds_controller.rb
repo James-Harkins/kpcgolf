@@ -44,7 +44,7 @@ module Clubs
     end
 
     def round_params
-      params.require(:round).permit(:plays_on, :cost, :tee_time, :is_tournament_round, :course_id)
+      params.require(:round).permit(:plays_on, :cost, :tee_time, :is_tournament_round, :a_la_carte, :course_id)
     end
   end
 end

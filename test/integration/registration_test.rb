@@ -99,6 +99,14 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_match "June 1 to 3, 2026", response.body # nights Jun 1-2 => checkout Jun 3
   end
 
+  test "an a-la-carte round shows pay-the-course and adds nothing to the counter" do
+    ala = @trip.rounds.create!(course: @course, plays_on: Date.new(2026, 6, 2), cost: 150, a_la_carte: true)
+    login(@member_acct)
+    get club_trip_register_path(@club, @trip)
+    assert_select "input[type=checkbox][value=?][data-cost='0']", ala.id.to_s
+    assert_match "A la carte", response.body
+  end
+
   test "the registration form renders for a member" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     login(@member_acct)

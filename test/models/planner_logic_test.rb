@@ -36,6 +36,17 @@ class PlannerLogicTest < ActiveSupport::TestCase
     assert_equal 340, golfer.trip_net_total_cost(@trip.id), "first night (100) should be comped"
   end
 
+  test "cost calc: an a-la-carte round adds nothing to the golfer's cost" do
+    ala = @trip.rounds.create!(cost: 150, a_la_carte: true) # golfers pay the course directly
+    golfer = make_golfer
+    attend_all(golfer)
+    golfer.golfer_rounds.create!(round: ala)
+    golfer.golfer_trips.create!(trip: @trip, is_full_trip: false)
+
+    # 2 nights (100) + 2 rounds (120) = 440; the a-la-carte round is not billed.
+    assert_equal 440, golfer.trip_net_total_cost(@trip.id)
+  end
+
   test "cost calc: no first-night comp when the incentive is off" do
     @trip.update!(first_night_free: false)
     golfer = make_golfer
