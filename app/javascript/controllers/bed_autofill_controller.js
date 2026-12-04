@@ -1,9 +1,9 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Fills the bed slot dropdowns by priority. Pass 1 gives each golfer their own bed, best
-// bed (rank 1) to highest priority. Pass 2 doubles the remaining golfers into the
-// lowest-ranked shared beds. Nothing is saved until the admin clicks Save, so they can
-// rearrange first.
+// Fills the bed slot dropdowns by priority. Beds are filled in rank order (best first) and
+// each bed is filled to capacity before moving on, so the best room gets the two highest
+// priorities, the next room the next two, and so on. Nothing is saved until the admin clicks
+// Save, so they can rearrange first.
 export default class extends Controller {
   autofill() {
     const selects = Array.from(this.element.querySelectorAll("select[data-bed-id]"))
@@ -27,12 +27,9 @@ export default class extends Controller {
     let next = 0
     bedList.sort((a, b) => a.rank - b.rank)
     bedList.forEach((bed) => {
-      if (next < golfers.length) bed.slots[0].value = golfers[next++]
-    })
-
-    bedList.sort((a, b) => b.rank - a.rank)
-    bedList.forEach((bed) => {
-      if (next < golfers.length && bed.slots.length > 1) bed.slots[1].value = golfers[next++]
+      bed.slots.forEach((slot) => {
+        if (slot && next < golfers.length) slot.value = golfers[next++]
+      })
     })
   }
 }
