@@ -18,6 +18,28 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
+  test "the payments tab logs every golfer payment, newest first, with a total" do
+    other = Golfer.create!(account: Account.create!(first_name: "P", email: "p@example.com", password: @pw), club: @club, role: :default)
+    other_gt = GolferTrip.create!(golfer: other, trip: @trip, cost: 200, balance: 200)
+    @gt.payments.create!(amount: 100, created_at: 3.days.ago)
+    other_gt.payments.create!(amount: 50, created_at: 1.day.ago)
+    @gt.payments.create!(amount: -25, created_at: Time.current) # a return
+    login(@owner_acct)
+
+    get club_finances_path(@club, trip_id: @trip.id)
+    assert_response :success
+    assert_select "button[data-tab='payments']", text: /Payments \(3\)/
+
+    rows = css_select("div[data-tab='payments'] li")
+    assert_equal 3, rows.size
+    # Newest first: today's return, then yesterday's $50, then the 3-days-ago $100.
+    assert_match(/25/, rows[0].text)
+    assert_match "return", rows[0].text
+    assert_match(/\$50\b/, rows[1].text)
+    assert_match(/\$100\b/, rows[2].text)
+    assert_match "Total collected $125", response.body # 100 + 50 - 25
+  end
+
   test "finances card flags a late deposit, renders owed in red, and collapses payment history" do
     @trip.update!(deposit_due_date: Date.current - 1)
     @gt.payments.create!(amount: 150) # meets the 150 deposit, but after the deadline

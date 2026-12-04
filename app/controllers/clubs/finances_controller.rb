@@ -14,6 +14,9 @@ module Clubs
       @unpaid = paying.reject(&:is_paid).sort_by { |gt| -gt.balance }
       @paid = paying.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
       @expenses = @trip.expenses.includes(:golfer).order(amount: :desc, id: :asc)
+      # The treasurer's payment log: every golfer payment on this trip, most recent first.
+      @payments = Payment.where(golfer_trip_id: @trip.golfer_trips.select(:id))
+        .includes(golfer_trip: { golfer: :account }).order(created_at: :desc, id: :desc)
       @golfer_count = @trip.golfers.count
       @committee_count = @trip.golfers.where(role: [ :admin, :owner ]).count
       @nights = @trip.nights.order(:stay_on).to_a
