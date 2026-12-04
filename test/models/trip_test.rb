@@ -13,6 +13,26 @@ class TripTest < ActiveSupport::TestCase
     assert_equal Date.new(2026, 6, 3), @trip.ends_on
   end
 
+  test "full_trip_default_bookings? counts only whole-trip default golfers" do
+    default = make_golfer("d", :default)
+    admin = make_golfer("a", :admin)
+    assert_not @trip.full_trip_default_bookings?
+
+    GolferTrip.create!(golfer: admin, trip: @trip, cost: 0, balance: 0, is_full_trip: true)
+    assert_not @trip.full_trip_default_bookings?, "an admin booking does not count"
+
+    gt = GolferTrip.create!(golfer: default, trip: @trip, cost: 100, balance: 100, is_full_trip: false)
+    assert_not @trip.full_trip_default_bookings?, "a partial default booking does not count"
+
+    gt.update!(is_full_trip: true)
+    assert @trip.full_trip_default_bookings?
+  end
+
+  def make_golfer(handle, role)
+    Golfer.create!(account: Account.create!(first_name: handle, email: "#{handle}@c.test", password: "longenoughpass1"),
+                   club: @club, role: role)
+  end
+
   test "completable? requires the trip to be over, finalized, and not already complete" do
     @trip.nights.create!(stay_on: Date.current + 2, cost: 100)
     assert_not @trip.completable?, "not completable before the end date"

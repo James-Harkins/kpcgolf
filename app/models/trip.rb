@@ -260,6 +260,13 @@ class Trip < ApplicationRecord
     default_golfer_trips.count
   end
 
+  # Whole-trip default golfers whose cost the first-night-free incentive affects. The
+  # toggle only applies to new signups, so flipping it with any of these on the books
+  # warrants a heads-up that their costs won't recompute.
+  def full_trip_default_bookings?
+    default_golfer_trips.where(is_full_trip: true).exists?
+  end
+
   def total_projected_revenue
     golfer_trips.sum(:cost)
   end

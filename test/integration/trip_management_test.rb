@@ -50,6 +50,21 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_select "summary", text: /Estimate it/
   end
 
+  test "the trip edit form flags the first-night toggle only when whole-trip bookings exist" do
+    login(@owner_a)
+    trip = @club_a.trips.create!(name: "2026")
+    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+
+    get edit_club_trip_path(@club_a, trip)
+    assert_select "form[data-first-night-toggle-warn-value=?]", "false"
+
+    member = Golfer.create!(account: Account.create!(first_name: "M", email: "m@example.com", password: @pw), club: @club_a, role: :default)
+    GolferTrip.create!(golfer: member, trip: trip, cost: 100, balance: 100, is_full_trip: true)
+
+    get edit_club_trip_path(@club_a, trip)
+    assert_select "form[data-first-night-toggle-warn-value=?]", "true"
+  end
+
   test "a logged-in non-member cannot view or mutate another club's trip" do
     trip_b = @club_b.trips.create!(name: "B Trip")
     login(@owner_a)
