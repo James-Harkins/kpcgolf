@@ -100,7 +100,8 @@ Rails.application.configure do
 
   # Enable DNS rebinding protection and other `Host` header attacks.
   app_host = ENV.fetch("APP_HOST", "kpc.golf")
-  config.hosts = [ app_host, "www.#{app_host}", /.*\.fly\.dev/ ]
+  # kitchenpassclassic.com is allowed through so ApplicationController can 301 it to kpc.golf.
+  config.hosts = [ app_host, "www.#{app_host}", "kitchenpassclassic.com", "www.kitchenpassclassic.com", /.*\.fly\.dev/ ]
   # Skip DNS rebinding protection for the default health check endpoint.
   config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
 end

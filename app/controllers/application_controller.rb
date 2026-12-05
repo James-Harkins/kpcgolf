@@ -2,9 +2,20 @@ class ApplicationController < ActionController::Base
   # Only allow modern browsers supporting webp images, web push, badges, import maps, CSS nesting, and CSS :has.
   allow_browser versions: :modern
 
+  # Absorb the retired kitchenpassclassic.com domain: 301 any request on it to kpc.golf.
+  prepend_before_action :redirect_legacy_host
+
   helper_method :current_account, :logged_in?, :platform_admin?
 
   private
+
+  LEGACY_HOSTS = %w[kitchenpassclassic.com www.kitchenpassclassic.com].freeze
+
+  def redirect_legacy_host
+    return unless LEGACY_HOSTS.include?(request.host)
+
+    redirect_to "https://kpc.golf", status: :moved_permanently, allow_other_host: true
+  end
 
   def current_account
     @current_account ||= Account.find_by(id: session[:account_id]) if session[:account_id]
