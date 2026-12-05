@@ -28,7 +28,8 @@ module Clubs
     private
 
     def valid_token?
-      params[:token].present? && params[:token] == current_club.invite_token
+      params[:token].present? &&
+        ActiveSupport::SecurityUtils.secure_compare(params[:token].to_s, current_club.invite_token.to_s)
     end
 
     def join_existing_account
