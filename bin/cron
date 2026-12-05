@@ -1,0 +1,20 @@
+#!/bin/bash
+# Reminder scheduler for the single warm app machine. Runs the daily reminder sweep at
+# REMINDER_HOUR_UTC (default 13:00 UTC, 8am ET) and the weekly bed-availability sweep on
+# Mondays. Launched by bin/docker-entrypoint only when EMAIL_CRON_ENABLED=true, so it stays
+# dormant until the cutover flips that secret. The rake tasks no-op outside their own windows.
+set -u
+HOUR="${REMINDER_HOUR_UTC:-13}"
+echo "[cron] reminder scheduler started; daily sweep at ${HOUR}:00 UTC"
+while true; do
+  if [ "$(date -u +%-H)" = "$HOUR" ] && [ "$(date -u +%-M)" = "0" ]; then
+    echo "[cron] $(date -u +%FT%TZ) emails:send_reminders"
+    ./bin/rails emails:send_reminders
+    if [ "$(date -u +%u)" = "1" ]; then
+      echo "[cron] $(date -u +%FT%TZ) emails:send_bed_availability"
+      ./bin/rails emails:send_bed_availability
+    fi
+    sleep 61
+  fi
+  sleep 25
+done

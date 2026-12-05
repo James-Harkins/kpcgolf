@@ -8,6 +8,11 @@ fi
 # If running the rails server then create or migrate existing database
 if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
   ./bin/rails db:prepare
+
+  # Reminder scheduler rides alongside the server on the warm machine, dormant unless enabled.
+  if [ "${EMAIL_CRON_ENABLED:-}" == "true" ]; then
+    ./bin/cron &
+  fi
 fi
 
 exec "${@}"
