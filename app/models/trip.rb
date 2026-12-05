@@ -265,14 +265,19 @@ class Trip < ApplicationRecord
     end
   end
 
-  # One week before the deposit deadline: a reminder to default golfers who haven't
-  # met their 50% deposit. On the deadline itself: a last-day final call. No-op otherwise.
+  # DEPOSIT_REMINDER_LEAD_DAYS (default 7) before the deposit deadline: a reminder to default
+  # golfers who haven't met their 50% deposit. On the deadline itself: a last-day final call.
+  # No-op otherwise.
+  def self.deposit_reminder_lead_days
+    ENV.fetch("DEPOSIT_REMINDER_LEAD_DAYS", 7).to_i
+  end
+
   def dispatch_deposit_reminders(today: Date.current)
     return unless unlocked?("email_automation")
     return unless deposit_due_date
 
     mailer_method =
-      if today == deposit_due_date - 1.week then "deposit_reminder"
+      if today == deposit_due_date - self.class.deposit_reminder_lead_days.days then "deposit_reminder"
       elsif today == deposit_due_date then "deposit_final_call"
       end
     return unless mailer_method
