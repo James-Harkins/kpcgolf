@@ -41,8 +41,9 @@ class ApplicationController < ActionController::Base
     reset_session
     session[:account_id] = account.id
     # A signed companion cookie the ActionCable Connection can read (the encrypted
-    # session cookie isn't decodable outside the session middleware).
-    cookies.signed[:cable_account_id] = { value: account.id, httponly: true }
+    # session cookie isn't decodable outside the session middleware). Given a matching
+    # 30-day expiry so it persists across browser restarts like the session itself.
+    cookies.signed[:cable_account_id] = { value: account.id, httponly: true, expires: 30.days.from_now }
     @current_account = account
   end
 
