@@ -84,4 +84,26 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
   end
+
+  test "a honeypot-tripped concierge inquiry is silently dropped" do
+    assert_no_difference -> { ConciergeInquiry.count } do
+      assert_no_enqueued_emails do
+        post concierge_path, params: {
+          concierge_inquiry: { name: "Bot", email: "bot@example.com", group_size: "9", message: "hi", website: "http://spam.example" }
+        }
+      end
+    end
+    assert_redirected_to root_path
+  end
+
+  test "a concierge inquiry with a link is rejected" do
+    assert_no_difference -> { ConciergeInquiry.count } do
+      assert_no_enqueued_emails do
+        post concierge_path, params: {
+          concierge_inquiry: { name: "SCAM SERVICE https://myxa.cc", email: "x@example.com", group_size: "20", message: "hi" }
+        }
+      end
+    end
+    assert_response :unprocessable_entity
+  end
 end

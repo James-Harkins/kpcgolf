@@ -4,6 +4,13 @@ class ConciergeController < ApplicationController
   end
 
   def create
+    # Honeypot: real users never see or fill the "website" field; bots do. Drop it silently
+    # (pretend success) so the bot does not learn to adapt.
+    if params.dig(:concierge_inquiry, :website).present?
+      redirect_to root_path, notice: "Thanks, we'll be in touch about running your trip."
+      return
+    end
+
     @inquiry = ConciergeInquiry.new(inquiry_params)
     if @inquiry.save
       ConciergeMailer.inquiry(

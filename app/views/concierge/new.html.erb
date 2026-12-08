@@ -26,6 +26,11 @@
         <%= f.label :message, "What are you thinking?", class: "label" %>
         <%= f.text_area :message, rows: 4, class: "input" %>
       </div>
+      <%# Honeypot: hidden from people, catnip for bots. A filled "website" is dropped server-side. %>
+      <div aria-hidden="true" style="position:absolute; left:-9999px; top:-9999px;" tabindex="-1">
+        <label>Website (leave this blank)</label>
+        <%= text_field_tag "concierge_inquiry[website]", nil, tabindex: -1, autocomplete: "off" %>
+      </div>
       <%= f.submit "Send inquiry", class: "btn-primary w-full" %>
     <% end %>
   </div>
