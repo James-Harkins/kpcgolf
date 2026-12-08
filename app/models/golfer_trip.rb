@@ -32,6 +32,24 @@ class GolferTrip < ApplicationRecord
     save!
   end
 
+  # Recompute cost from the golfer's current night/round selections for this trip (owners and
+  # admins ride free), preserving any manual cost adjustment, then recompute the balance.
+  # Call after an admin edits the reservation's nights/rounds.
+  def reprice!
+    golfer.golfer_nights.reset
+    golfer.golfer_rounds.reset
+    golfer.golfer_trips.reset
+    if golfer.admin_or_owner?
+      self.cost = 0
+      self.reserved_all_week = true
+    else
+      self.cost = golfer.trip_net_total_cost(trip_id) + cost_adjustment.to_i
+      self.reserved_all_week = is_full_trip
+      self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present?
+    end
+    recompute_balance!
+  end
+
   # The itinerary cost before any manual adjustment.
   def base_cost
     cost - cost_adjustment

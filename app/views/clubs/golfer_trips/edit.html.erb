@@ -1,0 +1,62 @@
+<% content_for :title, "Edit reservation · #{@trip.name}" %>
+
+<div class="mx-auto max-w-lg">
+  <div class="card">
+    <h1 class="text-2xl font-bold">Edit <%= @golfer.display_name %>'s trip</h1>
+    <p class="mt-2 text-sm text-stone-600">
+      <%= @trip.name %>. Tick the nights and rounds this golfer is in; cost and balance recompute on save.
+      <% if @golfer.admin_or_owner? %> This golfer rides free, so their cost stays $0.<% end %>
+    </p>
+
+    <%= form_with url: club_golfer_trip_path(current_club, @golfer_trip), method: :patch, class: "mt-6 space-y-6" do %>
+      <% if @nights.any? %>
+        <div>
+          <h2 class="font-bold">Nights</h2>
+          <div class="mt-2 space-y-2">
+            <% @nights.each do |night| %>
+              <label class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3">
+                <span class="flex items-center gap-2">
+                  <%= check_box_tag "nights[]", night.id, @selected_night_ids.include?(night.id), class: "rounded border-stone-300" %>
+                  <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
+                </span>
+                <span class="font-semibold"><%= money(night.cost) %></span>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @rounds.any? %>
+        <div>
+          <h2 class="font-bold">Rounds</h2>
+          <div class="mt-2 space-y-2">
+            <% @rounds.each do |round| %>
+              <label class="flex items-center justify-between gap-3 rounded-xl border border-stone-200 p-3">
+                <span class="flex items-center gap-2">
+                  <%= check_box_tag "rounds[]", round.id, @selected_round_ids.include?(round.id), class: "rounded border-stone-300" %>
+                  <span class="font-medium"><%= round.course&.name || "Round" %>
+                    <span class="text-xs text-stone-500"><%= round.plays_on&.strftime("%a %b %-d") %></span>
+                  </span>
+                </span>
+                <% if round.a_la_carte? %>
+                  <span class="text-xs text-amber-700">A la carte</span>
+                <% else %>
+                  <span class="font-semibold"><%= money(round.cost) %></span>
+                <% end %>
+              </label>
+            <% end %>
+          </div>
+        </div>
+      <% end %>
+
+      <% if @nights.none? && @rounds.none? %>
+        <p class="text-sm text-stone-600">This trip has no nights or rounds to select yet.</p>
+      <% end %>
+
+      <div class="flex items-center gap-3">
+        <%= submit_tag "Save reservation", class: "btn-primary" %>
+        <%= link_to "Cancel", club_finances_path(current_club, trip_id: @trip.id, anchor: "gt-#{@golfer_trip.id}"), class: "btn-outline" %>
+      </div>
+    <% end %>
+  </div>
+</div>

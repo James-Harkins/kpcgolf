@@ -50,7 +50,36 @@ module Clubs
       redirect_to destination, notice: "Deleted #{name}'s reservation for #{trip.name}."
     end
 
+    # Owner/admin edits any golfer's night/round selections for a trip. Cost and balance
+    # recompute on save, preserving payments and any manual cost adjustment.
+    def edit
+      @golfer_trip = current_club.golfer_trips.find(params[:id])
+      @golfer = @golfer_trip.golfer
+      @trip = @golfer_trip.trip
+      @nights = @trip.nights.order(:stay_on)
+      @rounds = @trip.rounds.order(:plays_on)
+      @selected_night_ids = @golfer.golfer_nights.where(night_id: @nights.select(:id)).pluck(:night_id).to_set
+      @selected_round_ids = @golfer.golfer_rounds.where(round_id: @rounds.select(:id)).pluck(:round_id).to_set
+    end
+
+    def update
+      golfer_trip = current_club.golfer_trips.find(params[:id])
+      trip = golfer_trip.trip
+      return redirect_to(finances_path(golfer_trip), alert: "This trip is finalized. Reopen it to edit a reservation.") unless trip.editable?
+
+      ActiveRecord::Base.transaction do
+        GolferTripFacade.update_selections(golfer_trip, edit_params)
+        golfer_trip.save!
+        golfer_trip.reprice!
+      end
+      redirect_to finances_path(golfer_trip), notice: "Updated #{golfer_trip.golfer.display_name}'s reservation for #{trip.name}."
+    end
+
     private
+
+    def edit_params
+      params.permit(:full_trip, nights: [], rounds: [])
+    end
 
     def finances_path(golfer_trip)
       club_finances_path(current_club, trip_id: golfer_trip.trip_id, anchor: "gt-#{golfer_trip.id}")

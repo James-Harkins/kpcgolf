@@ -237,4 +237,29 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "summary", text: /#{@member.display_name}/
   end
+
+  test "owner edits a golfer's trip selections and the cost recomputes" do
+    @trip.update!(first_night_free: false)
+    n1 = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    n2 = @trip.nights.create!(stay_on: Date.new(2026, 6, 2), cost: 100)
+    @member.golfer_nights.create!(night: n1)
+    @gt.reprice!
+    assert_equal 100, @gt.reload.cost
+    login(@owner_acct)
+
+    patch club_golfer_trip_path(@club, @gt), params: { nights: [ n1.id, n2.id ] }
+    assert_redirected_to club_finances_path(@club, trip_id: @trip.id, anchor: "gt-#{@gt.id}")
+    assert_equal 200, @gt.reload.cost
+    assert_equal 2, @member.golfer_nights.where(night_id: @trip.nights.ids).count
+  end
+
+  test "editing a reservation is blocked when the trip is settled" do
+    n1 = @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    @trip.update!(settled: true)
+    login(@owner_acct)
+
+    patch club_golfer_trip_path(@club, @gt), params: { nights: [ n1.id ] }
+    assert_redirected_to club_finances_path(@club, trip_id: @trip.id, anchor: "gt-#{@gt.id}")
+    assert_equal 300, @gt.reload.cost
+  end
 end
