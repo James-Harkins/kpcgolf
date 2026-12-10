@@ -14,8 +14,8 @@ class GolferTrip < ApplicationRecord
   MAX_MANUAL_COST = 10_000
 
   validates :golfer_id, uniqueness: { scope: :trip_id }
-  validates :cost, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
-  validates :cost_adjustment, numericality: { only_integer: true,
+  validates :cost, numericality: { greater_than_or_equal_to: 0 }
+  validates :cost_adjustment, numericality: {
     greater_than_or_equal_to: :min_cost_adjustment, less_than_or_equal_to: :max_cost_adjustment }
   validates :adjustment_note, presence: true, if: -> { !cost_adjustment.to_i.zero? }
 

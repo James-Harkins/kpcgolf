@@ -26,7 +26,7 @@ class Trip < ApplicationRecord
   validate :treasurer_is_a_club_admin
   # A non-even_split trip never carries a basis or budget (guards stale data if the format
   # is switched before anyone registers).
-  before_validation -> { self.even_split_basis = nil; self.budget_cents = nil }, unless: :even_split?
+  before_validation -> { self.even_split_basis = nil; self.budget = nil }, unless: :even_split?
 
   # Cost model, hand-selected by the owner at trip creation (no default, so the choice is
   # always deliberate; the trip form enforces picking one). kpc = committee-funded (default
@@ -38,18 +38,18 @@ class Trip < ApplicationRecord
   # live = share from actual logged expenses / headcount (fluctuates, so deposits are off).
   enum :even_split_basis, { budget: "budget", live: "live" }, prefix: :basis
 
-  # even_split only: each participant's equal share of the trip, in whole dollars (rounded up
-  # so the collected shares never fall short of the target). The budget basis divides a target
-  # total (stored in cents) set up front; the live basis divides the actual logged expenses.
-  # Zero until a basis/budget is set or anyone has registered. GolferTrip#reprice_even_split
-  # reads this, and because it depends on the headcount, Trip#reprice_all! reprices the whole
-  # roster whenever a golfer joins or leaves (or the budget changes).
+  # even_split only: each participant's equal share of the trip, rounded up to the cent so the
+  # collected shares never fall short of the target. The budget basis divides a target total set
+  # up front; the live basis divides the actual logged expenses. Zero until a basis/budget is set
+  # or anyone has registered. GolferTrip#reprice_even_split reads this, and because it depends on
+  # the headcount, Trip#reprice_all! reprices the whole roster whenever a golfer joins or leaves
+  # (or the budget changes).
   def even_split_share
     headcount = golfer_trips.count
     return 0 if headcount.zero?
 
-    total = basis_live? ? total_expenses : budget_cents.to_i / 100
-    (total.to_f / headcount).ceil
+    total = basis_live? ? total_expenses : budget.to_d
+    (total / headcount).ceil(2)
   end
 
   # Reprice every golfer on the roster through the single pricing seam. Only even_split needs
@@ -73,16 +73,6 @@ class Trip < ApplicationRecord
   # so deposits are suppressed for both (no ack at signup, no reminders, no deposit UI).
   def deposits_enabled?
     kpc_model? || (even_split? && basis_budget?)
-  end
-
-  # The even_split budget as whole dollars, for the trip form (the column stores cents). Blank
-  # clears it; a value is rounded to the nearest dollar and stored as cents.
-  def budget_dollars
-    budget_cents && budget_cents / 100
-  end
-
-  def budget_dollars=(value)
-    self.budget_cents = value.present? ? (value.to_d.round * 100).to_i : nil
   end
 
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is

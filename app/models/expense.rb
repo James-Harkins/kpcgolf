@@ -3,7 +3,7 @@ class Expense < ApplicationRecord
   belongs_to :golfer
 
   validates :description, presence: true
-  validates :amount, numericality: { greater_than: 0, only_integer: true }
+  validates :amount, numericality: { greater_than: 0 }
   validate :payer_may_front
 
   private

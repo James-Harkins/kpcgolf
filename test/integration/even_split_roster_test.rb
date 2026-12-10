@@ -10,7 +10,7 @@ class EvenSplitRosterTest < ActionDispatch::IntegrationTest
     @owner = Golfer.create!(account: Account.create!(first_name: "O", email: "o@ex.com", password: @pw),
                             club: @club, role: :owner)
     @trip = @club.trips.create!(name: "Split", planning_format: :even_split,
-                                even_split_basis: :budget, budget_cents: 300_000)
+                                even_split_basis: :budget, budget: 3000)
     @trip.activate!
     @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
     @trip.rounds.create!(plays_on: Date.new(2026, 6, 1), cost: 120)

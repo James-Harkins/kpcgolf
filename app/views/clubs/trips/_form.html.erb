@@ -71,10 +71,10 @@
       </div>
     </div>
     <div data-planning-format-target="budgetBlock" class="<%= "hidden" unless trip.even_split? && trip.basis_budget? %>">
-      <%= f.label :budget_dollars, "Trip budget", class: "label" %>
+      <%= f.label :budget, "Trip budget", class: "label" %>
       <div class="relative">
         <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-500">$</span>
-        <%= f.number_field :budget_dollars, min: 0, step: 1, class: "input pl-7", placeholder: "e.g. 12000" %>
+        <%= f.number_field :budget, min: 0, step: 1, class: "input pl-7", placeholder: "e.g. 12000" %>
       </div>
       <p class="mt-1 text-xs text-stone-500">The target total to divide across everyone who registers.</p>
     </div>

@@ -101,43 +101,42 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_match "choose how this trip", response.body
   end
 
-  test "an even_split budget trip stores the budget entered in dollars" do
+  test "an even_split budget trip stores the budget in dollars" do
     login(@owner_a)
     post club_trips_path(@club_a), params: { trip: {
-      name: "Commie", planning_format: "even_split", even_split_basis: "budget", budget_dollars: "12000"
+      name: "Commie", planning_format: "even_split", even_split_basis: "budget", budget: "12000"
     } }
     trip = @club_a.trips.last
     assert trip.even_split?
     assert trip.basis_budget?
-    assert_equal 1_200_000, trip.budget_cents
-    assert_equal 12_000, trip.budget_dollars
+    assert_equal 12_000, trip.budget
   end
 
   test "a non-even_split trip drops any stray basis and budget" do
     login(@owner_a)
     post club_trips_path(@club_a), params: { trip: {
-      name: "KPC", planning_format: "kpc", even_split_basis: "budget", budget_dollars: "9999"
+      name: "KPC", planning_format: "kpc", even_split_basis: "budget", budget: "9999"
     } }
     trip = @club_a.trips.last
     assert trip.kpc?
     assert_nil trip.even_split_basis
-    assert_nil trip.budget_cents
+    assert_nil trip.budget
   end
 
   test "editing the budget reprices the whole even_split roster" do
     login(@owner_a)
-    trip = @club_a.trips.create!(name: "Commie", planning_format: :even_split, even_split_basis: :budget, budget_cents: 300_000)
+    trip = @club_a.trips.create!(name: "Commie", planning_format: :even_split, even_split_basis: :budget, budget: 3000)
     golfer = Golfer.create!(account: Account.create!(first_name: "G", email: "g@example.com", password: @pw), club: @club_a, role: :default)
     GolferTrip.create!(golfer: golfer, trip: trip, cost: 0, balance: 0).reprice!
     assert_equal 3000, golfer.golfer_trips.find_by(trip: trip).cost
 
-    patch club_trip_path(@club_a, trip), params: { trip: { name: "Commie", planning_format: "even_split", even_split_basis: "budget", budget_dollars: "1500" } }
+    patch club_trip_path(@club_a, trip), params: { trip: { name: "Commie", planning_format: "even_split", even_split_basis: "budget", budget: "1500" } }
     assert_equal 1500, golfer.golfer_trips.find_by(trip: trip).reload.cost
   end
 
   test "the cost format locks once a golfer has registered" do
     login(@owner_a)
-    trip = @club_a.trips.create!(name: "Commie", planning_format: :even_split, even_split_basis: :budget, budget_cents: 300_000)
+    trip = @club_a.trips.create!(name: "Commie", planning_format: :even_split, even_split_basis: :budget, budget: 3000)
     golfer = Golfer.create!(account: Account.create!(first_name: "G", email: "g@example.com", password: @pw), club: @club_a, role: :default)
     GolferTrip.create!(golfer: golfer, trip: trip, cost: 3000, balance: 3000)
 

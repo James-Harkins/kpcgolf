@@ -9,7 +9,7 @@ class EvenSplitTest < ActiveSupport::TestCase
   setup do
     @club = Club.create!(name: "Commie Crew")
     @trip = @club.trips.create!(name: "Split 2026", planning_format: :even_split,
-                                even_split_basis: :budget, budget_cents: 300_000) # $3,000
+                                even_split_basis: :budget, budget: 3000) # $3,000
   end
 
   def register(name, role: :default)
@@ -27,10 +27,11 @@ class EvenSplitTest < ActiveSupport::TestCase
     assert_equal 1000, @trip.even_split_share
   end
 
-  test "an uneven split rounds the share up so collections never fall short" do
-    @trip.update!(budget_cents: 100_000) # $1,000
+  test "an uneven split rounds the share up to the cent so collections never fall short" do
+    @trip.update!(budget: 1000) # $1,000
     3.times { |i| register("G#{i}") }
-    assert_equal 334, @trip.even_split_share, "ceil(1000 / 3)"
+    assert_equal BigDecimal("333.34"), @trip.even_split_share, "ceil(1000 / 3) to the cent"
+    assert_operator @trip.even_split_share * 3, :>=, 1000
   end
 
   test "everyone owes the share, committee included: no one rides free" do
@@ -71,7 +72,7 @@ class EvenSplitTest < ActiveSupport::TestCase
   end
 
   test "the live basis divides actual expenses instead of the budget" do
-    @trip.update!(even_split_basis: :live, budget_cents: nil)
+    @trip.update!(even_split_basis: :live, budget: nil)
     a = register("Ada")
     b = register("Bo")
     assert_equal 0, @trip.even_split_share, "no expenses yet"
@@ -131,21 +132,21 @@ class EvenSplitTest < ActiveSupport::TestCase
 
   test "deposits are enabled on budget basis and kpc, suppressed on live basis" do
     assert @trip.deposits_enabled?, "even_split budget keeps deposits"
-    @trip.update!(even_split_basis: :live, budget_cents: nil)
+    @trip.update!(even_split_basis: :live, budget: nil)
     assert_not @trip.deposits_enabled?, "even_split live suppresses deposits"
     kpc = @club.trips.create!(name: "KPC", planning_format: :kpc)
     assert kpc.deposits_enabled?
   end
 
   test "a live-basis signup never acquires a deposit acknowledgement" do
-    @trip.update!(even_split_basis: :live, budget_cents: nil, deposit_due_date: Date.new(2026, 5, 1))
+    @trip.update!(even_split_basis: :live, budget: nil, deposit_due_date: Date.new(2026, 5, 1))
     golfer = register("Rank")
     gt = golfer.golfer_trips.find_by(trip: @trip)
     assert_nil gt.deposit_policy_acknowledged_at, "no deposit ack when deposits are suppressed"
   end
 
   test "deposit reminders don't fire on a live-basis trip" do
-    @trip.update!(even_split_basis: :live, budget_cents: nil, starts_on: Date.new(2026, 6, 1),
+    @trip.update!(even_split_basis: :live, budget: nil, starts_on: Date.new(2026, 6, 1),
                   deposit_due_date: Date.current + Trip.deposit_reminder_lead_days.days)
     register("Rank") # a default golfer who owes but can't have a deposit
     assert_no_enqueued_jobs { @trip.dispatch_deposit_reminders }

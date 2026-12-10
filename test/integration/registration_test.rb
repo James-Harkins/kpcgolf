@@ -80,9 +80,9 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     assert_select "form[data-signup-cost-admin-value='false']"
     assert_select "form[data-signup-cost-first-night-free-value='true']"
     assert_select "form[data-signup-cost-night-count-value='2']"
-    assert_select "form[data-signup-cost-first-night-cost-value='100']"
+    assert_select "form[data-signup-cost-first-night-cost-value='100.0']"
     assert_select "[data-signup-cost-target='total']"
-    assert_select "input[data-signup-cost-target='night'][data-cost='100']", count: 2
+    assert_select "input[data-signup-cost-target='night'][data-cost='100.0']", count: 2
     assert_match "Estimated cost", response.body
   end
 
@@ -103,7 +103,7 @@ class RegistrationTest < ActionDispatch::IntegrationTest
     ala = @trip.rounds.create!(course: @course, plays_on: Date.new(2026, 6, 2), cost: 150, a_la_carte: true)
     login(@member_acct)
     get club_trip_register_path(@club, @trip)
-    assert_select "input[type=checkbox][value=?][data-cost='0']", ala.id.to_s
+    assert_select "input[type=checkbox][value=?][data-cost='0.0']", ala.id.to_s
     assert_match "À la carte", response.body
   end
 

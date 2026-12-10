@@ -36,7 +36,7 @@ module Clubs
 
       if @trip.update(trip_params)
         # A cost-model change rewrites everyone's cost, so reprice the whole roster.
-        if @trip.saved_change_to_planning_format? || @trip.saved_change_to_even_split_basis? || @trip.saved_change_to_budget_cents?
+        if @trip.saved_change_to_planning_format? || @trip.saved_change_to_even_split_basis? || @trip.saved_change_to_budget?
           @trip.reprice_all!
         end
         redirect_to edit_club_trip_path(current_club, @trip), notice: "Trip updated."
@@ -88,7 +88,7 @@ module Clubs
 
     def trip_params
       permitted = params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :first_night_free,
-                                               :treasurer_id, :planning_format, :even_split_basis, :budget_dollars)
+                                               :treasurer_id, :planning_format, :even_split_basis, :budget)
       # Blank enum values would raise on assignment; normalize the "pick one" placeholders to nil.
       permitted[:planning_format] = permitted[:planning_format].presence
       permitted[:even_split_basis] = permitted[:even_split_basis].presence

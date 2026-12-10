@@ -12,7 +12,7 @@ class EvenSplitFinancesTest < ActionDispatch::IntegrationTest
     @bo = make_golfer("Bo", :default)
     # Dates in the past so the trip is ended? and can be finalized.
     @trip = @club.trips.create!(name: "Split", planning_format: :even_split,
-                                even_split_basis: :budget, budget_cents: 300_000)
+                                even_split_basis: :budget, budget: 3000)
     @trip.activate!
     @trip.nights.create!(stay_on: Date.new(2020, 6, 1), cost: 100)
 

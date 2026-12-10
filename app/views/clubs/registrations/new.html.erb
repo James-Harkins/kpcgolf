@@ -13,7 +13,7 @@
     <%= form_with url: club_trip_register_path(current_club, @trip), method: :post, class: "mt-6 space-y-6",
           data: { controller: "signup-cost lodging-warning", signup_cost_admin_value: admin,
                   signup_cost_first_night_free_value: @trip.first_night_free?,
-                  signup_cost_first_night_cost_value: (@nights.first&.cost || 0),
+                  signup_cost_first_night_cost_value: (@nights.first&.cost || 0).to_f,
                   signup_cost_night_count_value: @nights.size } do %>
       <% full_night_dates = @nights.select { |n| @full_night_ids.include?(n.id) }.filter_map(&:stay_on).to_set %>
 
@@ -38,7 +38,7 @@
               <label class="subcard flex items-center justify-between <%= "opacity-60" if full %>">
                 <span class="flex items-center gap-3">
                   <%= check_box_tag "nights[]", night.id, false, disabled: full, class: "rounded border-stone-300",
-                        data: { signup_cost_target: "night", cost: night.cost.to_i, action: "signup-cost#refresh" } %>
+                        data: { signup_cost_target: "night", cost: night.cost.to_f, action: "signup-cost#refresh" } %>
                   <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
                   <% if full %><span class="badge-warn">Full</span><% end %>
                 </span>
@@ -58,7 +58,7 @@
               <label class="subcard flex items-center justify-between">
                 <span class="flex items-center gap-3">
                   <%= check_box_tag "rounds[]", round.id, false, class: "rounded border-stone-300",
-                        data: { signup_cost_target: "round", cost: round.cost.to_i,
+                        data: { signup_cost_target: "round", cost: round.cost.to_f,
                                 lodging_warning_target: "round",
                                 full_night_date: (round.plays_on.strftime("%A, %b %-d") if round_full),
                                 action: "signup-cost#refresh lodging-warning#refresh" } %>
