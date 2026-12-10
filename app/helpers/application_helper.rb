@@ -1,7 +1,7 @@
 module ApplicationHelper
-  # Whole-dollar currency, e.g. money(1250) => "$1,250".
+  # Currency to the cent, e.g. money(1250) => "$1,250.00", money(49.99) => "$49.99".
   def money(amount)
-    number_to_currency(amount.to_i, precision: 0)
+    number_to_currency(amount, precision: 2)
   end
 
   PLANNING_FORMAT_LABELS = { "kpc" => "KPC committee", "even_split" => "Even split", "manual" => "Manual" }.freeze

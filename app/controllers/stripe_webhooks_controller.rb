@@ -43,7 +43,7 @@ class StripeWebhooksController < ActionController::Base
 
     Payment.find_or_create_by!(stripe_checkout_session_id: session["id"]) do |payment|
       payment.golfer_trip = golfer_trip
-      payment.amount = session["amount_total"].to_i / 100
+      payment.amount = session["amount_total"].to_d / 100
     end
     golfer_trip.recompute_balance!
     golfer_trip.trip.sync_card_fee_expense!

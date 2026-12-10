@@ -14,7 +14,7 @@
           <%= button_to "Reopen expenses", unsettle_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline",
                 data: { turbo_confirm: "Reopen #{@trip.name} so its expenses can be edited again? This hides the settlement until you finalize again." } %>
         <% elsif @trip && current_golfer.owner? && @trip.finalizable? %>
-          <% owed = @unpaid.sum { |gt| gt.balance.to_i } %>
+          <% owed = @unpaid.sum { |gt| gt.balance } %>
           <% owe_note = @unpaid.any? ? "#{@unpaid.size} #{'golfer'.pluralize(@unpaid.size)} still #{@unpaid.one? ? 'owes' : 'owe'} #{money(owed)}; the committee settlement assumes they pay. " : "" %>
           <%= button_to "Finalize expenses", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-primary",
                 data: { turbo_confirm: "#{owe_note}Finalize #{@trip.name}'s expenses? This locks payments and expenses and reveals the committee settlement." } %>
@@ -110,9 +110,9 @@
                 <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
               </span>
               <span class="text-sm text-stone-600">
-                paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
-                <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
-                <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
+                paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share]) %> ·
+                <% if b[:balance].round(2) > 0 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance]) %></span>
+                <% elsif b[:balance].round(2) < 0 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance]) %></span>
                 <% else %><span class="text-stone-500">even</span><% end %>
               </span>
             </li>

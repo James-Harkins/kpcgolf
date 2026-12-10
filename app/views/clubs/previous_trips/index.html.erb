@@ -74,9 +74,9 @@
                         <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
                       </span>
                       <span class="text-sm text-stone-600">
-                        paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share].round) %> ·
-                        <% if b[:balance] > 0.5 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance].round) %></span>
-                        <% elsif b[:balance] < -0.5 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance].round) %></span>
+                        paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share]) %> ·
+                        <% if b[:balance].round(2) > 0 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance]) %></span>
+                        <% elsif b[:balance].round(2) < 0 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance]) %></span>
                         <% else %><span class="text-stone-500">even</span><% end %>
                       </span>
                     </li>

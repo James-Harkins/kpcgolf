@@ -6,7 +6,7 @@ Nights:
 <% @nights.each do |night| %>- <%= night.stay_on.strftime("%A, %B %-d") %>: <%= money(night.cost) %>
 <% end %><% end %><% if @rounds.any? %>
 Rounds:
-<% @rounds.each do |round| %>- <%= round.plays_on.strftime("%A, %B %-d") %>: <%= round.cost.to_i.zero? ? "included" : money(round.cost) %>
+<% @rounds.each do |round| %>- <%= round.plays_on.strftime("%A, %B %-d") %>: <%= round.cost.zero? ? "included" : money(round.cost) %>
 <% end %><% end %>
 Total owed: <%= money(@golfer_trip.balance) %>
 <% if @golfer_trip.is_full_trip %>Whole Enchilada: your first night is comped.

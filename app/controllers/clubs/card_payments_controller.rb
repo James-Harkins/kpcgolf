@@ -17,7 +17,7 @@ module Clubs
           mode: "payment",
           line_items: [ { quantity: 1, price_data: {
             currency: "usd",
-            unit_amount: golfer_trip.balance * 100,
+            unit_amount: (golfer_trip.balance * 100).to_i,
             product_data: { name: "#{trip.name} balance" }
           } } ],
           success_url: club_dashboard_url(current_club),
@@ -48,7 +48,7 @@ module Clubs
       return "Card payments aren't turned on for this club." unless current_club.stripe_connected?
       return "Card payments aren't unlocked for this trip." unless trip.unlocked?("payments")
       return "This trip is settled; card payments are closed." if trip.settled?
-      return "Your balance is already paid." unless golfer_trip.balance.to_i.positive?
+      return "Your balance is already paid." unless golfer_trip.balance.positive?
 
       nil
     end

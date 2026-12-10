@@ -305,8 +305,8 @@ class Trip < ApplicationRecord
 
     if today == starts_on - 1.month
       gts = golfer_trips.to_a
-      paid_ids   = gts.select { |gt| gt.balance.to_i.zero? }.map(&:golfer_id)
-      unpaid_ids = gts.reject { |gt| gt.balance.to_i.zero? }.map(&:golfer_id)
+      paid_ids   = gts.select { |gt| gt.balance.zero? }.map(&:golfer_id)
+      unpaid_ids = gts.reject { |gt| gt.balance.zero? }.map(&:golfer_id)
       BulkMailJob.perform_later("trip_reminder_paid", paid_ids, self) if paid_ids.any?
       BulkMailJob.perform_later("trip_reminder_unpaid", unpaid_ids, self) if unpaid_ids.any?
     elsif today == starts_on - 1.week
@@ -408,7 +408,7 @@ class Trip < ApplicationRecord
   # The club absorbs these; shown on finances so the books reconcile to the actual payout.
   def card_fee_estimate
     card = Payment.by_card.where(golfer_trip_id: golfer_trips.select(:id))
-    (card.sum(:amount) * 0.029 + card.count * 0.30).round
+    (card.sum(:amount) * BigDecimal("0.029") + card.count * BigDecimal("0.30")).round(2)
   end
 
   # Keep the single auto "Card processing fees" expense in step with the fees the club has
@@ -447,7 +447,7 @@ class Trip < ApplicationRecord
       .sort_by { |g| [ g.id == treasurer&.id ? 0 : 1, g.display_name.to_s.downcase ] }
     return [] if members.empty?
 
-    share = admin_net_deficit.to_f / members.size
+    share = admin_net_deficit / members.size
 
     members.map do |golfer|
       paid = expenses.where(golfer_id: golfer.id).sum(:amount)
@@ -478,11 +478,11 @@ class Trip < ApplicationRecord
                           .sort_by { |g| g.display_name.to_s.downcase }
     return [] if members.empty?
 
-    share = total_expenses.to_f / members.size
+    share = total_expenses / members.size
     fronted = expenses.group(:golfer_id).sum(:amount)
 
     members.map do |golfer|
-      paid = fronted[golfer.id].to_i
+      paid = fronted[golfer.id] || 0
       { golfer: golfer, paid: paid, fair_share: share, balance: paid - share }
     end
   end
@@ -508,12 +508,12 @@ class Trip < ApplicationRecord
 
   # Greedy creditor/debtor matching over a breakdown of {golfer:, balance:} entries: pair the
   # biggest creditor with the biggest debtor until everyone nets out. Shared by the committee
-  # (kpc) and club-wide (even_split) settlements; both round to whole dollars.
+  # (kpc) and club-wide (even_split) settlements; both round to the cent.
   def greedy_settlement(breakdown)
-    creditors = breakdown.select { |b| b[:balance] > 0.5 }
-                         .map { |b| { golfer: b[:golfer], amount: b[:balance].round } }.sort_by { |b| -b[:amount] }
-    debtors   = breakdown.select { |b| b[:balance] < -0.5 }
-                         .map { |b| { golfer: b[:golfer], amount: (-b[:balance]).round } }.sort_by { |b| -b[:amount] }
+    creditors = breakdown.map { |b| { golfer: b[:golfer], amount: b[:balance].round(2) } }
+                         .select { |b| b[:amount].positive? }.sort_by { |b| -b[:amount] }
+    debtors   = breakdown.map { |b| { golfer: b[:golfer], amount: (-b[:balance]).round(2) } }
+                         .select { |b| b[:amount].positive? }.sort_by { |b| -b[:amount] }
 
     settlements = []
     ci = di = 0
@@ -522,8 +522,8 @@ class Trip < ApplicationRecord
       settlements << { payer: debtors[di][:golfer], payee: creditors[ci][:golfer], amount: amount }
       creditors[ci][:amount] -= amount
       debtors[di][:amount]   -= amount
-      ci += 1 if creditors[ci][:amount] < 1
-      di += 1 if debtors[di][:amount] < 1
+      ci += 1 if creditors[ci][:amount] <= 0
+      di += 1 if debtors[di][:amount] <= 0
     end
     settlements
   end

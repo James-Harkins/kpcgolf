@@ -27,6 +27,6 @@ export default class extends Controller {
   }
 
   format(dollars) {
-    return "$" + Math.round(dollars).toLocaleString("en-US")
+    return "$" + dollars.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })
   }
 }

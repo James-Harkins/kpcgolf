@@ -64,11 +64,11 @@ class Club < ApplicationRecord
   end
 
   def projected_revenue
-    trips.sum { |t| t.golfer_trips.sum { |gt| gt.cost.to_i } }
+    trips.sum { |t| t.golfer_trips.sum { |gt| gt.cost } }
   end
 
   def collected_revenue
-    trips.sum { |t| t.golfer_trips.sum { |gt| gt.payments.sum { |p| p.amount.to_i } } }
+    trips.sum { |t| t.golfer_trips.sum { |gt| gt.payments.sum { |p| p.amount } } }
   end
 
   # Committee = the free-riding organizers (owner + admins) who split the real trip cost.

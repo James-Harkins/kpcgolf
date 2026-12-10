@@ -7,6 +7,6 @@ class TripFinancialSummary < ApplicationRecord
   def net_per_member
     return 0 if committee_count.zero?
 
-    (net.to_f / committee_count).round
+    (net / committee_count).round(2)
   end
 end

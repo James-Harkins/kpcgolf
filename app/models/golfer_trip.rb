@@ -17,7 +17,7 @@ class GolferTrip < ApplicationRecord
   validates :cost, numericality: { greater_than_or_equal_to: 0 }
   validates :cost_adjustment, numericality: {
     greater_than_or_equal_to: :min_cost_adjustment, less_than_or_equal_to: :max_cost_adjustment }
-  validates :adjustment_note, presence: true, if: -> { !cost_adjustment.to_i.zero? }
+  validates :adjustment_note, presence: true, if: -> { !cost_adjustment.to_d.zero? }
 
   # Only re-check bed invariants when the assignment actually changes.
   validate :bed_capacity_not_exceeded, if: -> { bed_id.present? && will_save_change_to_bed_id? }
@@ -61,14 +61,14 @@ class GolferTrip < ApplicationRecord
   end
 
   def adjusted?
-    !cost_adjustment.to_i.zero?
+    !cost_adjustment.to_d.zero?
   end
 
   # Apply an owner/admin discount (negative) or surcharge (positive) on top of the base cost,
   # with a reason, and recompute the balance. Returns false (with errors) when the amount is
   # out of bounds or would push the net cost below zero. Flows into the committee settlement.
   def adjust_cost(adjustment:, note:)
-    adjustment = adjustment.to_i
+    adjustment = adjustment.to_s.to_d
     self.cost = base_cost + adjustment
     self.cost_adjustment = adjustment
     self.adjustment_note = adjustment.zero? ? nil : note.to_s.strip.presence
@@ -87,7 +87,7 @@ class GolferTrip < ApplicationRecord
   # --- Deposit derivation (ported from ~/kpc GolferTrip) ---
 
   def deposit_amount
-    (cost.to_i / 2.0).ceil
+    (cost.to_d / 2).ceil(2)
   end
 
   # The last upward crossing of the deposit threshold. A later refund that drops the net
@@ -185,7 +185,7 @@ class GolferTrip < ApplicationRecord
       self.cost = 0
       self.reserved_all_week = true
     else
-      self.cost = golfer.trip_net_total_cost(trip_id) + cost_adjustment.to_i
+      self.cost = golfer.trip_net_total_cost(trip_id) + cost_adjustment
       self.reserved_all_week = is_full_trip
       self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present?
     end
@@ -196,7 +196,7 @@ class GolferTrip < ApplicationRecord
   # headcount, so a golfer joining or leaving changes everyone's cost; Trip#reprice_all! reprices
   # the whole roster on those changes. Manual adjustments still ride on top of the share.
   def reprice_even_split
-    self.cost = trip.even_split_share + cost_adjustment.to_i
+    self.cost = trip.even_split_share + cost_adjustment
     self.reserved_all_week = golfer.admin_or_owner? || is_full_trip
     if trip.deposits_enabled? && trip.deposit_due_date.present? && !golfer.admin_or_owner?
       self.deposit_policy_acknowledged_at ||= Time.current
@@ -207,7 +207,7 @@ class GolferTrip < ApplicationRecord
   # golfer starts at 0 and the owner sets the number by hand via adjust_cost, which stores it in
   # cost_adjustment; so repricing on an itinerary edit just preserves that hand-set figure.
   def reprice_manual
-    self.cost = cost_adjustment.to_i
+    self.cost = cost_adjustment
     self.reserved_all_week = golfer.admin_or_owner? || is_full_trip
   end
 
