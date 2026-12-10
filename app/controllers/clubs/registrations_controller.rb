@@ -26,8 +26,11 @@ module Clubs
       ActiveRecord::Base.transaction do
         golfer_trip = GolferTripFacade.create_new_golfer_trip(current_golfer, @trip, registration_params)
         golfer_trip.save!
-        apply_pricing(golfer_trip)
-        golfer_trip.save!
+        # reprice! is the single pricing seam: it derives cost from the trip's planning_format
+        # and recomputes the balance. The nights/rounds the facade just created are in place
+        # before it runs, and it sets reserved_all_week and the deposit ack the same way the
+        # old inline pricing did.
+        golfer_trip.reprice!
       end
 
       send_signup_emails(golfer_trip)
@@ -125,20 +128,6 @@ module Clubs
     def something_selected?
       Array(registration_params[:nights]).any?(&:present?) ||
         Array(registration_params[:rounds]).any?(&:present?)
-    end
-
-    # Owner/admin golfers ride free and hold a bed spot all week; default golfers pay retail.
-    def apply_pricing(golfer_trip)
-      if current_golfer.admin_or_owner?
-        golfer_trip.assign_attributes(cost: 0, balance: 0, is_paid: true, reserved_all_week: true)
-      else
-        golfer_trip.cost = current_golfer.trip_net_total_cost(@trip.id)
-        golfer_trip.balance = golfer_trip.cost
-        golfer_trip.is_paid = golfer_trip.cost.zero?
-        # Staying every night means holding a bed spot all week, so reserve it automatically.
-        golfer_trip.reserved_all_week = golfer_trip.is_full_trip
-        golfer_trip.deposit_policy_acknowledged_at = Time.current if @trip.deposit_due_date.present?
-      end
     end
 
     def registration_params

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_140000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -284,6 +284,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_140000) do
     t.boolean "settled", default: false, null: false
     t.boolean "first_night_free", default: true, null: false
     t.bigint "treasurer_id"
+    t.string "planning_format"
+    t.string "even_split_basis"
+    t.integer "budget_cents"
     t.index ["captain_a_id"], name: "index_trips_on_captain_a_id"
     t.index ["captain_b_id"], name: "index_trips_on_captain_b_id"
     t.index ["club_id", "active"], name: "index_trips_on_club_id_and_active"

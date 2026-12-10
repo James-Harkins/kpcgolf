@@ -25,6 +25,16 @@ class Trip < ApplicationRecord
   validates :name, presence: true
   validate :treasurer_is_a_club_admin
 
+  # Cost model, hand-selected by the owner at trip creation (no default, so the choice is
+  # always deliberate; the trip form enforces picking one). kpc = committee-funded (default
+  # golfers pay nights/rounds, committee settles the rest), even_split = everyone owes an
+  # equal share, manual = owner sets each golfer's cost by hand. See /the-kpc-model.
+  enum :planning_format, { kpc: "kpc", even_split: "even_split", manual: "manual" }
+
+  # even_split only: budget = share from a target total set up front (stable for deposits),
+  # live = share from actual logged expenses / headcount (fluctuates, so deposits are off).
+  enum :even_split_basis, { budget: "budget", live: "live" }, prefix: :basis
+
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is
   # intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
   # Most are per-trip; "history" is club-level (see ClubUnlock) so it's bought once and
