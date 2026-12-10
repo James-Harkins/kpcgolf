@@ -1,7 +1,10 @@
+<% locked = trip.persisted? && trip.golfer_trips.exists? %>
 <%= form_with model: trip,
       url: (trip.persisted? ? club_trip_path(current_club, trip) : club_trips_path(current_club)),
       class: "space-y-4",
-      data: { controller: "first-night-toggle", action: "submit->first-night-toggle#confirmChange",
+      data: { controller: "planning-format first-night-toggle",
+              planning_format_current_format_value: trip.planning_format,
+              action: "submit->first-night-toggle#confirmChange",
               first_night_toggle_warn_value: (trip.persisted? && trip.full_trip_default_bookings?) } do |f| %>
   <% if trip.errors.any? %>
     <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -17,11 +20,66 @@
     <%= f.label :starts_on, "Start date", class: "label" %>
     <%= f.date_field :starts_on, class: "input" %>
   </div>
+
   <div>
-    <%= f.label :deposit_due_date, "Deposit due date (optional)", class: "label" %>
-    <%= f.date_field :deposit_due_date, class: "input" %>
-    <p class="mt-1 text-xs text-stone-500">Set this to turn on the 50% deposit policy and bed-priority tiers.</p>
+    <span class="label">Cost format</span>
+    <% if locked %>
+      <%= f.hidden_field :planning_format %>
+      <div class="mt-1 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700">
+        This trip uses the <strong><%= planning_format_label(trip) %></strong> cost model. The format locks once golfers have registered.
+      </div>
+    <% else %>
+      <p class="mt-1 mb-2 text-xs text-stone-500">
+        How this trip's cost is figured. Pick one; it drives everyone's cost.
+        <%= link_to "Learn the KPC model", kpc_model_path, class: "text-emerald-700", target: "_blank", rel: "noopener" %>.
+      </p>
+      <div class="space-y-2">
+        <% [ [ "kpc", "KPC committee model", "Default golfers pay flat rates for nights and rounds; the committee fronts the rest and settles up. First night free for full-timers and 50% deposits available." ],
+             [ "even_split", "Even split (commie)", "Everyone, committee included, owes the same share of the trip. Settle up club-wide by who fronted the expenses." ],
+             [ "manual", "Manual", "You set each golfer's cost by hand after they register. Best for a one-off or oddly-priced trip." ] ].each do |value, title, desc| %>
+          <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
+            <%= f.radio_button :planning_format, value, checked: trip.planning_format == value,
+                  class: "mt-0.5 border-stone-300",
+                  data: { planning_format_target: "format", action: "planning-format#refresh" } %>
+            <span class="text-sm text-stone-700">
+              <span class="font-semibold"><%= title %></span>
+              <span class="mt-1 block text-xs text-stone-500"><%= desc %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    <% end %>
   </div>
+
+  <div data-planning-format-target="evenSplitBlock"
+       class="space-y-3 rounded-xl border border-stone-200 bg-stone-50 p-4 <%= "hidden" unless trip.even_split? %>">
+    <div>
+      <span class="label">Share basis</span>
+      <div class="mt-1 space-y-2">
+        <% [ [ "budget", "Set a budget up front", "Each golfer owes the budget divided by the headcount. Stable, so deposits work." ],
+             [ "live", "Split actual expenses", "Each share floats with the expenses logged so far, divided by the headcount. No deposits." ] ].each do |value, title, desc| %>
+          <label class="flex cursor-pointer items-start gap-2">
+            <%= f.radio_button :even_split_basis, value, checked: trip.even_split_basis == value,
+                  class: "mt-0.5 border-stone-300",
+                  data: { planning_format_target: "basis", action: "planning-format#refresh" } %>
+            <span class="text-sm text-stone-700">
+              <span class="font-semibold"><%= title %></span>
+              <span class="mt-0.5 block text-xs text-stone-500"><%= desc %></span>
+            </span>
+          </label>
+        <% end %>
+      </div>
+    </div>
+    <div data-planning-format-target="budgetBlock" class="<%= "hidden" unless trip.even_split? && trip.basis_budget? %>">
+      <%= f.label :budget_dollars, "Trip budget", class: "label" %>
+      <div class="relative">
+        <span class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-stone-500">$</span>
+        <%= f.number_field :budget_dollars, min: 0, step: 1, class: "input pl-7", placeholder: "e.g. 12000" %>
+      </div>
+      <p class="mt-1 text-xs text-stone-500">The target total to divide across everyone who registers.</p>
+    </div>
+  </div>
+
   <% club_treasurer = current_club.treasurer %>
   <div>
     <%= f.label :treasurer_id, "Trip treasurer (optional)", class: "label" %>
@@ -30,11 +88,12 @@
           :id, :display_name,
           { include_blank: club_treasurer ? "Use club treasurer (#{club_treasurer.display_name})" : "Use club treasurer" },
           class: "input" %>
-    <p class="mt-1 text-xs text-stone-500">Who collected this trip's money and settles the committee up. Leave blank to use the club treasurer; set it when the treasurer changes year to year.</p>
+    <p class="mt-1 text-xs text-stone-500">Who collected this trip's money and settles up. Leave blank to use the club treasurer; set it when the treasurer changes year to year.</p>
   </div>
   <p class="text-xs text-stone-500">Registration opens automatically once you add nights or rounds below.</p>
 
-  <label class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
+  <label data-planning-format-target="firstNightBlock"
+         class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4 <%= "hidden" unless trip.kpc? %>">
     <%= f.check_box :first_night_free, class: "mt-0.5 rounded border-stone-300",
           data: { first_night_toggle_target: "toggle" } %>
     <span class="text-sm text-stone-700">
@@ -42,6 +101,12 @@
       <span class="mt-1 block text-xs text-stone-500">When on, golfers who stay every night get their first night comped, rewarding a full-trip commitment. Turn it off to charge full-timers for every night.</span>
     </span>
   </label>
+
+  <div data-planning-format-target="depositBlock" class="<%= "hidden" unless trip.deposits_enabled? %>">
+    <%= f.label :deposit_due_date, "Deposit due date (optional)", class: "label" %>
+    <%= f.date_field :deposit_due_date, class: "input" %>
+    <p class="mt-1 text-xs text-stone-500">Set this to turn on the 50% deposit policy and bed-priority tiers.</p>
+  </div>
 
   <div class="flex items-center gap-3 pt-2">
     <%= f.submit(trip.persisted? ? "Save trip" : "Create trip", class: "btn-primary") %>

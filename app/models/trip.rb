@@ -24,6 +24,9 @@ class Trip < ApplicationRecord
 
   validates :name, presence: true
   validate :treasurer_is_a_club_admin
+  # A non-even_split trip never carries a basis or budget (guards stale data if the format
+  # is switched before anyone registers).
+  before_validation -> { self.even_split_basis = nil; self.budget_cents = nil }, unless: :even_split?
 
   # Cost model, hand-selected by the owner at trip creation (no default, so the choice is
   # always deliberate; the trip form enforces picking one). kpc = committee-funded (default
@@ -57,12 +60,22 @@ class Trip < ApplicationRecord
     golfer_trips.includes(:golfer, :payments).each(&:reprice!)
   end
 
-  # Deposits (a 50% up-front commitment) only make sense when the per-golfer cost is settled
-  # up front: KPC trips and even_split trips on the budget basis. An even_split live-basis
-  # trip's cost floats with actual expenses, so deposits are suppressed there (no ack at
-  # signup, no deposit reminders, no deposit UI).
+  # Deposits (a 50% up-front commitment) only make sense when the per-golfer cost is known at
+  # registration: KPC trips and even_split trips on the budget basis. An even_split live-basis
+  # trip's cost floats with actual expenses, and a manual trip's cost is hand-set after signup,
+  # so deposits are suppressed for both (no ack at signup, no reminders, no deposit UI).
   def deposits_enabled?
-    !(even_split? && basis_live?)
+    kpc? || (even_split? && basis_budget?)
+  end
+
+  # The even_split budget as whole dollars, for the trip form (the column stores cents). Blank
+  # clears it; a value is rounded to the nearest dollar and stored as cents.
+  def budget_dollars
+    budget_cents && budget_cents / 100
+  end
+
+  def budget_dollars=(value)
+    self.budget_cents = value.present? ? (value.to_d.round * 100).to_i : nil
   end
 
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is

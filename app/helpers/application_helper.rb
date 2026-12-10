@@ -4,6 +4,13 @@ module ApplicationHelper
     number_to_currency(amount.to_i, precision: 0)
   end
 
+  PLANNING_FORMAT_LABELS = { "kpc" => "KPC committee", "even_split" => "Even split", "manual" => "Manual" }.freeze
+
+  # A short, readable name for a trip's cost format, e.g. for a badge or a locked-field note.
+  def planning_format_label(trip)
+    PLANNING_FORMAT_LABELS[trip.planning_format] || "unset"
+  end
+
   # A trip's calendar span for display, e.g. "January 4 - 8, 2027" or "January 4 -
   # February 2, 2027". Falls back to the single day, or "Dates TBD" when unknown.
   def trip_date_range(trip)
