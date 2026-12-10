@@ -27,7 +27,14 @@ class Account < ApplicationRecord
     self.class.platform_admin_emails.include?(email.to_s.downcase)
   end
 
-  # Password reset: SHA-256 hashed token, 2-hour expiry (ported pattern from ~/kpc Golfer).
+  # How long a password-reset link stays valid. Configurable (and defaulted long) because
+  # slow external delivery, a young sending domain throttled by Outlook/Microsoft for
+  # example, can push a message past a short window and leave the newest link dead on arrival.
+  def self.password_reset_window
+    ENV.fetch("PASSWORD_RESET_WINDOW_HOURS", "24").to_i.hours
+  end
+
+  # Password reset: SHA-256 hashed token (ported pattern from ~/kpc Golfer).
   def generate_password_reset!
     token = SecureRandom.urlsafe_base64
     update!(reset_digest: Digest::SHA256.hexdigest(token), reset_sent_at: Time.current)
@@ -36,7 +43,7 @@ class Account < ApplicationRecord
 
   def password_reset_valid?(token)
     return false if reset_digest.blank? || reset_sent_at.blank?
-    return false if reset_sent_at < 2.hours.ago
+    return false if reset_sent_at < self.class.password_reset_window.ago
 
     ActiveSupport::SecurityUtils.secure_compare(reset_digest, Digest::SHA256.hexdigest(token))
   end

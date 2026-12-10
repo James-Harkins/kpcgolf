@@ -4,7 +4,7 @@
 <div class="mx-auto max-w-sm">
   <div class="card">
     <h1 class="text-2xl font-bold">Reset your password</h1>
-    <p class="mt-2 text-sm text-stone-600">Enter your email and we'll send a link to set a new password.</p>
+    <p class="mt-2 text-sm text-stone-600">Enter your email and we'll send a link to set a new password. If you request more than one, only the newest email will work, so use the most recent.</p>
     <%= form_with url: password_resets_path, method: :post, class: "mt-6 space-y-4" do %>
       <div>
         <%= label_tag :email, "Email", class: "label" %>

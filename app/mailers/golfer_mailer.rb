@@ -54,6 +54,7 @@ class GolferMailer < ApplicationMailer
     @account = account
     @greeting = account.golfers.order(:id).first&.email_name || account.first_name
     @reset_url = edit_password_reset_url(token)
+    @reset_window_hours = Account.password_reset_window.in_hours.to_i
     mail(to: account.email, subject: "Reset your KPC password")
   end
 

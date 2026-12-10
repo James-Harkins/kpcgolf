@@ -9,13 +9,13 @@ class PasswordResetsController < ApplicationController
   end
 
   def edit
-    @account = find_by_token
-    redirect_to login_path, alert: "That link is invalid or has expired." unless @account
+    @account = authorized_account
+    redirect_to new_password_reset_path, alert: @reset_error unless @account
   end
 
   def update
-    @account = find_by_token
-    return redirect_to(login_path, alert: "That link is invalid or has expired.") unless @account
+    @account = authorized_account
+    return redirect_to(new_password_reset_path, alert: @reset_error) unless @account
 
     if @account.update(password_params)
       @account.clear_password_reset!
@@ -28,10 +28,21 @@ class PasswordResetsController < ApplicationController
 
   private
 
-  def find_by_token
+  # Returns the account for a valid token, else nil with @reset_error set to a specific
+  # reason. A digest match that fails validity can only be expiry (the stored digest equals
+  # the token's hash); no digest match means the link is stale, used, or superseded. Splitting
+  # the two makes the message honest and lets a report tell us which actually happened.
+  def authorized_account
     token = params[:token].to_s
     account = Account.find_by(reset_digest: Digest::SHA256.hexdigest(token))
-    account if account&.password_reset_valid?(token)
+    return account if account&.password_reset_valid?(token)
+
+    @reset_error = if account
+      "That reset link has expired. Enter your email below to get a fresh one."
+    else
+      "That reset link is no longer valid; it may have been used already or replaced by a newer one. Enter your email below to get a fresh one."
+    end
+    nil
   end
 
   def password_params

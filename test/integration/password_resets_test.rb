@@ -33,8 +33,25 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert_nil @account.reset_digest
   end
 
-  test "an invalid token is rejected" do
+  test "an invalid token sends the user to request a fresh link" do
     get edit_password_reset_path("garbage")
-    assert_redirected_to login_path
+    assert_redirected_to new_password_reset_path
+    assert_match "no longer valid", flash[:alert]
+  end
+
+  test "an expired token reports expiry and sends the user to request a fresh link" do
+    token = @account.generate_password_reset!
+    @account.update_column(:reset_sent_at, (Account.password_reset_window + 1.hour).ago)
+    get edit_password_reset_path(token)
+    assert_redirected_to new_password_reset_path
+    assert_match "expired", flash[:alert]
+  end
+
+  test "the reset window is configurable via the environment" do
+    original = ENV["PASSWORD_RESET_WINDOW_HOURS"]
+    ENV["PASSWORD_RESET_WINDOW_HOURS"] = "48"
+    assert_equal 48.hours, Account.password_reset_window
+  ensure
+    ENV["PASSWORD_RESET_WINDOW_HOURS"] = original
   end
 end
