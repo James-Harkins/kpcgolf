@@ -47,6 +47,8 @@ class GolferTrip < ApplicationRecord
     case trip.planning_format
     when "manual"
       reprice_manual
+    when "even_split"
+      reprice_even_split
     else
       reprice_kpc
     end
@@ -187,6 +189,16 @@ class GolferTrip < ApplicationRecord
       self.reserved_all_week = is_full_trip
       self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present?
     end
+  end
+
+  # Even-split model: everyone, committee included, owes the same share of the trip (no one
+  # rides free). The share comes from the trip's budget or live expenses divided by the current
+  # headcount, so a golfer joining or leaving changes everyone's cost; Trip#reprice_all! reprices
+  # the whole roster on those changes. Manual adjustments still ride on top of the share.
+  def reprice_even_split
+    self.cost = trip.even_split_share + cost_adjustment.to_i
+    self.reserved_all_week = golfer.admin_or_owner? || is_full_trip
+    self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present? && !golfer.admin_or_owner?
   end
 
   # Manual model: itinerary is still tracked for logistics, but cost isn't derived from it. Each

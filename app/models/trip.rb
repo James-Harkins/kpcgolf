@@ -35,6 +35,28 @@ class Trip < ApplicationRecord
   # live = share from actual logged expenses / headcount (fluctuates, so deposits are off).
   enum :even_split_basis, { budget: "budget", live: "live" }, prefix: :basis
 
+  # even_split only: each participant's equal share of the trip, in whole dollars (rounded up
+  # so the collected shares never fall short of the target). The budget basis divides a target
+  # total (stored in cents) set up front; the live basis divides the actual logged expenses.
+  # Zero until a basis/budget is set or anyone has registered. GolferTrip#reprice_even_split
+  # reads this, and because it depends on the headcount, Trip#reprice_all! reprices the whole
+  # roster whenever a golfer joins or leaves (or the budget changes).
+  def even_split_share
+    headcount = golfer_trips.count
+    return 0 if headcount.zero?
+
+    total = basis_live? ? total_expenses : budget_cents.to_i / 100
+    (total.to_f / headcount).ceil
+  end
+
+  # Reprice every golfer on the roster through the single pricing seam. Only even_split needs
+  # it (its share depends on the headcount and budget, so one change ripples to everyone); for
+  # the per-golfer formats it's a harmless no-op worth skipping. Call inside the transaction
+  # that changes the roster or budget.
+  def reprice_all!
+    golfer_trips.includes(:golfer, :payments).each(&:reprice!)
+  end
+
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is
   # intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
   # Most are per-trip; "history" is club-level (see ClubUnlock) so it's bought once and
@@ -423,7 +445,52 @@ class Trip < ApplicationRecord
 
   # Greedy creditor/debtor matching: who pays whom to settle the committee up.
   def admin_settlements
-    breakdown = admin_cost_breakdown
+    greedy_settlement(admin_cost_breakdown)
+  end
+
+  # even_split club-wide settlement: everyone on the roster (committee included) owes an equal
+  # share of the actual logged expenses, and is credited for any expense they fronted. Unlike
+  # the KPC committee settlement there's no treasurer revenue offset and no ride-free; the
+  # payment ledger (deposits/shares collected at registration) is deliberately out of it, so
+  # this squares up the money people laid out, not the pot. Returns {golfer:, paid:,
+  # fair_share:, balance:} per member, sorted by name.
+  def even_split_breakdown
+    members = golfer_trips.includes(golfer: :account).map(&:golfer)
+                          .sort_by { |g| g.display_name.to_s.downcase }
+    return [] if members.empty?
+
+    share = total_expenses.to_f / members.size
+    fronted = expenses.group(:golfer_id).sum(:amount)
+
+    members.map do |golfer|
+      paid = fronted[golfer.id].to_i
+      { golfer: golfer, paid: paid, fair_share: share, balance: paid - share }
+    end
+  end
+
+  # Greedy creditor/debtor matching for the even_split settlement: who pays whom to square up.
+  def even_split_settlement
+    greedy_settlement(even_split_breakdown)
+  end
+
+  # Per-night attendance: who's in the house and who's playing that day's round.
+  def attendance_calendar
+    nights.order(:stay_on).map do |night|
+      round = rounds.find { |r| r.plays_on == night.stay_on }
+      {
+        date: night.stay_on,
+        house_list: night.golfer_nights.includes(:golfer).map { |gn| gn.golfer.display_name }.sort,
+        round_list: round ? round.golfer_rounds.includes(:golfer).map { |gr| gr.golfer.display_name }.sort : nil
+      }
+    end
+  end
+
+  private
+
+  # Greedy creditor/debtor matching over a breakdown of {golfer:, balance:} entries: pair the
+  # biggest creditor with the biggest debtor until everyone nets out. Shared by the committee
+  # (kpc) and club-wide (even_split) settlements; both round to whole dollars.
+  def greedy_settlement(breakdown)
     creditors = breakdown.select { |b| b[:balance] > 0.5 }
                          .map { |b| { golfer: b[:golfer], amount: b[:balance].round } }.sort_by { |b| -b[:amount] }
     debtors   = breakdown.select { |b| b[:balance] < -0.5 }
@@ -441,20 +508,6 @@ class Trip < ApplicationRecord
     end
     settlements
   end
-
-  # Per-night attendance: who's in the house and who's playing that day's round.
-  def attendance_calendar
-    nights.order(:stay_on).map do |night|
-      round = rounds.find { |r| r.plays_on == night.stay_on }
-      {
-        date: night.stay_on,
-        house_list: night.golfer_nights.includes(:golfer).map { |gn| gn.golfer.display_name }.sort,
-        round_list: round ? round.golfer_rounds.includes(:golfer).map { |gr| gr.golfer.display_name }.sort : nil
-      }
-    end
-  end
-
-  private
 
   # The per-trip treasurer must be an admin or owner of this trip's club (guards a forged id).
   def treasurer_is_a_club_admin

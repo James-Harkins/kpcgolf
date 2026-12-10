@@ -31,6 +31,9 @@ module Clubs
         # before it runs, and it sets reserved_all_week and the deposit ack the same way the
         # old inline pricing did.
         golfer_trip.reprice!
+        # On an even_split trip the share depends on the headcount, so this new signup changes
+        # everyone else's cost too; reprice the rest of the roster now that the count is up.
+        @trip.reprice_all! if @trip.even_split?
       end
 
       send_signup_emails(golfer_trip)

@@ -46,6 +46,9 @@ module Clubs
         golfer_trip.golfer.golfer_nights.where(night_id: trip.nights.select(:id)).delete_all
         golfer_trip.golfer.golfer_rounds.where(round_id: trip.rounds.select(:id)).delete_all
         golfer_trip.destroy!
+        # On an even_split trip the share depends on the headcount, so removing this golfer
+        # changes everyone else's cost; reprice the remaining roster now the count is down.
+        trip.reprice_all! if trip.even_split?
       end
       redirect_to destination, notice: "Deleted #{name}'s reservation for #{trip.name}."
     end
