@@ -1,7 +1,11 @@
 module ApplicationHelper
-  # Currency to the cent, e.g. money(1250) => "$1,250.00", money(49.99) => "$49.99".
+  # Currency that shows cents only when the value actually has them: whole dollars render clean
+  # (money(1250) => "$1,250") and fractional amounts render to the cent (money(49.99) => "$49.99",
+  # money(33.4) => "$33.40"). Cents enter from card payments, deposits, expenses, and the finances
+  # split math; everywhere else amounts are whole, so this keeps the clean look without a per-page rule.
   def money(amount)
-    number_to_currency(amount, precision: 2)
+    value = (amount || 0).to_d
+    number_to_currency(value, precision: value == value.truncate ? 0 : 2)
   end
 
   PLANNING_FORMAT_LABELS = { "kpc" => "KPC committee", "even_split" => "Even split", "manual" => "Manual" }.freeze
