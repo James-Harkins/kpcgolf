@@ -103,7 +103,7 @@
               class: "flex items-end gap-2" do %>
           <div>
             <label class="label text-xs">Record payment</label>
-            <%= number_field_tag :amount, nil, min: 1, placeholder: "$",
+            <%= number_field_tag :amount, nil, min: 0.01, step: 0.01, placeholder: "$",
                   class: "mt-1 w-28 rounded-lg border border-stone-300 bg-white px-3 py-1.5" %>
           </div>
           <%= submit_tag "Add", class: "btn-primary" %>
@@ -114,7 +114,7 @@
           <%= hidden_field_tag :direction, "return" %>
           <div>
             <label class="label text-xs">Record return</label>
-            <%= number_field_tag :amount, nil, min: 1, placeholder: "$",
+            <%= number_field_tag :amount, nil, min: 0.01, step: 0.01, placeholder: "$",
                   class: "mt-1 w-28 rounded-lg border border-stone-300 bg-white px-3 py-1.5" %>
           </div>
           <%= submit_tag "Return", class: "btn-outline" %>
@@ -129,7 +129,7 @@
         <%= form_with url: adjust_club_golfer_trip_path(current_club, golfer_trip), method: :patch, class: "flex items-end gap-2" do %>
           <div>
             <label class="label text-xs">Adjust cost (±)</label>
-            <%= number_field_tag :cost_adjustment, (golfer_trip.cost_adjustment.zero? ? nil : golfer_trip.cost_adjustment), step: 1, placeholder: "$",
+            <%= number_field_tag :cost_adjustment, (golfer_trip.cost_adjustment.zero? ? nil : golfer_trip.cost_adjustment), step: 0.01, placeholder: "$",
                   class: "mt-1 w-24 rounded-lg border border-stone-300 bg-white px-3 py-1.5" %>
           </div>
           <div>

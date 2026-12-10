@@ -21,7 +21,7 @@
   </div>
   <div data-round-form-target="cost">
     <%= f.label :cost, "Cost per golfer ($)", class: "label" %>
-    <%= f.number_field :cost, min: 0, class: "input" %>
+    <%= f.number_field :cost, min: 0, step: 0.01, class: "input" %>
     <p class="mt-1 text-xs text-stone-500">
       What one golfer pays to play this round: greens fee, cart, etc. KPC bills each golfer for
       the rounds they pick.

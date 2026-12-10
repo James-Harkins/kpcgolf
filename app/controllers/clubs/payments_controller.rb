@@ -60,7 +60,7 @@ module Clubs
     # Positive magnitude from the form; the server owns the sign so a return can't be
     # submitted as a positive payment or vice versa.
     def signed_amount
-      magnitude = params[:amount].to_i
+      magnitude = params[:amount].to_s.to_d
       return nil unless magnitude.positive?
 
       params[:direction] == "return" ? -magnitude : magnitude

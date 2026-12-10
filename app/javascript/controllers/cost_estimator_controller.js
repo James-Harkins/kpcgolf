@@ -35,6 +35,6 @@ export default class extends Controller {
     const golfers = parseInt(this.golfersTarget.value, 10)
     const nights = parseInt(this.nightsTarget.value, 10) || 1
     if (!(total > 0) || !(golfers > 0) || !(nights > 0)) return null
-    return Math.round(total / golfers / nights)
+    return Math.round((total / golfers / nights) * 100) / 100
   }
 }

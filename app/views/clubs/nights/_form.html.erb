@@ -13,7 +13,7 @@
   </div>
   <div data-controller="cost-estimator">
     <%= f.label :cost, "Cost per golfer ($)", class: "label" %>
-    <%= f.number_field :cost, min: 0, class: "input", data: { "cost-estimator-target": "costField" } %>
+    <%= f.number_field :cost, min: 0, step: 0.01, class: "input", data: { "cost-estimator-target": "costField" } %>
     <p class="mt-1 text-xs text-stone-500">
       What one golfer pays for this night, usually the house cost split per head. KPC bills each
       golfer for the nights they pick; staying every night comps the first.
@@ -26,7 +26,7 @@
       <div class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div>
           <label class="label text-xs">Total lodging cost ($)</label>
-          <%= number_field_tag :est_total, nil, name: nil, min: 0,
+          <%= number_field_tag :est_total, nil, name: nil, min: 0, step: 0.01,
                 class: "mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2",
                 data: { "cost-estimator-target": "total", action: "input->cost-estimator#recalculate" } %>
         </div>
