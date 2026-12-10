@@ -116,6 +116,20 @@ class EvenSplitTest < ActiveSupport::TestCase
     assert_equal paid_out, received.values.sum, "what debtors pay equals what creditors receive"
   end
 
+  test "the club-wide settlement splits uneven expenses to the cent" do
+    a, = %w[A B C].map { |n| register(n) }
+    @trip.reprice_all!
+    @trip.expenses.create!(golfer: a, description: "House", amount: BigDecimal("100.01"))
+
+    breakdown = @trip.even_split_breakdown.to_h { |x| [ x[:golfer].display_name, x ] }
+    assert_equal BigDecimal("33.34"), breakdown["A"][:fair_share].round(2), "100.01 / 3, rounded to the cent"
+
+    settlement = @trip.even_split_settlement
+    assert settlement.all? { |s| s[:payee].display_name == "A" }, "the others square up with the fronter"
+    assert_equal BigDecimal("66.67"), settlement.sum { |s| s[:amount] }, "transfers reimburse A's rounded credit"
+    assert settlement.any? { |s| s[:amount].frac.nonzero? }, "transfers carry cents, not whole dollars"
+  end
+
   test "any registered golfer can front an even_split expense" do
     member = register("Rank", role: :default)
     expense = @trip.expenses.build(golfer: member, description: "Beer run", amount: 80)

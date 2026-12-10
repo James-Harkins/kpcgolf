@@ -1,7 +1,7 @@
 class Payment < ApplicationRecord
   belongs_to :golfer_trip
 
-  # Signed integer dollars: positive = payment, negative = return/refund.
+  # Signed decimal dollars: positive = payment, negative = return/refund.
   validates :amount, presence: true
 
   # Payments made in-app by card (via a Stripe Checkout session), vs manual Venmo/PayPal.
