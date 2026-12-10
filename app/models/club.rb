@@ -1,5 +1,5 @@
 class Club < ApplicationRecord
-  has_many :golfers, dependent: :destroy
+  has_many :golfers, dependent: :destroy, inverse_of: :club
   has_many :accounts, through: :golfers
   has_many :trips, dependent: :destroy
   has_many :golfer_trips, through: :trips

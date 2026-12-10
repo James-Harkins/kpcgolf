@@ -20,10 +20,12 @@
           <%= text_field_tag "account[last_name]", @member.account.last_name, class: "input" %>
         </div>
       </div>
-      <div>
-        <%= label_tag "member[nickname]", "Nickname (optional)", class: "label" %>
-        <%= text_field_tag "member[nickname]", @member.nickname, class: "input" %>
-      </div>
+      <% if current_club.uses_nicknames? %>
+        <div>
+          <%= label_tag "member[nickname]", "Nickname (optional)", class: "label" %>
+          <%= text_field_tag "member[nickname]", @member.nickname, class: "input" %>
+        </div>
+      <% end %>
       <div>
         <%= label_tag "account[email]", "Email", class: "label" %>
         <%= email_field_tag "account[email]", @member.account.email, class: "input" %>

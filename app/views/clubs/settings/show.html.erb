@@ -43,6 +43,16 @@
         </div>
       </div>
 
+      <div class="border-t border-stone-100 pt-4">
+        <label class="flex items-start gap-3">
+          <%= f.check_box :uses_nicknames, class: "mt-1" %>
+          <span class="text-sm text-stone-700">
+            <span class="font-medium">Use nicknames</span><br>
+            Show each golfer's nickname around the app. Turn this off to show first and last names everywhere, and golfers won't be asked for a nickname when they join.
+          </span>
+        </label>
+      </div>
+
       <div class="pt-2">
         <%= f.submit "Save settings", class: "btn-primary" %>
       </div>

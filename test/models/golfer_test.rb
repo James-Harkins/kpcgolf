@@ -32,4 +32,22 @@ class GolferTest < ActiveSupport::TestCase
     member = Golfer.create!(account: account("member"), club: @club, role: :default)
     assert member.destroy
   end
+
+  test "display_name uses the nickname when the club uses nicknames" do
+    acct = account("vito")
+    acct.update!(first_name: "Vito", last_name: "Spatafore")
+    member = Golfer.create!(account: acct, club: @club, role: :default, nickname: "Pillows")
+    assert @club.uses_nicknames?
+    assert_equal "Pillows", member.display_name
+    assert_equal "Pillows", member.email_name
+  end
+
+  test "display_name falls back to the full name when the club does not use nicknames" do
+    acct = account("vito")
+    acct.update!(first_name: "Vito", last_name: "Spatafore")
+    member = Golfer.create!(account: acct, club: @club, role: :default, nickname: "Pillows")
+    @club.update!(uses_nicknames: false)
+    assert_equal "Vito Spatafore", member.reload.display_name
+    assert_equal "Vito", member.email_name
+  end
 end

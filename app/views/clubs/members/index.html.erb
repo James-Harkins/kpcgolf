@@ -20,7 +20,7 @@
       <li class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
         <div class="min-w-0">
           <p class="font-semibold text-stone-800">
-            <% if member.nickname.present? %>
+            <% if current_club.uses_nicknames? && member.nickname.present? %>
               <%= [ member.account.first_name, "\"#{member.nickname}\"", member.account.last_name ].compact_blank.join(" ") %>
             <% else %>
               <%= member.name %>
@@ -30,7 +30,7 @@
           <p class="text-sm text-stone-500"><%= member.email %></p>
         </div>
 
-        <div class="flex flex-wrap items-center justify-end gap-2">
+        <div class="flex flex-wrap items-center justify-start gap-2 sm:justify-end">
           <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
           <% if member == current_club.treasurer %><span class="badge">treasurer</span><% end %>
 

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_04_000003) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_140000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -80,6 +80,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_000003) do
     t.bigint "treasurer_id"
     t.string "stripe_account_id"
     t.boolean "stripe_charges_enabled", default: false, null: false
+    t.boolean "uses_nicknames", default: true, null: false
     t.index ["invite_token"], name: "index_clubs_on_invite_token", unique: true
     t.index ["slug"], name: "index_clubs_on_slug", unique: true
     t.index ["treasurer_id"], name: "index_clubs_on_treasurer_id"

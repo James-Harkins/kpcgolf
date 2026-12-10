@@ -1,6 +1,6 @@
 class Golfer < ApplicationRecord
   belongs_to :account
-  belongs_to :club
+  belongs_to :club, inverse_of: :golfers
 
   has_many :golfer_trips, dependent: :destroy
   has_many :golfer_nights, dependent: :destroy
@@ -30,12 +30,18 @@ class Golfer < ApplicationRecord
     admin? || owner?
   end
 
+  # Clubs that don't use nicknames show legal first/last names everywhere instead.
   def display_name
+    return name unless club.uses_nicknames?
+
     nickname.presence || name
   end
 
-  # Emails address a golfer by nickname only, never their legal first/last name.
+  # Emails address a golfer by nickname only (never their legal first/last name), unless
+  # the club has nicknames turned off, in which case we fall back to the first name.
   def email_name
+    return account.first_name unless club.uses_nicknames?
+
     nickname.presence || account.first_name
   end
 

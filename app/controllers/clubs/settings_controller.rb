@@ -29,7 +29,7 @@ module Clubs
     end
 
     def settings_params
-      params.require(:club).permit(:treasurer_id, :treasurer_venmo, :treasurer_paypal)
+      params.require(:club).permit(:treasurer_id, :treasurer_venmo, :treasurer_paypal, :uses_nicknames)
     end
   end
 end

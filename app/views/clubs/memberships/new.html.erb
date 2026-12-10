@@ -16,10 +16,12 @@
       </p>
       <%= form_with url: club_join_path(current_club), method: :post, class: "mt-6 space-y-4" do %>
         <%= hidden_field_tag :token, params[:token] %>
-        <div>
-          <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
-          <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
-        </div>
+        <% if current_club.uses_nicknames? %>
+          <div>
+            <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
+            <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
+          </div>
+        <% end %>
         <%= submit_tag "Join #{current_club.name}", class: "btn-primary w-full" %>
       <% end %>
     <% else %>
@@ -36,10 +38,12 @@
           </div>
         <% end %>
 
-        <div>
-          <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
-          <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
-        </div>
+        <% if current_club.uses_nicknames? %>
+          <div>
+            <%= label_tag :nickname, "Nickname (optional)", class: "label" %>
+            <%= text_field_tag :nickname, nil, placeholder: "what the crew calls you", class: "input" %>
+          </div>
+        <% end %>
 
         <%= fields_for :account, @account do |a| %>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
