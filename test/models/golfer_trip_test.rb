@@ -52,6 +52,14 @@ class GolferTripTest < ActiveSupport::TestCase
     assert_equal 2500, @gt.cost
   end
 
+  test "manual trips allow a far higher cost cap than KPC trips" do
+    manual_trip = @club.trips.create!(name: "Manual", planning_format: :manual)
+    gt = GolferTrip.create!(golfer: @golfer, trip: manual_trip, cost: 0, balance: 0)
+    assert_not gt.adjust_cost(adjustment: 10_001, note: "over"), "over the manual cap is rejected"
+    assert gt.adjust_cost(adjustment: 10_000, note: "max"), "exactly the manual cap is allowed"
+    assert_equal 10_000, gt.cost
+  end
+
   test "a non-zero adjustment requires a reason" do
     assert_not @gt.adjust_cost(adjustment: -50, note: "")
     assert_not @gt.adjust_cost(adjustment: -50, note: "   ")

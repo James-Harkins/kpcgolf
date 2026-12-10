@@ -5,14 +5,18 @@ class GolferTrip < ApplicationRecord
 
   has_many :payments, dependent: :destroy
 
-  # Owner/admin cost adjustments (discount or surcharge) are capped at this magnitude, so a
-  # fat-finger entry can't wreck the books. A discount can never push the net cost below zero.
+  # KPC cost adjustments (discount or surcharge) are capped at this magnitude, so a fat-finger
+  # entry can't wreck the books. A discount can never push the net cost below zero.
   MAX_COST_ADJUSTMENT = 2000
+
+  # Manual trips carry the whole per-head cost in cost_adjustment (base is 0), so they need a
+  # far higher ceiling than the KPC fat-finger guard.
+  MAX_MANUAL_COST = 10_000
 
   validates :golfer_id, uniqueness: { scope: :trip_id }
   validates :cost, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :cost_adjustment, numericality: { only_integer: true,
-    greater_than_or_equal_to: -MAX_COST_ADJUSTMENT, less_than_or_equal_to: MAX_COST_ADJUSTMENT }
+    greater_than_or_equal_to: :min_cost_adjustment, less_than_or_equal_to: :max_cost_adjustment }
   validates :adjustment_note, presence: true, if: -> { !cost_adjustment.to_i.zero? }
 
   # Only re-check bed invariants when the assignment actually changes.
@@ -161,6 +165,15 @@ class GolferTrip < ApplicationRecord
   end
 
   private
+
+  # The cost_adjustment bounds, widened for manual trips whose whole cost rides on it.
+  def max_cost_adjustment
+    trip&.manual? ? MAX_MANUAL_COST : MAX_COST_ADJUSTMENT
+  end
+
+  def min_cost_adjustment
+    -max_cost_adjustment
+  end
 
   # KPC model: cost is derived from the golfer's night/round itinerary (first night comped on a
   # full-trip stay, manual adjustments preserved). Owners and admins ride free here and settle
