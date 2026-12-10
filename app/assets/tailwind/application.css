@@ -161,3 +161,22 @@ body,
 [data-theme="dark"] .bg-course-4 {
   background-attachment: fixed;
 }
+
+/* ===================== Grid row highlighting ===================== */
+/* On the attendance / bed-week / scoreboard grids, focusing one row dims the rest so
+   the active row reads clearly. Desktop hovers; touch taps a row to pin it (handled by
+   the grid-highlight Stimulus controller, which sets hl-has-pinned / hl-pinned). */
+.hl-row {
+  cursor: pointer;
+  transition: opacity 0.12s ease;
+}
+
+@media (hover: hover) {
+  .hl-grid:not(.hl-has-pinned):has(.hl-row:hover) .hl-row:not(:hover) {
+    opacity: 0.2;
+  }
+}
+
+.hl-grid.hl-has-pinned .hl-row:not(.hl-pinned) {
+  opacity: 0.2;
+}
