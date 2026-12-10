@@ -5,7 +5,7 @@
     <h1 class="text-2xl font-bold">Edit <%= @golfer.display_name %>'s trip</h1>
     <p class="mt-2 text-sm text-stone-600">
       <%= @trip.name %>. Tick the nights and rounds this golfer is in; cost and balance recompute on save.
-      <% if @golfer.admin_or_owner? %> This golfer rides free, so their cost stays $0.<% end %>
+      <% if @trip.kpc_model? && @golfer.admin_or_owner? %> This golfer's registration stays $0; they settle their share of the trip through the committee settlement.<% end %>
     </p>
 
     <%= form_with url: club_golfer_trip_path(current_club, @golfer_trip), method: :patch, class: "mt-6 space-y-6" do %>

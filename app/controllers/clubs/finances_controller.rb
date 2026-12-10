@@ -8,9 +8,11 @@ module Clubs
       @trip = current_club.trips.find(params[:trip_id]) if params[:trip_id].present?
       return unless @trip
 
-      # Owners/admins ride free and square up via the committee settlement, so only
-      # paying (default) golfers appear in the paid/unpaid lists.
-      paying = @trip.golfer_trips.includes(:golfer, :payments).reject { |gt| gt.golfer.admin_or_owner? }
+      # On KPC trips owners/admins ride free and square up via the committee settlement, so
+      # only paying (default) golfers appear in the paid/unpaid lists. On even_split trips
+      # everyone owes the equal share, so the committee is listed too.
+      golfer_trips = @trip.golfer_trips.includes(:golfer, :payments)
+      paying = @trip.even_split? ? golfer_trips.to_a : golfer_trips.reject { |gt| gt.golfer.admin_or_owner? }
       @unpaid = paying.reject(&:is_paid).sort_by { |gt| -gt.balance }
       @paid = paying.select(&:is_paid).sort_by { |gt| gt.golfer.display_name.downcase }
       @expenses = @trip.expenses.includes(:golfer).order(amount: :desc, id: :asc)
@@ -25,12 +27,18 @@ module Clubs
       # without recomputing full_night_ids per golfer.
       @full_night_dates = @trip.nights.where(id: @trip.full_night_ids).pluck(:stay_on)
 
-      # The committee settlement only renders once the books are finalized (which can only
-      # happen after the trip is over). Until then the finances page shows a placeholder.
+      # The settlement only renders once the books are finalized (which can only happen after
+      # the trip is over). Until then the finances page shows a placeholder. KPC trips settle
+      # the committee; even_split trips settle the whole roster club-wide.
       return unless @trip.settled?
 
-      @breakdown = @trip.admin_cost_breakdown
-      @settlements = @trip.admin_settlements
+      if @trip.even_split?
+        @breakdown = @trip.even_split_breakdown
+        @settlements = @trip.even_split_settlement
+      else
+        @breakdown = @trip.admin_cost_breakdown
+        @settlements = @trip.admin_settlements
+      end
     end
   end
 end

@@ -45,12 +45,18 @@
           <%= stat.call("Collected", money(@trip.total_collected_revenue)) %>
           <%= stat.call("Uncollected", money(@trip.total_outstanding)) %>
         </div>
-        <div class="grid grid-cols-2 gap-3">
-          <%= stat.call("Man-nights", @trip.total_man_nights) %>
-          <%= stat.call("Golfers", @golfer_count, "Including #{@committee_count} committee members") %>
-        </div>
+        <% if @trip.kpc_model? %>
+          <div class="grid grid-cols-2 gap-3">
+            <%= stat.call("Man-nights", @trip.total_man_nights, "Paid-for nights for non-committee golfers") %>
+            <%= stat.call("Golfers", @golfer_count, "Including #{@committee_count} committee members") %>
+          </div>
+        <% else %>
+          <div class="grid grid-cols-1 gap-3">
+            <%= stat.call("Golfers", @golfer_count) %>
+          </div>
+        <% end %>
       </div>
-      <% if @trip.deposit_due_date %>
+      <% if @trip.deposits_enabled? && @trip.deposit_due_date %>
         <div class="mt-3 subcard flex flex-wrap items-baseline justify-between gap-2">
           <p class="text-sm font-semibold text-stone-700">Deposits collected by <%= @trip.deposit_due_date.strftime("%b %-d") %></p>
           <p class="text-sm text-stone-600"><strong class="text-stone-900"><%= money(@trip.collected_deposit_total) %></strong> of <%= money(@trip.projected_deposit_total) %> projected</p>
@@ -83,12 +89,19 @@
       </div>
     </div>
 
+    <% settlement_heading = @trip.even_split? ? "Club-wide settlement" : "Committee settlement" %>
     <% if @breakdown %>
       <div class="mt-6 border-t border-stone-100 pt-6">
-        <h2 class="font-bold">Committee settlement</h2>
-        <p class="mt-1 text-sm text-stone-600">
-          The committee splits the trip's net cost (<%= money(@trip.total_expenses) %> expenses less <%= money(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
-        </p>
+        <h2 class="font-bold"><%= settlement_heading %></h2>
+        <% if @trip.even_split? %>
+          <p class="mt-1 text-sm text-stone-600">
+            Everyone on the trip splits the logged expenses (<%= money(@trip.total_expenses) %>) equally. Each golfer is credited for whatever they fronted; the deposits and shares collected at registration are settled separately.
+          </p>
+        <% else %>
+          <p class="mt-1 text-sm text-stone-600">
+            The committee splits the trip's net cost (<%= money(@trip.total_expenses) %> expenses less <%= money(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
+          </p>
+        <% end %>
         <ul class="mt-4 divide-y divide-stone-100">
           <% @breakdown.each do |b| %>
             <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
@@ -120,11 +133,11 @@
       </div>
     <% else %>
       <div class="mt-6 border-t border-stone-100 pt-6">
-        <h2 class="font-bold">Committee settlement</h2>
+        <h2 class="font-bold"><%= settlement_heading %></h2>
         <% if @trip.ended? %>
           <p class="mt-1 text-sm text-stone-600">Add any last expenses, then finalize to calculate who owes whom. Finalizing locks payments and expenses.</p>
         <% else %>
-          <p class="mt-1 text-sm text-stone-600">The committee settlement can be finalized once the trip's last round or night has passed.</p>
+          <p class="mt-1 text-sm text-stone-600">The <%= settlement_heading.downcase %> can be finalized once the trip's last round or night has passed.</p>
         <% end %>
       </div>
     <% end %>

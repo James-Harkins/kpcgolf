@@ -84,7 +84,7 @@
         <p class="text-sm text-stone-600">The organizer hasn't added any nights or rounds yet. Check back soon.</p>
       <% end %>
 
-      <% if @trip.deposit_due_date.present? && !admin %>
+      <% if @trip.deposits_enabled? && @trip.deposit_due_date.present? && !admin %>
         <label class="flex items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700">
           <%= check_box_tag "deposit_policy_acknowledged", "1", false, required: true, class: "mt-0.5 rounded border-stone-300" %>
           <span>

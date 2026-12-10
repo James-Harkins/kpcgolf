@@ -8,7 +8,7 @@ module Clubs
     before_action :ensure_editable, only: [ :new, :create, :edit, :update, :destroy ]
     before_action :set_expense, only: [ :edit, :update, :destroy ]
     before_action :block_auto_fee, only: [ :edit, :update, :destroy ]
-    before_action :set_committee, only: [ :new, :create, :edit, :update ]
+    before_action :set_payers, only: [ :new, :create, :edit, :update ]
 
     def index
       @expenses = @trip.expenses.includes(:golfer).order(created_at: :desc)
@@ -67,8 +67,17 @@ module Clubs
       redirect_to club_finances_path(current_club, trip_id: @trip.id), alert: "Card processing fees are maintained automatically."
     end
 
-    def set_committee
-      @committee = current_club.committee.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase }
+    # Who may be credited with fronting an expense. KPC/manual trips settle among the
+    # committee, so only committee members can pay; even_split trips settle club-wide, so
+    # any golfer registered for the trip can front an expense.
+    def set_payers
+      @payers =
+        if @trip.even_split?
+          @trip.golfer_trips.includes(golfer: :account).map(&:golfer)
+        else
+          current_club.committee.includes(:account).to_a
+        end
+      @payers.sort_by! { |g| g.display_name.to_s.downcase }
     end
 
     def expense_params

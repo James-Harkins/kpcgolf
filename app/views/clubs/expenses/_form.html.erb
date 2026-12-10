@@ -17,8 +17,8 @@
   </div>
   <div>
     <%= f.label :golfer_id, "Paid by", class: "label" %>
-    <%= f.collection_select :golfer_id, @committee, :id, :display_name,
-          { include_blank: "Select a committee member" }, class: "input" %>
+    <%= f.collection_select :golfer_id, @payers, :id, :display_name,
+          { include_blank: @trip.even_split? ? "Select a golfer" : "Select a committee member" }, class: "input" %>
   </div>
 
   <div class="flex items-center gap-3 pt-2">

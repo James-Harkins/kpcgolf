@@ -60,12 +60,19 @@ class Trip < ApplicationRecord
     golfer_trips.includes(:golfer, :payments).each(&:reprice!)
   end
 
+  # True for the committee-funded KPC model, including a trip with no format chosen yet (only
+  # test/not-yet-configured trips), which is treated as KPC to match the pricing seam's kpc
+  # fallback. Drives the KPC-only UI (man-nights, committee framing, deposit tiers, ride-free).
+  def kpc_model?
+    kpc? || planning_format.nil?
+  end
+
   # Deposits (a 50% up-front commitment) only make sense when the per-golfer cost is known at
   # registration: KPC trips and even_split trips on the budget basis. An even_split live-basis
   # trip's cost floats with actual expenses, and a manual trip's cost is hand-set after signup,
   # so deposits are suppressed for both (no ack at signup, no reminders, no deposit UI).
   def deposits_enabled?
-    kpc? || (even_split? && basis_budget?)
+    kpc_model? || (even_split? && basis_budget?)
   end
 
   # The even_split budget as whole dollars, for the trip form (the column stores cents). Blank
