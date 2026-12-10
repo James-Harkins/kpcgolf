@@ -32,20 +32,19 @@ class GolferTrip < ApplicationRecord
     save!
   end
 
-  # Recompute cost from the golfer's current night/round selections for this trip (owners and
-  # admins ride free), preserving any manual cost adjustment, then recompute the balance.
-  # Call after an admin edits the reservation's nights/rounds.
+  # The single pricing seam. Resets the golfer's cached associations, derives cost from the
+  # trip's planning_format, then recomputes the balance. Called on self-signup and whenever an
+  # admin edits the reservation's nights/rounds, so everything downstream (balance, deposit,
+  # beds, revenue, settlement) just reads the cost this sets.
   def reprice!
     golfer.golfer_nights.reset
     golfer.golfer_rounds.reset
     golfer.golfer_trips.reset
-    if golfer.admin_or_owner?
-      self.cost = 0
-      self.reserved_all_week = true
+    case trip.planning_format
+    when "manual"
+      reprice_manual
     else
-      self.cost = golfer.trip_net_total_cost(trip_id) + cost_adjustment.to_i
-      self.reserved_all_week = is_full_trip
-      self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present?
+      reprice_kpc
     end
     recompute_balance!
   end
@@ -162,6 +161,28 @@ class GolferTrip < ApplicationRecord
   end
 
   private
+
+  # KPC model: cost is derived from the golfer's night/round itinerary (first night comped on a
+  # full-trip stay, manual adjustments preserved). Owners and admins ride free here and settle
+  # their equal share through the committee settlement instead.
+  def reprice_kpc
+    if golfer.admin_or_owner?
+      self.cost = 0
+      self.reserved_all_week = true
+    else
+      self.cost = golfer.trip_net_total_cost(trip_id) + cost_adjustment.to_i
+      self.reserved_all_week = is_full_trip
+      self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present?
+    end
+  end
+
+  # Manual model: itinerary is still tracked for logistics, but cost isn't derived from it. Each
+  # golfer starts at 0 and the owner sets the number by hand via adjust_cost, which stores it in
+  # cost_adjustment; so repricing on an itinerary edit just preserves that hand-set figure.
+  def reprice_manual
+    self.cost = cost_adjustment.to_i
+    self.reserved_all_week = golfer.admin_or_owner? || is_full_trip
+  end
 
   # Per-night, not per-golfer: non-overlapping golfers can share a capacity-1 bed, so
   # the bed is only over capacity when the peak of any single night exceeds it.
