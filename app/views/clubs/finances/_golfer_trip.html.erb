@@ -21,9 +21,9 @@
       <% if free %>
         Rides free
       <% elsif golfer_trip.is_paid %>
-        <%= money(golfer_trip.cost) %> paid
+        <%= ledger(golfer_trip.cost) %> paid
       <% else %>
-        Owes <strong class="text-red-600"><%= money(golfer_trip.balance) %></strong> of <%= money(golfer_trip.cost) %>
+        Owes <strong class="text-red-600"><%= ledger(golfer_trip.balance) %></strong> of <%= ledger(golfer_trip.cost) %>
       <% end %>
     </span>
   </summary>
@@ -31,15 +31,15 @@
   <% unless free %>
     <div class="mt-4 border-t border-stone-100 pt-4">
       <div class="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm text-stone-600">
-        <span>Cost <strong class="text-stone-900"><%= money(golfer_trip.cost) %></strong>
+        <span>Cost <strong class="text-stone-900"><%= ledger(golfer_trip.cost) %></strong>
           <% if golfer_trip.adjusted? %>
-            <span class="text-xs text-stone-500">(base <%= money(golfer_trip.base_cost) %>, <%= golfer_trip.cost_adjustment.negative? ? "discount" : "surcharge" %> <%= money(golfer_trip.cost_adjustment.abs) %><%= ": #{golfer_trip.adjustment_note}" if golfer_trip.adjustment_note.present? %>)</span>
+            <span class="text-xs text-stone-500">(base <%= ledger(golfer_trip.base_cost) %>, <%= golfer_trip.cost_adjustment.negative? ? "discount" : "surcharge" %> <%= ledger(golfer_trip.cost_adjustment.abs) %><%= ": #{golfer_trip.adjustment_note}" if golfer_trip.adjustment_note.present? %>)</span>
           <% end %>
         </span>
-        <span>Paid <strong class="text-stone-900"><%= money(golfer_trip.total_paid) %></strong></span>
-        <span>Balance <strong class="text-stone-900"><%= money(golfer_trip.balance) %></strong></span>
+        <span>Paid <strong class="text-stone-900"><%= ledger(golfer_trip.total_paid) %></strong></span>
+        <span>Balance <strong class="text-stone-900"><%= ledger(golfer_trip.balance) %></strong></span>
         <% if @trip.deposit_due_date %>
-          <span>Deposit <strong class="text-stone-900"><%= money(golfer_trip.deposit_amount) %></strong>
+          <span>Deposit <strong class="text-stone-900"><%= ledger(golfer_trip.deposit_amount) %></strong>
             <% if golfer_trip.deposit_met_by_deadline? %><span class="badge">on time</span>
             <% elsif golfer_trip.deposit_met? %><span class="badge-warn">late</span>
             <% else %><span class="text-red-700">not met</span><% end %>
@@ -123,7 +123,7 @@
         <% unless golfer_trip.is_paid %>
           <%= button_to "Mark paid in full", mark_paid_club_golfer_trip_path(current_club, golfer_trip),
                 method: :patch, class: "btn-outline",
-                form: { data: { turbo_confirm: "Record a payment for the full remaining #{money(golfer_trip.balance)}?" } } %>
+                form: { data: { turbo_confirm: "Record a payment for the full remaining #{ledger(golfer_trip.balance)}?" } } %>
         <% end %>
 
         <%= form_with url: adjust_club_golfer_trip_path(current_club, golfer_trip), method: :patch, class: "flex items-end gap-2" do %>

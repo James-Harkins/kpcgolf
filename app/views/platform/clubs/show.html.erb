@@ -57,8 +57,8 @@
     <!-- Trips + read-only finances -->
     <div data-tabs-target="panel" data-tab="trips" class="hidden pt-5">
       <p class="text-sm text-stone-500">
-        <%= money(@trips.sum(&:total_projected_revenue)) %> projected ·
-        <%= money(@trips.sum(&:total_collected_revenue)) %> collected all-time
+        <%= ledger(@trips.sum(&:total_projected_revenue)) %> projected ·
+        <%= ledger(@trips.sum(&:total_collected_revenue)) %> collected all-time
       </p>
 
       <% if @trips.any? %>
@@ -73,14 +73,14 @@
               </div>
               <dl class="mt-3 grid grid-cols-2 gap-x-4 gap-y-2 text-sm sm:grid-cols-4">
                 <div><dt class="text-xs uppercase tracking-wide text-stone-500">Registered</dt><dd class="font-semibold tabular-nums"><%= trip.registered_default_golfer_count %></dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Projected</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_projected_revenue) %></dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Collected</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_collected_revenue) %></dd></div>
-                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Outstanding</dt><dd class="font-semibold tabular-nums"><%= money(trip.total_outstanding) %></dd></div>
+                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Projected</dt><dd class="font-semibold tabular-nums"><%= ledger(trip.total_projected_revenue) %></dd></div>
+                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Collected</dt><dd class="font-semibold tabular-nums"><%= ledger(trip.total_collected_revenue) %></dd></div>
+                <div><dt class="text-xs uppercase tracking-wide text-stone-500">Outstanding</dt><dd class="font-semibold tabular-nums"><%= ledger(trip.total_outstanding) %></dd></div>
               </dl>
               <% if summary %>
                 <div class="mt-3 border-t border-stone-200 pt-3 text-xs text-stone-500">
                   Snapshot: <%= summary.attendee_count %> attendees · <%= summary.man_nights %> man-nights ·
-                  <%= summary.net.negative? ? "committee cost" : "surplus" %> <%= money(summary.net.abs) %>
+                  <%= summary.net.negative? ? "committee cost" : "surplus" %> <%= ledger(summary.net.abs) %>
                 </div>
               <% end %>
             </div>

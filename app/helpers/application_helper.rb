@@ -8,6 +8,13 @@ module ApplicationHelper
     number_to_currency(value, precision: value == value.truncate ? 0 : 2)
   end
 
+  # Always-two-decimals currency for the admin finance ledger (finances, previous trips, expenses,
+  # platform figures), where a consistent column of cents reads better than the adaptive money().
+  # Golfer-facing pages (signup, dashboard, itinerary, mailers) stay on money().
+  def ledger(amount)
+    number_to_currency((amount || 0).to_d, precision: 2)
+  end
+
   PLANNING_FORMAT_LABELS = { "kpc" => "KPC committee", "even_split" => "Even split", "manual" => "Manual" }.freeze
 
   # A short, readable name for a trip's cost format, e.g. for a badge or a locked-field note.

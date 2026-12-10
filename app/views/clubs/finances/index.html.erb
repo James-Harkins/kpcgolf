@@ -15,7 +15,7 @@
                 data: { turbo_confirm: "Reopen #{@trip.name} so its expenses can be edited again? This hides the settlement until you finalize again." } %>
         <% elsif @trip && current_golfer.owner? && @trip.finalizable? %>
           <% owed = @unpaid.sum { |gt| gt.balance } %>
-          <% owe_note = @unpaid.any? ? "#{@unpaid.size} #{'golfer'.pluralize(@unpaid.size)} still #{@unpaid.one? ? 'owes' : 'owe'} #{money(owed)}; the committee settlement assumes they pay. " : "" %>
+          <% owe_note = @unpaid.any? ? "#{@unpaid.size} #{'golfer'.pluralize(@unpaid.size)} still #{@unpaid.one? ? 'owes' : 'owe'} #{ledger(owed)}; the committee settlement assumes they pay. " : "" %>
           <%= button_to "Finalize expenses", settle_club_trip_path(current_club, @trip), method: :patch, class: "btn-primary",
                 data: { turbo_confirm: "#{owe_note}Finalize #{@trip.name}'s expenses? This locks payments and expenses and reveals the committee settlement." } %>
         <% end %>
@@ -37,13 +37,13 @@
       <% balance_class = balance.negative? ? "text-red-600" : (balance.positive? ? "text-emerald-700" : "") %>
       <div class="mt-4 space-y-3">
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-          <%= stat.call("Projected revenue", money(@trip.total_projected_revenue)) %>
-          <%= stat.call("Total expenses", money(@trip.total_expenses)) %>
-          <%= stat.call("Balance", money(balance), nil, balance_class) %>
+          <%= stat.call("Projected revenue", ledger(@trip.total_projected_revenue)) %>
+          <%= stat.call("Total expenses", ledger(@trip.total_expenses)) %>
+          <%= stat.call("Balance", ledger(balance), nil, balance_class) %>
         </div>
         <div class="grid grid-cols-2 gap-3">
-          <%= stat.call("Collected", money(@trip.total_collected_revenue)) %>
-          <%= stat.call("Uncollected", money(@trip.total_outstanding)) %>
+          <%= stat.call("Collected", ledger(@trip.total_collected_revenue)) %>
+          <%= stat.call("Uncollected", ledger(@trip.total_outstanding)) %>
         </div>
         <% if @trip.kpc_model? %>
           <div class="grid grid-cols-2 gap-3">
@@ -59,7 +59,7 @@
       <% if @trip.deposits_enabled? && @trip.deposit_due_date %>
         <div class="mt-3 subcard flex flex-wrap items-baseline justify-between gap-2">
           <p class="text-sm font-semibold text-stone-700">Deposits collected by <%= @trip.deposit_due_date.strftime("%b %-d") %></p>
-          <p class="text-sm text-stone-600"><strong class="text-stone-900"><%= money(@trip.collected_deposit_total) %></strong> of <%= money(@trip.projected_deposit_total) %> projected</p>
+          <p class="text-sm text-stone-600"><strong class="text-stone-900"><%= ledger(@trip.collected_deposit_total) %></strong> of <%= ledger(@trip.projected_deposit_total) %> projected</p>
         </div>
       <% end %>
 
@@ -83,7 +83,7 @@
         <% else %>
           <p class="text-sm font-semibold text-emerald-700">Card payments are on. Golfers can pay their balance by card.</p>
           <% if @trip.card_fee_estimate.positive? %>
-            <p class="mt-1 text-sm text-stone-600">The club absorbs the card fees (<strong class="text-stone-900"><%= money(@trip.card_fee_estimate) %></strong> so far); they're added to the committee's expenses automatically.</p>
+            <p class="mt-1 text-sm text-stone-600">The club absorbs the card fees (<strong class="text-stone-900"><%= ledger(@trip.card_fee_estimate) %></strong> so far); they're added to the committee's expenses automatically.</p>
           <% end %>
         <% end %>
       </div>
@@ -95,11 +95,11 @@
         <h2 class="font-bold"><%= settlement_heading %></h2>
         <% if @trip.even_split? %>
           <p class="mt-1 text-sm text-stone-600">
-            Everyone on the trip splits the logged expenses (<%= money(@trip.total_expenses) %>) equally. Each golfer is credited for whatever they fronted; the deposits and shares collected at registration are settled separately.
+            Everyone on the trip splits the logged expenses (<%= ledger(@trip.total_expenses) %>) equally. Each golfer is credited for whatever they fronted; the deposits and shares collected at registration are settled separately.
           </p>
         <% else %>
           <p class="mt-1 text-sm text-stone-600">
-            The committee splits the trip's net cost (<%= money(@trip.total_expenses) %> expenses less <%= money(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
+            The committee splits the trip's net cost (<%= ledger(@trip.total_expenses) %> expenses less <%= ledger(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
           </p>
         <% end %>
         <ul class="mt-4 divide-y divide-stone-100">
@@ -110,9 +110,9 @@
                 <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
               </span>
               <span class="text-sm text-stone-600">
-                paid <%= money(b[:paid]) %> · share <%= money(b[:fair_share]) %> ·
-                <% if b[:balance].round(2) > 0 %><span class="font-semibold text-emerald-700">owed <%= money(b[:balance]) %></span>
-                <% elsif b[:balance].round(2) < 0 %><span class="font-semibold text-red-700">owes <%= money(-b[:balance]) %></span>
+                paid <%= ledger(b[:paid]) %> · share <%= ledger(b[:fair_share]) %> ·
+                <% if b[:balance].round(2) > 0 %><span class="font-semibold text-emerald-700">owed <%= ledger(b[:balance]) %></span>
+                <% elsif b[:balance].round(2) < 0 %><span class="font-semibold text-red-700">owes <%= ledger(-b[:balance]) %></span>
                 <% else %><span class="text-stone-500">even</span><% end %>
               </span>
             </li>
@@ -123,7 +123,7 @@
           <% if @settlements.any? %>
             <ul class="mt-2 space-y-1 text-sm text-stone-700">
               <% @settlements.each do |s| %>
-                <li><strong><%= s[:payer].display_name %></strong> pays <strong><%= s[:payee].display_name %></strong> <%= money(s[:amount]) %></li>
+                <li><strong><%= s[:payer].display_name %></strong> pays <strong><%= s[:payee].display_name %></strong> <%= ledger(s[:amount]) %></li>
               <% end %>
             </ul>
           <% else %>
@@ -187,7 +187,7 @@
                   <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
                 </div>
                 <div class="flex items-center gap-3">
-                  <span class="font-semibold"><%= money(expense.amount) %></span>
+                  <span class="font-semibold"><%= ledger(expense.amount) %></span>
                   <% if @trip.editable? && !expense.stripe_fee? %>
                     <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm text-emerald-700" %>
                     <%= button_to "Remove", club_trip_expense_path(current_club, @trip, expense), method: :delete,
@@ -197,7 +197,7 @@
               </li>
             <% end %>
           </ul>
-          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= money(@trip.total_expenses) %></p>
+          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= ledger(@trip.total_expenses) %></p>
         <% else %>
           <p class="text-sm text-stone-600">No expenses logged yet. Add the house, dinners, carts, and anything the committee fronted.</p>
         <% end %>
@@ -218,12 +218,12 @@
                   <p class="text-sm text-stone-500"><%= payment.created_at.strftime("%A, %b %-d, %Y") %></p>
                 </div>
                 <span class="font-semibold <%= "text-red-600" if payment.amount.negative? %>">
-                  <%= payment.amount.negative? ? "−#{money(payment.amount.abs)}" : money(payment.amount) %>
+                  <%= payment.amount.negative? ? "−#{ledger(payment.amount.abs)}" : ledger(payment.amount) %>
                 </span>
               </li>
             <% end %>
           </ul>
-          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total collected <%= money(@payments.sum(&:amount)) %></p>
+          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total collected <%= ledger(@payments.sum(&:amount)) %></p>
         <% else %>
           <p class="text-sm text-stone-600">No payments logged yet.</p>
         <% end %>

@@ -8,4 +8,11 @@ class ApplicationHelperTest < ActionView::TestCase
     assert_equal "$0.50", money(BigDecimal("0.5"))
     assert_equal "$33.40", money(BigDecimal("33.4")), "keeps a trailing cent zero, not $33.4"
   end
+
+  test "ledger always renders two decimals for the admin finance views" do
+    assert_equal "$1,250.00", ledger(1250)
+    assert_equal "$15,573.00", ledger(BigDecimal("15573"))
+    assert_equal "$528.25", ledger(BigDecimal("528.25"))
+    assert_equal "$0.00", ledger(0)
+  end
 end

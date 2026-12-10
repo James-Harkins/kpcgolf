@@ -83,8 +83,8 @@
                 <% end %>
               </td>
               <td class="py-3 pr-4 text-right tabular-nums"><%= club.active_registered_count %></td>
-              <td class="py-3 pr-4 text-right tabular-nums"><%= money(club.projected_revenue) %></td>
-              <td class="py-3 pr-4 text-right tabular-nums"><%= money(club.collected_revenue) %></td>
+              <td class="py-3 pr-4 text-right tabular-nums"><%= ledger(club.projected_revenue) %></td>
+              <td class="py-3 pr-4 text-right tabular-nums"><%= ledger(club.collected_revenue) %></td>
               <td class="py-3 text-right whitespace-nowrap text-stone-500"><%= club.created_at.to_date.strftime("%b %-d, %Y") %></td>
             </tr>
           <% end %>
