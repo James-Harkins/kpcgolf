@@ -5,7 +5,7 @@ class ApplicationController < ActionController::Base
   # Absorb the retired kitchenpassclassic.com domain: 301 any request on it to kpc.golf.
   prepend_before_action :redirect_legacy_host
 
-  helper_method :current_account, :logged_in?, :platform_admin?
+  helper_method :current_account, :logged_in?, :platform_admin?, :authenticated_home_path
 
   private
 
@@ -58,6 +58,15 @@ class ApplicationController < ActionController::Base
   def post_auth_path
     memberships = current_account.golfers.includes(:club).to_a
     memberships.one? ? club_dashboard_path(memberships.first.club) : clubs_path
+  end
+
+  # Where the header logo sends a signed-in account: the club they're currently in, else
+  # their single club's dashboard, else the picker. Never the public landing page, which
+  # is reserved for the root URL and the post-logout redirect.
+  def authenticated_home_path
+    return club_dashboard_path(@current_club) if @current_club
+
+    post_auth_path
   end
 
   # On the public signup paths, a "has already been taken" email error confirms to a
