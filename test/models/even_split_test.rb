@@ -4,6 +4,8 @@ require "test_helper"
 # settles club-wide by who fronted the expenses. See Trip#even_split_share / #reprice_all! /
 # #even_split_settlement and GolferTrip#reprice_even_split.
 class EvenSplitTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @club = Club.create!(name: "Commie Crew")
     @trip = @club.trips.create!(name: "Split 2026", planning_format: :even_split,
@@ -125,6 +127,28 @@ class EvenSplitTest < ActiveSupport::TestCase
     expense = @trip.expenses.build(golfer: stranger, description: "Ghost", amount: 50)
     assert_not expense.valid?
     assert_includes expense.errors[:golfer], "must be registered for this trip"
+  end
+
+  test "deposits are enabled on budget basis and kpc, suppressed on live basis" do
+    assert @trip.deposits_enabled?, "even_split budget keeps deposits"
+    @trip.update!(even_split_basis: :live, budget_cents: nil)
+    assert_not @trip.deposits_enabled?, "even_split live suppresses deposits"
+    kpc = @club.trips.create!(name: "KPC", planning_format: :kpc)
+    assert kpc.deposits_enabled?
+  end
+
+  test "a live-basis signup never acquires a deposit acknowledgement" do
+    @trip.update!(even_split_basis: :live, budget_cents: nil, deposit_due_date: Date.new(2026, 5, 1))
+    golfer = register("Rank")
+    gt = golfer.golfer_trips.find_by(trip: @trip)
+    assert_nil gt.deposit_policy_acknowledged_at, "no deposit ack when deposits are suppressed"
+  end
+
+  test "deposit reminders don't fire on a live-basis trip" do
+    @trip.update!(even_split_basis: :live, budget_cents: nil, starts_on: Date.new(2026, 6, 1),
+                  deposit_due_date: Date.current + Trip.deposit_reminder_lead_days.days)
+    register("Rank") # a default golfer who owes but can't have a deposit
+    assert_no_enqueued_jobs { @trip.dispatch_deposit_reminders }
   end
 
   test "a KPC trip still restricts expense fronting to the committee" do

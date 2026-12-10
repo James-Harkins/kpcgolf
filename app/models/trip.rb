@@ -57,6 +57,14 @@ class Trip < ApplicationRecord
     golfer_trips.includes(:golfer, :payments).each(&:reprice!)
   end
 
+  # Deposits (a 50% up-front commitment) only make sense when the per-golfer cost is settled
+  # up front: KPC trips and even_split trips on the budget basis. An even_split live-basis
+  # trip's cost floats with actual expenses, so deposits are suppressed there (no ack at
+  # signup, no deposit reminders, no deposit UI).
+  def deposits_enabled?
+    !(even_split? && basis_live?)
+  end
+
   # Premium features gated behind an unlock (Phase 4 billing). Expenses/settlement is
   # intentionally NOT here; it's free. "payments" gates in-app card payments (Connect).
   # Most are per-trip; "history" is club-level (see ClubUnlock) so it's bought once and
@@ -306,6 +314,7 @@ class Trip < ApplicationRecord
 
   def dispatch_deposit_reminders(today: Date.current)
     return unless unlocked?("email_automation")
+    return unless deposits_enabled?
     return unless deposit_due_date
 
     mailer_method =

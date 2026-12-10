@@ -198,7 +198,9 @@ class GolferTrip < ApplicationRecord
   def reprice_even_split
     self.cost = trip.even_split_share + cost_adjustment.to_i
     self.reserved_all_week = golfer.admin_or_owner? || is_full_trip
-    self.deposit_policy_acknowledged_at ||= Time.current if trip.deposit_due_date.present? && !golfer.admin_or_owner?
+    if trip.deposits_enabled? && trip.deposit_due_date.present? && !golfer.admin_or_owner?
+      self.deposit_policy_acknowledged_at ||= Time.current
+    end
   end
 
   # Manual model: itinerary is still tracked for logistics, but cost isn't derived from it. Each

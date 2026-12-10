@@ -81,7 +81,7 @@ module Clubs
     end
 
     def selection_error
-      if @trip.deposit_due_date.present? && !current_golfer.admin_or_owner? &&
+      if @trip.deposits_enabled? && @trip.deposit_due_date.present? && !current_golfer.admin_or_owner? &&
          registration_params[:deposit_policy_acknowledged] != "1"
         return "Please acknowledge the deposit policy to sign up."
       end
