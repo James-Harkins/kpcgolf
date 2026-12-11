@@ -1,0 +1,117 @@
+<%# Owner setup checklist: walks the committee through readying a trip to open, to lift the
+    signup -> active-club conversion. `trip` may be nil for a club with no trip yet, in which
+    case the club-level steps are live and the trip-level steps are locked until one exists. %>
+<% owner = current_golfer.owner? %>
+<% first_trip = current_club.trips.none? %>
+
+<% format_done  = trip&.cost_format_configured? || false %>
+<% pay_done     = current_club.payment_details_ready? %>
+<% courses_done = current_club.courses.exists? %>
+<% rounds_done  = trip ? trip.rounds.exists? : false %>
+<% nights_done  = trip ? trip.nights.exists? : false %>
+<% beds_done    = trip ? trip.beds.exists? : false %>
+<% beds_locked  = trip ? feature_locked?(trip, :beds) : false %>
+<% open_ready   = trip ? trip.registration_open? : false %>
+<% cost_note    = trip&.kpc_model? == false %>
+
+<% next_key =
+     if trip.nil? then :create
+     elsif !format_done then :format
+     elsif !open_ready then :rounds
+     elsif !trip.active? then :activate
+     end %>
+
+<% steps = [] %>
+
+<% if trip.nil? %>
+  <% steps << { key: :create, label: (first_trip ? "Create your first trip" : "Create a trip"),
+                desc: "Name the trip and pick how its costs are figured: KPC committee, even split, or manual.",
+                done: false, href: new_club_trip_path(current_club), cta: "Create a trip" } %>
+<% else %>
+  <% steps << { key: :format, label: "Choose a cost format",
+                desc: (format_done ? "Using the #{planning_format_label(trip)} model." : "Finish setting this trip's share basis and budget."),
+                done: format_done, href: edit_club_trip_path(current_club, trip), cta: "Finish cost setup" } %>
+<% end %>
+
+<% steps << { key: :treasurer, label: "Treasurer & payment details",
+              desc: "Name a treasurer and add a Venmo or PayPal handle so golfers know where to send money.",
+              done: pay_done, href: (owner ? club_settings_path(current_club) : nil), cta: "Open Settings",
+              locked_note: "Ask an owner" } %>
+
+<% steps << { key: :courses, label: "Add your courses", optional: true,
+              desc: "Save the courses you play so you can attach them to rounds. Optional; a round can stand alone.",
+              done: courses_done, href: club_courses_path(current_club), cta: "Add courses" } %>
+
+<% steps << { key: :rounds, label: "Add rounds",
+              desc: (cost_note ? "Rounds set the golf schedule; their per-round cost doesn't drive pricing in this model." : "Each round's cost is what default golfers pay to play it."),
+              done: rounds_done, locked: trip.nil?,
+              href: (trip ? new_club_trip_round_path(current_club, trip) : nil), cta: "Add a round" } %>
+
+<% steps << { key: :nights, label: "Add nights",
+              desc: (cost_note ? "Nights set the lodging schedule; their per-night cost doesn't drive pricing in this model." : "Each night's cost is what default golfers pay to stay it."),
+              done: nights_done, locked: trip.nil?,
+              href: (trip ? new_club_trip_night_path(current_club, trip) : nil), cta: "Add a night" } %>
+
+<% steps << { key: :beds, label: "Set up houses & beds", optional: true,
+              desc: "Add the rental houses and rank the beds to run bed assignments. Optional.",
+              done: beds_done, locked: trip.nil?,
+              href: (trip ? (beds_locked ? club_trip_unlock_path(current_club, trip, "beds") : new_club_trip_house_path(current_club, trip)) : nil),
+              cta: (beds_locked ? "Unlock beds" : "Add a house") } %>
+
+<% if trip&.deposits_enabled? %>
+  <% steps << { key: :deposit, label: "Set a deposit due date", optional: true,
+                desc: "Turn on the 50% deposit policy and bed-priority tiers. Optional.",
+                done: trip.deposit_due_date.present?, href: edit_club_trip_path(current_club, trip), cta: "Set deposit date" } %>
+<% end %>
+
+<% steps << { key: :activate, label: "Make the trip active",
+              desc: (open_ready ? "Open it to your crew so they can register." : "Add a round or a night first, then open the trip to your crew."),
+              done: false, locked: trip.nil? || !open_ready,
+              locked_note: (trip.nil? ? nil : "Add a round or night"),
+              href: (trip ? activate_club_trip_path(current_club, trip) : nil), method: :patch, cta: "Make active" } %>
+
+<% done_count = steps.count { |s| s[:done] } %>
+
+<div class="mt-6 border-t border-stone-100 pt-6">
+  <h2 class="font-bold"><%= trip ? "Get #{trip.name} ready to open" : "Set up your first trip" %></h2>
+  <p class="mt-1 text-sm text-stone-500">
+    Work through these to open the trip for registration.
+    <span class="font-semibold text-emerald-700"><%= done_count %> of <%= steps.size %> done.</span>
+  </p>
+
+  <div class="mt-4 divide-y divide-stone-100">
+    <% steps.each do |s| %>
+      <% locked = s[:locked] %>
+      <div class="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between">
+        <div class="flex items-start gap-3">
+          <% if s[:done] %>
+            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-xs font-bold text-white">✓</span>
+          <% else %>
+            <span class="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full border <%= locked ? "border-stone-200" : "border-stone-300" %> text-xs text-transparent">•</span>
+          <% end %>
+          <div>
+            <p class="font-semibold <%= (locked && !s[:done]) ? "text-stone-400" : "text-stone-800" %>">
+              <%= s[:label] %>
+              <% if s[:optional] %><span class="badge ml-1">Optional</span><% end %>
+            </p>
+            <p class="mt-0.5 text-sm text-stone-500"><%= s[:desc] %></p>
+          </div>
+        </div>
+        <div class="shrink-0 pl-9 sm:pl-0">
+          <% if s[:done] %>
+            <span class="text-sm font-semibold text-emerald-700">Done</span>
+          <% elsif locked %>
+            <% note = s[:locked_note] || (trip.nil? ? "Create a trip first" : nil) %>
+            <% if note %><span class="text-xs text-stone-400"><%= note %></span><% end %>
+          <% elsif s[:href].nil? %>
+            <span class="text-xs text-stone-400"><%= s[:locked_note] || "Ask an owner" %></span>
+          <% elsif s[:method] == :patch %>
+            <%= button_to s[:cta], s[:href], method: :patch, class: (s[:key] == next_key ? "btn-primary" : "btn-outline") %>
+          <% else %>
+            <%= link_to s[:cta], s[:href], class: (s[:key] == next_key ? "btn-primary" : "btn-outline") %>
+          <% end %>
+        </div>
+      </div>
+    <% end %>
+  </div>
+</div>
