@@ -277,6 +277,60 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", platform_accounts_export_path(format: :csv)
   end
 
+  # --- Segmented CSV export (Item 5) ---
+
+  test "the owners segment exports only club owners, deduped and real" do
+    demo = Club.create!(name: "Demo Club")
+    Golfer.create!(account: Account.create!(first_name: "Demo", email: "boss@dimeo.test", password: @pw), club: demo, role: :owner)
+
+    login(@operator)
+    get platform_accounts_export_path(segment: "owners", format: :csv)
+    assert_response :success
+    assert_match "tony@example.com", response.body        # owner of a real club
+    assert_no_match(/paulie@example.com/, response.body)  # a default member, not an owner
+    assert_no_match(/operator@kpc.golf/, response.body)   # no membership at all
+    assert_no_match(/boss@dimeo.test/, response.body)     # demo owner, hidden
+  end
+
+  test "the members segment exports every real club member, deduped" do
+    login(@operator)
+    get platform_accounts_export_path(segment: "members", format: :csv)
+    assert_response :success
+    assert_match "First name,Last name,Email,Clubs,Joined", response.body
+    assert_match "tony@example.com", response.body
+    assert_match "paulie@example.com", response.body
+    assert_no_match(/operator@kpc.golf/, response.body)   # operator belongs to no club
+  end
+
+  test "the concierge segment exports real leads with the pipeline columns" do
+    ConciergeInquiry.create!(name: "Real Lead", email: "lead@example.com", group_size: "12 golfers", message: "run it")
+    ConciergeInquiry.create!(name: "Fake Lead", email: "fake@dimeo.test", message: "demo")
+
+    login(@operator)
+    get platform_accounts_export_path(segment: "concierge", format: :csv)
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_match "Name,Email,Group size,Status,Came in", response.body
+    assert_match "Real Lead", response.body
+    assert_match "lead@example.com", response.body
+    assert_match "12 golfers", response.body
+    assert_match "new", response.body                     # default pipeline status
+    assert_no_match(/Fake Lead/, response.body)           # reserved-domain lead, hidden
+  end
+
+  test "an unknown segment falls back to the full list" do
+    login(@operator)
+    get platform_accounts_export_path(segment: "bogus", format: :csv)
+    assert_response :success
+    assert_match "operator@kpc.golf", response.body       # the full-list export includes the operator
+  end
+
+  test "a non-allowlisted account cannot reach any export segment" do
+    login(@owner_acct)
+    get platform_accounts_export_path(segment: "owners", format: :csv)
+    assert_response :not_found
+  end
+
   # --- Club drill-down (Task E) ---
 
   test "the drill-down shows a club's members, trips, and finances" do
