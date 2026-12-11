@@ -32,7 +32,10 @@ class Rack::Attack
     req.params["email"].to_s.downcase.presence if req.path == "/password_resets" && req.post?
   end
 
-  # Public funnel: joining a club by invite and concierge inquiries.
+  # Public funnel: starting a club, joining by invite, and concierge inquiries.
+  throttle("startclub/ip", limit: 5, period: 1.hour) do |req|
+    req.ip if req.post? && req.path == "/clubs"
+  end
   throttle("join/ip", limit: 10, period: 1.hour) do |req|
     req.ip if req.post? && req.path.match?(%r{\A/c/[^/]+/join\z})
   end

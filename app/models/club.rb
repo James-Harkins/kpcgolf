@@ -27,7 +27,12 @@ class Club < ApplicationRecord
   before_validation :set_slug, on: :create
   before_validation :ensure_invite_token, on: :create
 
-  validates :name, presence: true
+  # Spam bots stuff a URL payload into the club name from the public funnel; a real club
+  # name never contains a link. (Mirrors ConciergeInquiry's anti-link guard.)
+  NO_LINK_PATTERN = %r{https?://|www\.}i
+
+  validates :name, presence: true, length: { maximum: 80 },
+                   format: { without: NO_LINK_PATTERN, message: "can't contain a link" }
   validates :slug, presence: true, uniqueness: true,
                    format: { with: /\A[a-z0-9-]+\z/ }
   validates :invite_token, presence: true, uniqueness: true

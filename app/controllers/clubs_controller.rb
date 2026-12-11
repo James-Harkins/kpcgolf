@@ -18,6 +18,9 @@ class ClubsController < ApplicationController
     @account = current_account || Account.new(account_params)
     @club = Club.new(club_params)
 
+    # Honeypot: a hidden field that only bots fill. Reject without creating anything.
+    return render :new, status: :unprocessable_entity if params[:company].present?
+
     ActiveRecord::Base.transaction do
       @account.save! unless @account.persisted?
       @club.save!

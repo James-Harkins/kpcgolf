@@ -11,6 +11,12 @@
     </p>
 
     <%= form_with url: clubs_path, method: :post, class: "mt-6 space-y-5" do %>
+      <%# Honeypot: hidden from people, but bots fill every field. A filled "company" is spam. %>
+      <div class="hidden" aria-hidden="true">
+        <label for="company">Company (leave blank)</label>
+        <%= text_field_tag :company, nil, tabindex: -1, autocomplete: "off" %>
+      </div>
+
       <% unless logged_in? %>
         <%= fields_for :account, @account do |a| %>
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">

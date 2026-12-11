@@ -31,6 +31,27 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "a filled honeypot rejects the signup without creating anything" do
+    assert_no_difference [ "Account.count", "Club.count" ] do
+      post clubs_path, params: {
+        account: { first_name: "Bot", email: "bot@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
+        club: { name: "Legit Crew" },
+        company: "filled-by-a-bot"
+      }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "a club name containing a link is rejected" do
+    assert_no_difference "Club.count" do
+      post clubs_path, params: {
+        account: { first_name: "Mike", email: "mike@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
+        club: { name: "Scam Service http://myxa.cc" }
+      }
+    end
+    assert_response :unprocessable_entity
+  end
+
   test "signing up with a taken email does not reveal that the email is registered" do
     Account.create!(first_name: "Taken", email: "taken@example.com", password: "longenoughpass1")
     assert_no_difference "Account.count" do
