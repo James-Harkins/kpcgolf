@@ -12,6 +12,15 @@ class Account < ApplicationRecord
                     format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :password, length: { minimum: 12 }, allow_nil: true
 
+  # Accounts on a reserved test domain (the demo data) stay out of the platform operator
+  # views; everyone else is real, list-building traffic. See ReservedDomain.
+  scope :real, -> { where.not("email ~* ?", ReservedDomain::SQL_PATTERN) }
+  scope :test_data, -> { where("email ~* ?", ReservedDomain::SQL_PATTERN) }
+
+  def test_account?
+    ReservedDomain.reserved?(email)
+  end
+
   # Identity is global, so the full name is derived from the two parts.
   def name
     [ first_name, last_name ].compact_blank.join(" ")

@@ -77,6 +77,35 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select ".subcard", text: /Signups\s*1/m
   end
 
+  test "demo clubs and reserved-domain data stay out of the platform views" do
+    demo = Club.create!(name: "Demo Club")
+    demo_owner = Account.create!(first_name: "Demo", email: "boss@dimeo.test", password: @pw)
+    Golfer.create!(account: demo_owner, club: demo, role: :owner)
+    demo.trips.create!(name: "Demo Trip", active: true)
+    ConciergeInquiry.create!(name: "Fake Lead", email: "fake@dimeo.test", message: "demo")
+    ConciergeInquiry.create!(name: "Real Lead", email: "real@example.com", message: "real")
+
+    login(@operator)
+    get platform_root_path
+    assert_response :success
+    # Only the real club (North Jersey) and real accounts (operator, tony, paulie) are counted.
+    assert_select ".subcard", text: /Clubs\s*1/m
+    assert_select ".subcard", text: /Emails captured\s*3/m
+    assert_no_match "Demo Club", response.body
+    assert_no_match "boss@dimeo.test", response.body
+
+    get platform_concierge_inquiries_path
+    assert_match "Real Lead", response.body
+    assert_no_match "Fake Lead", response.body
+
+    get platform_accounts_export_path
+    assert_no_match "boss@dimeo.test", response.body
+    assert_match "tony@example.com", response.body
+
+    get platform_club_path(demo)
+    assert_response :not_found
+  end
+
   # --- Clubs table (Task B) ---
 
   test "the clubs table lists every club with its owner and dollars" do

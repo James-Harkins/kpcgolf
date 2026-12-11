@@ -4,6 +4,9 @@ class ConciergeInquiry < ApplicationRecord
   # Spam bots inject links into a public form; a real "run our trip" inquiry never has one.
   URL_PATTERN = %r{https?://|www\.}i
 
+  # Reserved-domain leads are test submissions and stay out of the platform operator views.
+  scope :real, -> { where.not("email ~* ?", ReservedDomain::SQL_PATTERN) }
+
   validates :name, :email, :message, presence: true
   validates :email, format: { with: URI::MailTo::EMAIL_REGEXP }, allow_blank: true
   validates :name, length: { maximum: 100 }

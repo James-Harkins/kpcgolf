@@ -33,6 +33,11 @@ class Club < ApplicationRecord
   validates :invite_token, presence: true, uniqueness: true
   validate :treasurer_is_a_club_admin
 
+  # A club is real (shown in the platform operator views) when its owner is a real account.
+  # A demo club, owned by a reserved-domain account, stays out of those views but is still
+  # fully usable by anyone who auths in as one of its users. See ReservedDomain.
+  scope :real, -> { where(id: Golfer.owner.joins(:account).merge(Account.real).select(:club_id)) }
+
   def owner
     golfers.find_by(role: :owner)
   end

@@ -13,7 +13,7 @@ module Platform
         accounts = club.accounts.includes(golfers: :club).order(:created_at)
         filename = "kpc-emails-#{club.slug}.csv"
       else
-        accounts = Account.includes(golfers: :club).order(:created_at)
+        accounts = Account.real.includes(golfers: :club).order(:created_at)
         filename = "kpc-emails-all.csv"
       end
 
