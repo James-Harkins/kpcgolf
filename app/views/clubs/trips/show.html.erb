@@ -25,7 +25,7 @@
       </nav>
       <div class="flex flex-wrap items-center justify-end gap-2">
         <% unless @trip.active %>
-          <%= button_to "Make active", activate_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
+          <%= button_to "Open Trip Registration", activate_club_trip_path(current_club, @trip), method: :patch, class: "btn-outline" %>
         <% end %>
         <% if @trip.completable? && current_golfer.owner? %>
           <%= button_to "Mark complete", complete_club_trip_path(current_club, @trip), method: :patch,

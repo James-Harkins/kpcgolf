@@ -64,11 +64,11 @@
                 done: trip.deposit_due_date.present?, href: edit_club_trip_path(current_club, trip), cta: "Set deposit date" } %>
 <% end %>
 
-<% steps << { key: :activate, label: "Make the trip active",
+<% steps << { key: :activate, label: "Open trip registration",
               desc: (open_ready ? "Open it to your crew so they can register." : "Add a round or a night first, then open the trip to your crew."),
               done: false, locked: trip.nil? || !open_ready,
               locked_note: (trip.nil? ? nil : "Add a round or night"),
-              href: (trip ? activate_club_trip_path(current_club, trip) : nil), method: :patch, cta: "Make active" } %>
+              href: (trip ? activate_club_trip_path(current_club, trip) : nil), method: :patch, cta: "Open Trip Registration" } %>
 
 <% done_count = steps.count { |s| s[:done] } %>
 

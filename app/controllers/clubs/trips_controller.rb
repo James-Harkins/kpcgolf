@@ -56,7 +56,7 @@ module Clubs
 
     def activate
       @trip.activate!
-      redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} is now the active trip."
+      redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} is now open for registration."
     end
 
     def complete
