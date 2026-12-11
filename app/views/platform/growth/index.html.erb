@@ -1,0 +1,156 @@
+<% content_for :title, "Email list · KPC" %>
+
+<%
+  # Validated on-brand categorical pair (dataviz skill): emerald + amber pass CVD and
+  # contrast on both the light and dark card surfaces, so the data marks use these hexes
+  # in both themes. Axes and gridlines use currentColor so they ride the inverted stone vars.
+  emerald = "#047857"
+  amber   = "#d97706"
+
+  n       = @buckets.size
+  max_cum = [ @buckets.map(&:cumulative_emails).max, 1 ].max
+  max_bar = [ @buckets.flat_map { |b| [ b.clubs, b.signups ] }.max, 1 ].max
+
+  # viewBox units; each SVG scales to its container width.
+  w = 760; h = 240
+  pad_l = 44; pad_r = 16; pad_t = 16; pad_b = 34
+  pw = w - pad_l - pad_r
+  ph = h - pad_t - pad_b
+  base_y = pad_t + ph
+  grid = 4
+
+  xpoint = ->(i) { n == 1 ? pad_l + pw / 2.0 : pad_l + pw * i / (n - 1) }
+  xgroup = ->(i) { pad_l + pw * (i + 0.5) / n }
+  ycum   = ->(v) { pad_t + ph * (1 - v.to_f / max_cum) }
+  ybar   = ->(v) { ph * v.to_f / max_bar }
+
+  line_pts = @buckets.each_with_index.map { |b, i| [ xpoint.call(i).round(1), ycum.call(b.cumulative_emails).round(1) ] }
+  line_d = line_pts.each_with_index.map { |(px, py), i| "#{i.zero? ? 'M' : 'L'}#{px} #{py}" }.join(" ")
+  area_d = "#{line_d} L#{line_pts.last[0]} #{base_y} L#{line_pts.first[0]} #{base_y} Z"
+  bar_w = (pw / n.to_f) * 0.28
+  span = "#{@buckets.first.label} to #{@buckets.last.label}"
+%>
+
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Platform</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight">Email list</h1>
+      <p class="mt-1 text-sm text-stone-500">How the captured list is growing, and the list itself to download. <%= span %>.</p>
+    </div>
+    <nav class="flex flex-wrap items-center gap-2">
+      <%= link_to "Back to overview", platform_root_path, class: "btn-outline" %>
+    </nav>
+  </div>
+
+  <div class="mt-6 grid grid-cols-2 gap-3 border-t border-stone-100 pt-6 sm:grid-cols-4">
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Emails captured</p>
+      <p class="mt-1 text-2xl font-black tracking-tight"><%= @growth.total_emails %></p>
+    </div>
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">Added (12 mo)</p>
+      <p class="mt-1 text-2xl font-black tracking-tight">+<%= @growth.emails_added %></p>
+    </div>
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">New clubs (12 mo)</p>
+      <p class="mt-1 text-2xl font-black tracking-tight">+<%= @growth.clubs_added %></p>
+    </div>
+    <div class="subcard">
+      <p class="text-xs font-semibold uppercase tracking-wide text-stone-500">New signups (12 mo)</p>
+      <p class="mt-1 text-2xl font-black tracking-tight">+<%= @growth.signups_added %></p>
+    </div>
+  </div>
+</div>
+
+<div class="card mt-6">
+  <h2 class="text-xl font-black tracking-tight">Growth over time</h2>
+  <p class="text-sm text-stone-500">Monthly, <%= span %>.</p>
+
+  <figure class="mt-5">
+    <figcaption class="text-sm font-semibold text-stone-700">Emails captured, cumulative</figcaption>
+    <svg viewBox="0 0 <%= w %> <%= h %>" preserveAspectRatio="xMidYMid meet" role="img"
+         aria-label="Cumulative emails captured by month, <%= span %>, ending at <%= @growth.total_emails %>."
+         class="mt-2 w-full text-stone-400">
+      <% (0..grid).each do |g| %>
+        <% gy = (pad_t + ph * (1 - g / grid.to_f)).round(1) %>
+        <line x1="<%= pad_l %>" y1="<%= gy %>" x2="<%= w - pad_r %>" y2="<%= gy %>" stroke="currentColor" stroke-opacity="0.25" stroke-width="1" />
+        <text x="<%= pad_l - 6 %>" y="<%= gy + 3 %>" text-anchor="end" font-size="10" fill="currentColor"><%= (max_cum * g / grid.to_f).round %></text>
+      <% end %>
+      <path d="<%= area_d %>" fill="<%= emerald %>" fill-opacity="0.12" />
+      <path d="<%= line_d %>" fill="none" stroke="<%= emerald %>" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" />
+      <% @buckets.each_with_index do |b, i| %>
+        <circle cx="<%= line_pts[i][0] %>" cy="<%= line_pts[i][1] %>" r="3.5" fill="<%= emerald %>" />
+        <% if i.even? %>
+          <text x="<%= line_pts[i][0] %>" y="<%= base_y + 16 %>" text-anchor="middle" font-size="9" fill="currentColor"><%= b.starts_on.strftime("%b") %></text>
+        <% end %>
+      <% end %>
+      <text x="<%= line_pts.last[0] %>" y="<%= [ line_pts.last[1] - 8, pad_t + 9 ].max %>" text-anchor="end" font-size="11" font-weight="700" fill="<%= emerald %>"><%= @buckets.last.cumulative_emails %></text>
+    </svg>
+  </figure>
+
+  <figure class="mt-8">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <figcaption class="text-sm font-semibold text-stone-700">New each month</figcaption>
+      <div class="flex items-center gap-4 text-xs text-stone-600">
+        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-sm" style="background: <%= emerald %>"></span>Signups</span>
+        <span class="inline-flex items-center gap-1.5"><span class="inline-block h-2.5 w-2.5 rounded-sm" style="background: <%= amber %>"></span>New clubs</span>
+      </div>
+    </div>
+    <svg viewBox="0 0 <%= w %> <%= h %>" preserveAspectRatio="xMidYMid meet" role="img"
+         aria-label="New signups and new clubs per month, <%= span %>. Exact values are in the table below."
+         class="mt-2 w-full text-stone-400">
+      <% (0..grid).each do |g| %>
+        <% gy = (pad_t + ph * (1 - g / grid.to_f)).round(1) %>
+        <line x1="<%= pad_l %>" y1="<%= gy %>" x2="<%= w - pad_r %>" y2="<%= gy %>" stroke="currentColor" stroke-opacity="0.25" stroke-width="1" />
+        <text x="<%= pad_l - 6 %>" y="<%= gy + 3 %>" text-anchor="end" font-size="10" fill="currentColor"><%= (max_bar * g / grid.to_f).round %></text>
+      <% end %>
+      <% @buckets.each_with_index do |b, i| %>
+        <% cx = xgroup.call(i) %>
+        <% sh = ybar.call(b.signups); ch = ybar.call(b.clubs) %>
+        <rect x="<%= (cx - bar_w - 1).round(1) %>" y="<%= (base_y - sh).round(1) %>" width="<%= bar_w.round(1) %>" height="<%= sh.round(1) %>" rx="2" fill="<%= emerald %>" />
+        <rect x="<%= (cx + 1).round(1) %>" y="<%= (base_y - ch).round(1) %>" width="<%= bar_w.round(1) %>" height="<%= ch.round(1) %>" rx="2" fill="<%= amber %>" />
+        <% if i.even? %>
+          <text x="<%= cx.round(1) %>" y="<%= base_y + 16 %>" text-anchor="middle" font-size="9" fill="currentColor"><%= b.starts_on.strftime("%b") %></text>
+        <% end %>
+      <% end %>
+    </svg>
+  </figure>
+
+  <div class="mt-8 overflow-x-auto">
+    <table class="w-full min-w-[34rem] text-sm">
+      <caption class="sr-only">Monthly growth figures, <%= span %>.</caption>
+      <thead>
+        <tr class="border-b border-stone-200 text-left text-xs font-semibold uppercase tracking-wide text-stone-500">
+          <th class="py-2 pr-4">Month</th>
+          <th class="py-2 pr-4 text-right">New emails</th>
+          <th class="py-2 pr-4 text-right">New clubs</th>
+          <th class="py-2 pr-4 text-right">New signups</th>
+          <th class="py-2 text-right">Cumulative emails</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-stone-100">
+        <% @buckets.each do |b| %>
+          <tr>
+            <td class="py-2 pr-4 whitespace-nowrap"><%= b.label %></td>
+            <td class="py-2 pr-4 text-right tabular-nums"><%= b.emails %></td>
+            <td class="py-2 pr-4 text-right tabular-nums"><%= b.clubs %></td>
+            <td class="py-2 pr-4 text-right tabular-nums"><%= b.signups %></td>
+            <td class="py-2 text-right font-semibold tabular-nums"><%= b.cumulative_emails %></td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card mt-6">
+  <h2 class="text-xl font-black tracking-tight">Download the list</h2>
+  <p class="text-sm text-stone-500">CSV, newest first for leads. People lists dedupe by person; demo data is excluded.</p>
+  <div class="mt-4 flex flex-wrap gap-2">
+    <%= link_to "All emails", platform_accounts_export_path(format: :csv), class: "btn-primary" %>
+    <%= link_to "Owners", platform_accounts_export_path(segment: "owners", format: :csv), class: "btn-outline" %>
+    <%= link_to "All members", platform_accounts_export_path(segment: "members", format: :csv), class: "btn-outline" %>
+    <%= link_to "Concierge leads", platform_accounts_export_path(segment: "concierge", format: :csv), class: "btn-outline" %>
+  </div>
+</div>

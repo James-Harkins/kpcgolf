@@ -271,10 +271,33 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
-  test "the overview offers the email export button" do
+  test "the overview links to the email-list page" do
     login(@operator)
     get platform_root_path
+    assert_select "a[href=?]", platform_growth_path, text: "Email list"
+  end
+
+  # --- Email-list growth page (Item 5) ---
+
+  test "the growth page renders charts, the figures table, and the segment downloads" do
+    login(@operator)
+    get platform_growth_path
+    assert_response :success
+    assert_match "Email list", response.body
+    assert_match "Growth over time", response.body
+    assert_select "svg[role=img]", minimum: 2          # the two charts
+    assert_select "table caption", text: /Monthly growth figures/
+    # every segment download is offered
     assert_select "a[href=?]", platform_accounts_export_path(format: :csv)
+    assert_select "a[href=?]", platform_accounts_export_path(segment: "owners", format: :csv)
+    assert_select "a[href=?]", platform_accounts_export_path(segment: "members", format: :csv)
+    assert_select "a[href=?]", platform_accounts_export_path(segment: "concierge", format: :csv)
+  end
+
+  test "the growth page is gated to the operator" do
+    login(@owner_acct)
+    get platform_growth_path
+    assert_response :not_found
   end
 
   # --- Segmented CSV export (Item 5) ---

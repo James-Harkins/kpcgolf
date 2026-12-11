@@ -14,6 +14,8 @@ Rails.application.routes.draw do
       resource :unlocks, only: [ :create, :destroy ], controller: "unlocks"
     end
     resources :concierge_inquiries, only: [ :index, :update ]
+    # The email-list view: month-over-month growth plus the segmented CSV downloads.
+    get "/growth", to: "growth#index", as: :growth
     # Operator-only cross-club broadcast: the one place that deliberately emails golfers across
     # every club (strictly platform-gated by BaseController, like the rest of /platform).
     resource :broadcast, only: [ :new, :create ], controller: "broadcasts"
