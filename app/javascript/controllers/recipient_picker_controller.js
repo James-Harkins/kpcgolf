@@ -1,11 +1,13 @@
 import { Controller } from "@hotwired/stimulus"
 
-// Drives the operator broadcast compose form: shows only the block the chosen audience needs
-// (a club picker, the confirm-everyone box, or the individual golfer list), keeps a running
-// "N of M selected" count with a select-all toggle, and CLEARS the checked golfers whenever
-// the audience leaves "individual" so they're never carried into a later send. The server
-// enforces the same rule (it reads individual ids only for the individual audience), so this
-// is the client half of a defended pair.
+// Drives a broadcast compose form's recipient picker, shared by the platform operator
+// broadcast and the per-club owner broadcast: shows only the block the chosen audience needs
+// (any of a club picker, a confirm-everyone box, or the individual golfer list that a given
+// form uses), keeps a running "N of M selected" count with a select-all toggle, and CLEARS
+// the checked golfers whenever the audience leaves "individual" so they're never carried into
+// a later send. The server enforces the same rule (it reads individual ids only for the
+// individual audience), so this is the client half of a defended pair. Blocks a form doesn't
+// render are simply absent targets and skipped.
 export default class extends Controller {
   static targets = ["audience", "clubBlock", "everyoneBlock", "individualBlock", "person", "selectAll", "count"]
 

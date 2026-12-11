@@ -19,23 +19,35 @@ module Clubs
 
       recipient_ids = recipient_golfer_ids
       if recipient_ids.empty?
-        flash.now[:alert] = "No one is registered for that trip yet."
+        flash.now[:alert] = empty_recipients_message
         return render :new, status: :unprocessable_entity
       end
 
       BulkMailJob.perform_later("announcement", recipient_ids, subject, body)
-      redirect_to club_dashboard_path(current_club), notice: recipient_notice
+      redirect_to club_dashboard_path(current_club), notice: recipient_notice(recipient_ids.size)
     end
 
     private
 
-    # Everyone in the club by default, or just the golfers registered for a chosen active trip.
-    # The trip is looked up through current_club so no other club's trip can be targeted.
+    # Everyone in the club by default, the golfers registered for a chosen active trip, or a
+    # hand-picked set of golfers. Every branch resolves through current_club, so no other club's
+    # trip or golfer can ever be targeted.
     def recipient_golfer_ids
+      return individual_recipient_ids if individual?
+
       trip = selected_trip
       return trip.golfer_trips.distinct.pluck(:golfer_id) if trip
 
       current_club.golfers.ids
+    end
+
+    def individual?
+      params[:recipients].to_s == "individual"
+    end
+
+    # Scoped to this club's golfers, so a forged id from another club is simply dropped.
+    def individual_recipient_ids
+      current_club.golfers.where(id: Array(params[:individual_ids])).ids
     end
 
     def selected_trip
@@ -45,7 +57,16 @@ module Clubs
       current_club.active_trips.find_by(id: value.delete_prefix("trip_"))
     end
 
-    def recipient_notice
+    def empty_recipients_message
+      return "Pick at least one golfer to message." if individual?
+      return "No one is registered for that trip yet." if selected_trip
+
+      "There's no one in the club to message yet."
+    end
+
+    def recipient_notice(count)
+      return "Your message is on its way to #{count} #{'golfer'.pluralize(count)}." if individual?
+
       trip = selected_trip
       return "Your message is on its way to #{trip.name}'s golfers." if trip
 

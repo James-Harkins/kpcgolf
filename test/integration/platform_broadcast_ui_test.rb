@@ -29,8 +29,8 @@ class PlatformBroadcastUiTest < ActionDispatch::IntegrationTest
   test "the compose form carries the broadcast controller and audience dropdown" do
     get new_platform_broadcast_path
     assert_response :success
-    assert_select "[data-controller='platform-broadcast']"
-    assert_select "select[name=audience][data-platform-broadcast-target='audience'][data-action='platform-broadcast#audienceChanged']"
+    assert_select "[data-controller='recipient-picker']"
+    assert_select "select[name=audience][data-recipient-picker-target='audience'][data-action='recipient-picker#audienceChanged']"
     assert_select "select[name=audience] option", 5
     %w[everyone owners admins club individual].each do |value|
       assert_select "select[name=audience] option[value=#{value}]"
@@ -39,16 +39,16 @@ class PlatformBroadcastUiTest < ActionDispatch::IntegrationTest
 
   test "the everyone confirmation and the per-club picker are present as conditional blocks" do
     get new_platform_broadcast_path
-    assert_select "[data-platform-broadcast-target='everyoneBlock'] input[type=checkbox][name=confirm_everyone]"
-    assert_select "[data-platform-broadcast-target='clubBlock'] select[name=club_id]"
+    assert_select "[data-recipient-picker-target='everyoneBlock'] input[type=checkbox][name=confirm_everyone]"
+    assert_select "[data-recipient-picker-target='clubBlock'] select[name=club_id]"
   end
 
   test "the individual picker lists only real people with select-all and a running count" do
     get new_platform_broadcast_path
-    assert_select "[data-platform-broadcast-target='individualBlock']"
-    assert_select "input[data-platform-broadcast-target='selectAll'][data-action='platform-broadcast#toggleAll']"
-    assert_select "[data-platform-broadcast-target='count']", text: "0 of 3 selected"
-    assert_select "input[type=checkbox][name='individual_ids[]'][data-platform-broadcast-target='person']", 3
+    assert_select "[data-recipient-picker-target='individualBlock']"
+    assert_select "input[data-recipient-picker-target='selectAll'][data-action='recipient-picker#toggleAll']"
+    assert_select "[data-recipient-picker-target='count']", text: "0 of 3 selected"
+    assert_select "input[type=checkbox][name='individual_ids[]'][data-recipient-picker-target='person']", 3
     assert_select "input[name='individual_ids[]'][value=?]", @demo_owner.id.to_s, count: 0
   end
 

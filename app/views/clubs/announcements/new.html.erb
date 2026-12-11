@@ -1,13 +1,13 @@
 <% content_for :title, "Broadcast · #{current_club.name}" %>
 
 <div class="mx-auto max-w-2xl">
-  <div class="card">
+  <div class="card" data-controller="recipient-picker">
     <div class="flex flex-wrap items-start justify-between gap-4">
       <div>
         <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Broadcast</p>
         <h1 class="mt-1 text-3xl font-black tracking-tight">Message the club</h1>
         <p class="mt-1 text-sm text-stone-500">
-          Goes to everyone in <%= current_club.name %>, or just the golfers registered for an active trip.
+          Goes to everyone in <%= current_club.name %>, the golfers registered for an active trip, or just the ones you pick.
         </p>
       </div>
       <%= link_to "Back", club_dashboard_path(current_club), class: "btn-outline" %>
@@ -15,18 +15,50 @@
 
     <%= form_with url: club_announcements_path(current_club), method: :post, class: "mt-6 space-y-4" do |form| %>
       <% active_trips = current_club.active_trips %>
-      <% if active_trips.any? %>
-        <div>
-          <%= label_tag :recipients, "Send to", class: "label" %>
-          <%= select_tag :recipients,
-                options_for_select(
-                  [ [ "Everyone in #{current_club.name}", "all" ] ] +
-                    active_trips.map { |t| [ "Registered for #{t.name}", "trip_#{t.id}" ] },
-                  params[:recipients].presence || "all"
-                ),
-                class: "input" %>
+      <% golfers = current_club.golfers.includes(:account).to_a.sort_by { |g| g.display_name.to_s.downcase } %>
+
+      <div>
+        <%= label_tag :recipients, "Send to", class: "label" %>
+        <%= select_tag :recipients,
+              options_for_select(
+                [ [ "Everyone in #{current_club.name}", "all" ] ] +
+                  active_trips.map { |t| [ "Registered for #{t.name}", "trip_#{t.id}" ] } +
+                  [ [ "Individual golfer(s)", "individual" ] ],
+                params[:recipients].presence || "all"
+              ),
+              class: "input",
+              data: { recipient_picker_target: "audience", action: "recipient-picker#audienceChanged" } %>
+      </div>
+
+      <div data-recipient-picker-target="individualBlock" class="hidden">
+        <div class="flex items-center justify-between">
+          <%= label_tag nil, "Choose golfers", class: "label mb-0" %>
+          <span class="badge" data-recipient-picker-target="count">0 of <%= golfers.size %> selected</span>
         </div>
-      <% end %>
+        <label class="mt-2 flex items-center gap-2 text-sm text-stone-600">
+          <%= check_box_tag "select_all", "1", false, class: "h-4 w-4",
+                data: { recipient_picker_target: "selectAll", action: "recipient-picker#toggleAll" } %>
+          Select all
+        </label>
+        <div class="mt-2 max-h-64 overflow-y-auto rounded-xl border border-stone-200 bg-stone-50 p-3">
+          <% if golfers.any? %>
+            <ul class="space-y-1">
+              <% golfers.each do |golfer| %>
+                <li>
+                  <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-stone-700 hover:bg-white">
+                    <%= check_box_tag "individual_ids[]", golfer.id, false,
+                          id: "golfer_#{golfer.id}", class: "h-4 w-4",
+                          data: { recipient_picker_target: "person", action: "recipient-picker#updateCount" } %>
+                    <span><strong><%= golfer.display_name %></strong> <span class="text-stone-400"><%= golfer.email %></span></span>
+                  </label>
+                </li>
+              <% end %>
+            </ul>
+          <% else %>
+            <p class="text-sm text-stone-500">No golfers yet.</p>
+          <% end %>
+        </div>
+      </div>
 
       <div>
         <%= form.label :subject, "Subject", class: "label" %>

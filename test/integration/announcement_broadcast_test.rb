@@ -105,4 +105,43 @@ class AnnouncementBroadcastTest < ActionDispatch::IntegrationTest
     end
     assert_response :unprocessable_entity
   end
+
+  # --- Individual golfer selection (within this club only) ---
+
+  test "an owner can message just the golfers they pick" do
+    login(@owner.account)
+    post club_announcements_path(@club), params: {
+      subject: "Hi", body: "B", recipients: "individual", individual_ids: [ @member.id ]
+    }
+    recipient_ids = enqueued_jobs.find { |j| j[:args].first == "announcement" }[:args][1]
+    assert_equal [ @member.id ], recipient_ids
+  end
+
+  test "a forged golfer id from another club is dropped from an individual send" do
+    login(@owner.account)
+    post club_announcements_path(@club), params: {
+      subject: "Hi", body: "B", recipients: "individual", individual_ids: [ @member.id, @other_owner.id ]
+    }
+    recipient_ids = enqueued_jobs.find { |j| j[:args].first == "announcement" }[:args][1]
+    assert_equal [ @member.id ], recipient_ids
+    assert_not_includes recipient_ids, @other_owner.id
+  end
+
+  test "an individual send with no one picked is rejected without enqueuing" do
+    login(@owner.account)
+    assert_no_enqueued_jobs only: BulkMailJob do
+      post club_announcements_path(@club), params: { subject: "Hi", body: "B", recipients: "individual", individual_ids: [] }
+    end
+    assert_response :unprocessable_entity
+  end
+
+  test "the compose form offers the individual picker scoped to this club's golfers" do
+    login(@owner.account)
+    get new_club_announcement_path(@club)
+    assert_select "[data-controller='recipient-picker']"
+    assert_select "select[name=recipients] option[value=individual]"
+    assert_select "[data-recipient-picker-target='individualBlock']"
+    assert_select "input[type=checkbox][name='individual_ids[]'][data-recipient-picker-target='person']", 2
+    assert_select "input[name='individual_ids[]'][value=?]", @other_owner.id.to_s, count: 0
+  end
 end
