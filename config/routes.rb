@@ -28,6 +28,11 @@ Rails.application.routes.draw do
   # Set or reset an account password via an emailed token.
   resources :password_resets, only: [ :new, :create, :edit, :update ], param: :token
 
+  # Email confirmation for new self-signups: confirm via the emailed link, or ask for a fresh one.
+  get  "/confirm",        to: "confirmations#new",    as: :new_confirmation
+  post "/confirm",        to: "confirmations#create", as: :confirmations
+  get  "/confirm/:token", to: "confirmations#show",   as: :confirmation
+
   # Concierge "want us to run it?" inquiry
   get  "/concierge", to: "concierge#new",    as: :concierge
   post "/concierge", to: "concierge#create"

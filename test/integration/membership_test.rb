@@ -13,7 +13,7 @@ class MembershipTest < ActionDispatch::IntegrationTest
     post login_path, params: { email: acct.email, password: @pw }
   end
 
-  test "a stranger joins the club via a valid invite link" do
+  test "a stranger joins the club via a valid invite link and is asked to confirm" do
     assert_difference [ "Account.count", "Golfer.count" ], 1 do
       post club_join_path(@club), params: {
         token: @token, nickname: "Tiger",
@@ -23,7 +23,8 @@ class MembershipTest < ActionDispatch::IntegrationTest
     golfer = @club.golfers.find_by(nickname: "Tiger")
     assert golfer.default?
     assert_equal "new@example.com", golfer.account.email
-    assert_redirected_to club_dashboard_path(@club)
+    assert_not golfer.account.confirmed?, "a new signup is unconfirmed until it clicks the link"
+    assert_redirected_to login_path
   end
 
   test "a bad token creates nothing" do
@@ -60,16 +61,13 @@ class MembershipTest < ActionDispatch::IntegrationTest
     assert_redirected_to club_dashboard_path(@club)
   end
 
-  test "joining lands on the dashboard, which lists trips open for registration" do
-    trip = @club.trips.create!(name: "2026")
-    trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
-    trip.activate!
-
+  test "a new account joining must confirm its email before getting in" do
     post club_join_path(@club), params: {
       token: @token,
       account: { first_name: "Golfer", email: "g@example.com", password: @pw, password_confirmation: @pw }
     }
-    assert_redirected_to club_dashboard_path(@club)
+    assert_redirected_to login_path
+    assert_not Account.find_by(email: "g@example.com").confirmed?
   end
 
   test "the join page 404s on an unknown club slug" do

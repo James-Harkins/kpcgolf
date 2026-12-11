@@ -43,10 +43,11 @@ module Clubs
 
     def join_new_account
       @account = Account.new(account_params)
+      @account.requires_confirmation = true
       if @account.save
         @account.golfers.create!(membership_attrs)
-        log_in(@account)
-        redirect_to post_join_path, notice: "Welcome to #{current_club.name}."
+        GolferMailer.confirm_email(@account, @account.generate_confirmation!).deliver_later
+        redirect_to login_path, notice: "You're added to #{current_club.name}. Check your email to confirm your account, then sign in."
       else
         scrub_email_enumeration(@account)
         @valid_invite = true

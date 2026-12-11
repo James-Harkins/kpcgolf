@@ -16,6 +16,7 @@ class ClubsController < ApplicationController
 
   def create
     @account = current_account || Account.new(account_params)
+    @account.requires_confirmation = true unless logged_in?
     @club = Club.new(club_params)
 
     # Honeypot: a hidden field that only bots fill. Reject without creating anything.
@@ -27,8 +28,12 @@ class ClubsController < ApplicationController
       Golfer.create!(account: @account, club: @club, role: :owner)
     end
 
-    log_in(@account) unless logged_in?
-    redirect_to club_dashboard_path(@club), notice: "Your club is live. Let's set up your first trip."
+    if logged_in?
+      redirect_to club_dashboard_path(@club), notice: "Your club is live. Let's set up your first trip."
+    else
+      GolferMailer.confirm_email(@account, @account.generate_confirmation!).deliver_later
+      redirect_to login_path, notice: "Your club is created. Check your email to confirm your account, then sign in to set up your first trip."
+    end
   rescue ActiveRecord::RecordInvalid
     scrub_email_enumeration(@account)
     flash.now[:alert] = (@account.errors.full_messages + @club.errors.full_messages).to_sentence

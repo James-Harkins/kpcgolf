@@ -5,6 +5,7 @@ class Account < ApplicationRecord
   has_many :clubs, through: :golfers
 
   before_validation :normalize_email, :normalize_names
+  before_create :default_to_confirmed
 
   validates :first_name, presence: true
   validates :email, presence: true,
@@ -61,7 +62,46 @@ class Account < ApplicationRecord
     update!(reset_digest: nil, reset_sent_at: nil)
   end
 
+  # --- Email confirmation ---
+  # Accounts are confirmed by default (owner-added golfers, seeds, console), so only the
+  # self-signup funnels (start a club, join by invite) create a pending account by setting
+  # `requires_confirmation` before save. An unconfirmed account can't sign in until it clicks
+  # the emailed link, which stops bots with disposable addresses from getting a usable login.
+  scope :confirmed, -> { where.not(confirmed_at: nil) }
+
+  attr_accessor :requires_confirmation
+
+  def self.confirmation_window
+    ENV.fetch("CONFIRMATION_WINDOW_HOURS", "168").to_i.hours
+  end
+
+  def confirmed?
+    confirmed_at.present?
+  end
+
+  def generate_confirmation!
+    token = SecureRandom.urlsafe_base64
+    update!(confirmation_digest: Digest::SHA256.hexdigest(token), confirmation_sent_at: Time.current)
+    token
+  end
+
+  def confirmation_valid?(token)
+    return false if confirmation_digest.blank? || confirmation_sent_at.blank?
+    return false if confirmation_sent_at < self.class.confirmation_window.ago
+
+    ActiveSupport::SecurityUtils.secure_compare(confirmation_digest, Digest::SHA256.hexdigest(token))
+  end
+
+  def confirm!
+    update!(confirmed_at: Time.current, confirmation_digest: nil, confirmation_sent_at: nil)
+  end
+
   private
+
+  # Everything but a self-signup account is trusted and confirmed on creation.
+  def default_to_confirmed
+    self.confirmed_at ||= Time.current unless requires_confirmation
+  end
 
   def normalize_email
     self.email = email.to_s.downcase.strip

@@ -19,6 +19,8 @@ class PasswordResetsController < ApplicationController
 
     if @account.update(password_params)
       @account.clear_password_reset!
+      # Setting a password via the emailed link proves email access, so confirm them too.
+      @account.confirm! unless @account.confirmed?
       log_in(@account)
       redirect_to root_path, notice: "Your password is set. You're signed in."
     else

@@ -7,18 +7,17 @@ class ApexFlowTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Start your club"
   end
 
-  test "start your club creates account, club and owner golfer, then signs in" do
+  test "start your club creates account, club and owner golfer, then asks to confirm the email" do
     assert_difference [ "Account.count", "Club.count", "Golfer.count" ], 1 do
       post clubs_path, params: {
         account: { first_name: "Mike", email: "mike@example.com", password: "longenoughpass1", password_confirmation: "longenoughpass1" },
         club: { name: "Mikes Crew" }
       }
     end
-    club = Club.last
-    assert_redirected_to club_dashboard_path(club)
-    assert_equal "owner", Golfer.last.role
-    follow_redirect!
-    assert_response :success
+    assert_redirected_to login_path
+    account = Account.find_by(email: "mike@example.com")
+    assert_not account.confirmed?, "a brand-new signup is unconfirmed until it clicks the link"
+    assert_equal "owner", account.golfers.first.role
   end
 
   test "invalid signup re-renders the form without creating records" do

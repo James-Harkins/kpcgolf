@@ -49,6 +49,15 @@ class GolferMailer < ApplicationMailer
     mail(to: account.email, subject: "You're in #{club.name} on KPC")
   end
 
+  # Sent when a new account signs up (start a club, or join by invite) and must confirm its
+  # email before it can sign in.
+  def confirm_email(account, token)
+    @account = account
+    @greeting = account.first_name
+    @confirm_url = confirmation_url(token)
+    mail(to: account.email, subject: "Confirm your email for KPC")
+  end
+
   # Sent when someone requests a password reset.
   def password_reset(account, token)
     @account = account
