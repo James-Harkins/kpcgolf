@@ -43,6 +43,9 @@ Rails.application.routes.draw do
   scope "/c/:club_slug", module: :clubs, as: :club do
     get "/dashboard", to: "dashboards#show", as: :dashboard
 
+    # Mark the first-run walkthrough seen for the current golfer (closed or finished).
+    post "/walkthrough/dismiss", to: "walkthroughs#dismiss", as: :walkthrough_dismiss
+
     # Join the club via invite token, then register for a trip from the dashboard.
     get  "/join", to: "memberships#new",    as: :join
     post "/join", to: "memberships#create"

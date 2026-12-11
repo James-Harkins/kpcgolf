@@ -1,0 +1,65 @@
+<%# First-run walkthrough modal, one script per role. The walkthrough Stimulus controller
+    (on the dashboard wrapper) auto-opens it on a first visit, steps through the slides, and
+    marks it seen on close. Reopened anytime via the header "Show me around" link. %>
+<% name = current_golfer.display_name %>
+<% club_name = current_club.name %>
+<% slides =
+     case current_golfer.role
+     when "owner"
+       [
+         [ "Welcome, #{name}", "You run #{club_name}. Here's the quick tour of getting a trip off the ground and keeping the money straight." ],
+         [ "Set up a trip", "Start from the dashboard checklist: name a trip, pick a cost format (KPC committee, even split, or manual), then add rounds and nights. Registration opens the moment there's an itinerary." ],
+         [ "Invite your crew", "Share your club invite link, at the top of the dashboard, so golfers can join and sign up for the trip." ],
+         [ "Money and settlement", "Set a treasurer and your Venmo or PayPal in Settings so golfers know where to pay. Log expenses as you go; the Finances page settles everyone up at the end." ],
+         [ "Make it yours", "Beds, the tournament, and automated emails are there when you want them. Open Settings anytime, and click Show me around to replay this." ]
+       ]
+     when "admin"
+       [
+         [ "Welcome, #{name}", "You're on the committee for #{club_name}. You can help run every trip; a few things, like club settings and ownership, stay with the owner." ],
+         [ "Run the trip", "Create and edit trips, add rounds and nights, and manage registrations from the dashboard. The Attendance page shows who's in each night and round." ],
+         [ "Beds and tournament", "Assign beds by priority on the Beds page, and run team generation, pairings, and scores from the Tournament page." ],
+         [ "Keep the books", "Log expenses and read the committee settlement on the Finances page. Click Show me around to replay this anytime." ]
+       ]
+     else
+       [
+         [ "Welcome, #{name}", "Welcome to #{club_name}. Here's how the trip works." ],
+         [ "Sign up", "When a trip is open, hit Sign up on the dashboard and pick your nights and rounds, or Whole Enchilada for the full trip. Your balance shows up right away." ],
+         [ "Pay your way", "Send your balance to the club treasurer by Venmo or PayPal, or pay by card when it's offered. Your itinerary and balance live on the dashboard. Click Show me around to replay this." ]
+       ]
+     end %>
+
+<div data-walkthrough-target="modal" data-action="click->walkthrough#backdrop"
+     class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+  <div class="card relative w-full max-w-md">
+    <div class="flex items-center justify-between">
+      <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+        Welcome to KPC · <span data-walkthrough-target="counter">1 of <%= slides.size %></span>
+      </p>
+      <button type="button" data-action="walkthrough#close" aria-label="Close"
+              class="cursor-pointer text-xl leading-none text-stone-400 hover:text-stone-600">&times;</button>
+    </div>
+
+    <div class="mt-4 min-h-[8rem]">
+      <% slides.each_with_index do |(title, body), i| %>
+        <div data-walkthrough-target="slide" class="<%= "hidden" unless i.zero? %>">
+          <h2 class="text-xl font-black tracking-tight"><%= title %></h2>
+          <p class="mt-2 text-sm text-stone-600"><%= body %></p>
+        </div>
+      <% end %>
+    </div>
+
+    <div class="mt-6 flex items-center justify-between">
+      <div class="flex gap-1.5">
+        <% slides.size.times do |i| %>
+          <span data-walkthrough-target="dot" class="h-2 w-2 rounded-full <%= i.zero? ? "bg-emerald-600" : "bg-stone-300" %>"></span>
+        <% end %>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" data-walkthrough-target="back" data-action="walkthrough#back"
+                class="btn-outline invisible cursor-pointer">&larr; Back</button>
+        <button type="button" data-walkthrough-target="next" data-action="walkthrough#next"
+                class="btn-primary cursor-pointer">Next &rarr;</button>
+      </div>
+    </div>
+  </div>
+</div>
