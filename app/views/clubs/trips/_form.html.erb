@@ -35,7 +35,7 @@
       </p>
       <div class="space-y-2">
         <% [ [ "kpc", "KPC committee model", "Default golfers pay flat rates for nights and rounds; the committee fronts the rest and settles up. First night free for full-timers and 50% deposits available." ],
-             [ "even_split", "Even split (commie)", "Everyone, committee included, owes the same share of the trip. Settle up club-wide by who fronted the expenses." ],
+             [ "even_split", "Even split", "Everyone, committee included, owes the same share of the trip. Settle up club-wide by who fronted the expenses." ],
              [ "manual", "Manual", "You set each golfer's cost by hand after they register. Best for a one-off or oddly-priced trip." ] ].each do |value, title, desc| %>
           <label class="flex cursor-pointer items-start gap-2 rounded-xl border border-stone-200 bg-stone-50 p-4">
             <%= f.radio_button :planning_format, value, checked: trip.planning_format == value,
