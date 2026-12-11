@@ -102,22 +102,22 @@
             The committee splits the trip's net cost (<%= ledger(@trip.total_expenses) %> expenses less <%= ledger(@trip.total_projected_revenue) %> golfer revenue). The treasurer holds the collected revenue.
           </p>
         <% end %>
-        <ul class="mt-4 divide-y divide-stone-100">
+        <div class="mt-4 space-y-3">
           <% @breakdown.each do |b| %>
-            <li class="flex flex-wrap items-center justify-between gap-2 py-2 first:pt-0">
-              <span class="text-sm text-stone-800">
+            <div class="subcard">
+              <p class="font-semibold text-stone-800">
                 <%= b[:golfer].display_name %>
                 <% if b[:is_treasurer] %><span class="badge ml-1">treasurer</span><% end %>
-              </span>
-              <span class="text-sm text-stone-600">
+              </p>
+              <p class="mt-1 text-sm text-stone-600">
                 paid <%= ledger(b[:paid]) %> · share <%= ledger(b[:fair_share]) %> ·
                 <% if b[:balance].round(2) > 0 %><span class="font-semibold text-emerald-700">owed <%= ledger(b[:balance]) %></span>
                 <% elsif b[:balance].round(2) < 0 %><span class="font-semibold text-red-700">owes <%= ledger(-b[:balance]) %></span>
                 <% else %><span class="text-stone-500">even</span><% end %>
-              </span>
-            </li>
+              </p>
+            </div>
           <% end %>
-        </ul>
+        </div>
         <div class="mt-4 subcard">
           <h3 class="text-sm font-semibold text-stone-700">Settle up</h3>
           <% if @settlements.any? %>
@@ -169,35 +169,37 @@
       </div>
 
       <div data-tabs-target="panel" data-tab="expenses" class="hidden pt-5">
-        <div class="mb-3 flex items-center justify-between">
+        <div class="mb-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <p class="text-sm text-stone-600">Committee expenses that drive the settlement.</p>
           <% if @trip.editable? %>
-            <%= link_to "Add expense", new_club_trip_expense_path(current_club, @trip), class: "btn-primary" %>
+            <%= link_to "Add expense", new_club_trip_expense_path(current_club, @trip), class: "btn-primary w-full sm:w-auto" %>
           <% end %>
         </div>
         <% if @expenses.any? %>
-          <ul class="divide-y divide-stone-100">
+          <div class="space-y-3">
             <% @expenses.each do |expense| %>
-              <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
-                <div>
-                  <p class="font-medium text-stone-800">
-                    <%= expense.description %>
-                    <% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %>
-                  </p>
-                  <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
+              <div class="subcard">
+                <div class="flex items-start justify-between gap-3">
+                  <div class="min-w-0">
+                    <p class="font-medium text-stone-800">
+                      <%= expense.description %>
+                      <% if expense.stripe_fee? %><span class="badge ml-1">auto</span><% end %>
+                    </p>
+                    <p class="text-sm text-stone-500">Paid by <%= expense.golfer.display_name %></p>
+                  </div>
+                  <span class="shrink-0 font-semibold"><%= ledger(expense.amount) %></span>
                 </div>
-                <div class="flex items-center gap-3">
-                  <span class="font-semibold"><%= ledger(expense.amount) %></span>
-                  <% if @trip.editable? && !expense.stripe_fee? %>
-                    <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm text-emerald-700" %>
+                <% if @trip.editable? && !expense.stripe_fee? %>
+                  <div class="mt-3 flex gap-4 border-t border-stone-100 pt-3">
+                    <%= link_to "Edit", edit_club_trip_expense_path(current_club, @trip, expense), class: "text-sm font-semibold text-emerald-700" %>
                     <%= button_to "Remove", club_trip_expense_path(current_club, @trip, expense), method: :delete,
-                          form: { data: { turbo_confirm: "Remove this expense?" } }, class: "text-sm text-red-700 cursor-pointer" %>
-                  <% end %>
-                </div>
-              </li>
+                          form: { data: { turbo_confirm: "Remove this expense?" } }, class: "cursor-pointer text-sm font-semibold text-red-700" %>
+                  </div>
+                <% end %>
+              </div>
             <% end %>
-          </ul>
-          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total <%= ledger(@trip.total_expenses) %></p>
+          </div>
+          <p class="mt-3 text-right text-sm font-semibold">Total <%= ledger(@trip.total_expenses) %></p>
         <% else %>
           <p class="text-sm text-stone-600">No expenses logged yet. Add the house, dinners, carts, and anything the committee fronted.</p>
         <% end %>
@@ -206,10 +208,10 @@
       <div data-tabs-target="panel" data-tab="payments" class="hidden pt-5">
         <p class="mb-3 text-sm text-stone-600">Every golfer payment logged for this trip, most recent first. Edit a payment from that golfer's card on the Unpaid or Paid tab.</p>
         <% if @payments.any? %>
-          <ul class="divide-y divide-stone-100">
+          <div class="space-y-3">
             <% @payments.each do |payment| %>
-              <li class="flex flex-wrap items-center justify-between gap-2 py-3 first:pt-0">
-                <div>
+              <div class="subcard flex items-start justify-between gap-3">
+                <div class="min-w-0">
                   <p class="font-medium text-stone-800">
                     <%= payment.golfer_trip.golfer.display_name %>
                     <% if payment.card? %><span class="badge ml-1">card</span><% end %>
@@ -217,13 +219,13 @@
                   </p>
                   <p class="text-sm text-stone-500"><%= payment.created_at.strftime("%A, %b %-d, %Y") %></p>
                 </div>
-                <span class="font-semibold <%= "text-red-600" if payment.amount.negative? %>">
+                <span class="shrink-0 font-semibold <%= "text-red-600" if payment.amount.negative? %>">
                   <%= payment.amount.negative? ? "−#{ledger(payment.amount.abs)}" : ledger(payment.amount) %>
                 </span>
-              </li>
+              </div>
             <% end %>
-          </ul>
-          <p class="mt-3 border-t border-stone-100 pt-3 text-right text-sm font-semibold">Total collected <%= ledger(@payments.sum(&:amount)) %></p>
+          </div>
+          <p class="mt-3 text-right text-sm font-semibold">Total collected <%= ledger(@payments.sum(&:amount)) %></p>
         <% else %>
           <p class="text-sm text-stone-600">No payments logged yet.</p>
         <% end %>

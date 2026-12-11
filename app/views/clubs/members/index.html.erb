@@ -15,26 +15,29 @@
     </nav>
   </div>
 
-  <ul class="mt-6 divide-y divide-stone-100 border-t border-stone-100 pt-6">
+  <div class="mt-6 space-y-3 border-t border-stone-100 pt-6">
     <% @members.each do |member| %>
-      <li class="flex flex-wrap items-center justify-between gap-3 py-4 first:pt-0 last:pb-0">
-        <div class="min-w-0">
-          <p class="font-semibold text-stone-800">
-            <% if current_club.uses_nicknames? && member.nickname.present? %>
-              <%= [ member.account.first_name, "\"#{member.nickname}\"", member.account.last_name ].compact_blank.join(" ") %>
-            <% else %>
-              <%= member.name %>
-            <% end %>
-            <% if member == current_golfer %><span class="text-sm font-normal text-stone-500">(you)</span><% end %>
-          </p>
-          <p class="text-sm text-stone-500"><%= member.email %></p>
+      <div class="subcard">
+        <div class="flex items-start justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-stone-800">
+              <% if current_club.uses_nicknames? && member.nickname.present? %>
+                <%= [ member.account.first_name, "\"#{member.nickname}\"", member.account.last_name ].compact_blank.join(" ") %>
+              <% else %>
+                <%= member.name %>
+              <% end %>
+              <% if member == current_golfer %><span class="text-sm font-normal text-stone-500">(you)</span><% end %>
+            </p>
+            <p class="text-sm text-stone-500"><%= member.email %></p>
+          </div>
+          <div class="flex shrink-0 flex-wrap justify-end gap-1">
+            <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
+            <% if member == current_club.treasurer %><span class="badge">treasurer</span><% end %>
+          </div>
         </div>
 
-        <div class="flex flex-wrap items-center justify-start gap-2 sm:justify-end">
-          <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
-          <% if member == current_club.treasurer %><span class="badge">treasurer</span><% end %>
-
-          <% if current_golfer.owner? %>
+        <% if current_golfer.owner? %>
+          <div class="mt-3 flex flex-wrap gap-2 border-t border-stone-100 pt-3">
             <%= link_to "Edit", edit_club_member_path(current_club, member), class: "btn-outline" %>
 
             <% unless member == current_golfer %>
@@ -54,9 +57,9 @@
                       data: { turbo_confirm: "Remove #{member.display_name} from the club? This clears their trip registrations and payments." } %>
               <% end %>
             <% end %>
-          <% end %>
-        </div>
-      </li>
+          </div>
+        <% end %>
+      </div>
     <% end %>
-  </ul>
+  </div>
 </div>

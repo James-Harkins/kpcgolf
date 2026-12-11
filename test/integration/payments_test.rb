@@ -30,7 +30,7 @@ class PaymentsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "button[data-tab='payments']", text: /Payments \(3\)/
 
-    rows = css_select("div[data-tab='payments'] li")
+    rows = css_select("div[data-tab='payments'] .subcard")
     assert_equal 3, rows.size
     # Newest first: today's return, then yesterday's $50, then the 3-days-ago $100.
     assert_match(/25/, rows[0].text)
