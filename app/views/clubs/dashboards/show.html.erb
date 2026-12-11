@@ -19,12 +19,14 @@
 
   <% if admin %>
     <nav class="mt-4 flex flex-wrap items-center gap-2">
-      <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
-      <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
-      <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
       <% if current_golfer.owner? %>
         <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
         <%= link_to "Broadcast", new_club_announcement_path(current_club), class: "btn-outline" %>
+      <% end %>
+      <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
+      <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
+      <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
+      <% if current_golfer.owner? %>
         <%= link_to "Settings", club_settings_path(current_club), class: "btn-outline" %>
       <% end %>
     </nav>
@@ -91,19 +93,23 @@
         <% my = @my_golfer_trips[trip.id] %>
         <div data-tabs-target="panel" data-tab="trip-<%= trip.id %>" class="<%= "hidden " if i.positive? %>pt-5">
           <div class="flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <% unless @active_trips.many? %><h2 class="font-bold"><%= trip.name %></h2><% end %>
-            <p class="mt-1 text-sm text-stone-500 dark:text-white"><%= trip_date_range(trip) %></p>
+            <div>
+              <% unless @active_trips.many? %><h2 class="font-bold"><%= trip.name %></h2><% end %>
+              <p class="mt-1 text-sm text-stone-500 dark:text-white"><%= trip_date_range(trip) %></p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <% if my.nil? && (trip.registration_open? || admin) %>
+                <%= link_to "Sign up", club_trip_register_path(current_club, trip), class: "btn-primary" %>
+              <% elsif my && !admin %>
+                <span class="text-sm text-stone-600">
+                  Balance <strong><%= money(my.balance) %></strong><%= my.is_paid ? " · paid" : "" %>
+                </span>
+              <% end %>
+            </div>
           </div>
-          <div class="flex flex-wrap items-center justify-end gap-2 ml-auto">
-            <% if my.nil? && (trip.registration_open? || admin) %>
-              <%= link_to "Sign up", club_trip_register_path(current_club, trip), class: "btn-primary" %>
-            <% elsif my && !admin %>
-              <span class="text-sm text-stone-600">
-                Balance <strong><%= money(my.balance) %></strong><%= my.is_paid ? " · paid" : "" %>
-              </span>
-            <% end %>
-            <% if admin %>
+
+          <% if admin %>
+            <nav class="mt-3 flex flex-wrap items-center gap-2">
               <% if trip.completable? && current_golfer.owner? %>
                 <%= button_to "✓ Mark complete", complete_club_trip_path(current_club, trip), method: :patch,
                       form: { data: { turbo_confirm: "Mark #{trip.name} complete? This closes out the trip." } }, class: "btn-primary" %>
@@ -118,9 +124,8 @@
               <% end %>
               <%= link_to "Finances", club_finances_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <%= gated_feature_link trip, :tournament, "Tournament", club_trip_tournament_path(current_club, trip) %>
-            <% end %>
-          </div>
-        </div>
+            </nav>
+          <% end %>
 
         <% if my %>
           <p class="mt-3 text-sm text-stone-600">
