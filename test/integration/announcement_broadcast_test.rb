@@ -89,6 +89,15 @@ class AnnouncementBroadcastTest < ActionDispatch::IntegrationTest
     assert_redirected_to club_dashboard_path(@club)
   end
 
+  test "a non-owner admin cannot broadcast" do
+    admin = Golfer.create!(account: Account.create!(first_name: "Paulie", email: "paulie@nj.test", password: @pw), club: @club, role: :admin)
+    login(admin.account)
+    assert_no_enqueued_jobs only: BulkMailJob do
+      post club_announcements_path(@club), params: { subject: "Hi", body: "Body." }
+    end
+    assert_redirected_to club_dashboard_path(@club)
+  end
+
   test "a blank subject or body is rejected without enqueuing" do
     login(@owner.account)
     assert_no_enqueued_jobs only: BulkMailJob do

@@ -1,6 +1,6 @@
 module Clubs
   class NightsController < BaseController
-    before_action :require_admin
+    before_action :require_owner # trip setup is owner-only
     before_action :set_trip
     before_action :set_night, only: [ :edit, :update, :destroy ]
 

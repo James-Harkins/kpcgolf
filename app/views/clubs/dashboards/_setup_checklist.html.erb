@@ -11,13 +11,15 @@
 <% nights_done  = trip ? trip.nights.exists? : false %>
 <% beds_done    = trip ? trip.beds.exists? : false %>
 <% beds_locked  = trip ? feature_locked?(trip, :beds) : false %>
-<% open_ready   = trip ? trip.registration_open? : false %>
+<% open_ready   = trip ? trip.openable? : false %>
 <% cost_note    = trip&.kpc_model? == false %>
+<% missing_itinerary = [ ("a round" unless rounds_done), ("a night" unless nights_done) ].compact %>
 
 <% next_key =
      if trip.nil? then :create
      elsif !format_done then :format
-     elsif !open_ready then :rounds
+     elsif !rounds_done then :rounds
+     elsif !nights_done then :nights
      elsif !trip.active? then :activate
      end %>
 
@@ -42,12 +44,12 @@
               desc: "Save the courses you play so you can attach them to rounds. Optional; a round can stand alone.",
               done: courses_done, href: club_courses_path(current_club), cta: "Add courses" } %>
 
-<% steps << { key: :rounds, label: "Add rounds",
+<% steps << { key: :rounds, label: "Add rounds", primary: true,
               desc: (cost_note ? "Rounds set the golf schedule; their per-round cost doesn't drive pricing in this model." : "Each round's cost is what default golfers pay to play it."),
               done: rounds_done, locked: trip.nil?,
               href: (trip ? new_club_trip_round_path(current_club, trip) : nil), cta: "Add a round" } %>
 
-<% steps << { key: :nights, label: "Add nights",
+<% steps << { key: :nights, label: "Add nights", primary: true,
               desc: (cost_note ? "Nights set the lodging schedule; their per-night cost doesn't drive pricing in this model." : "Each night's cost is what default golfers pay to stay it."),
               done: nights_done, locked: trip.nil?,
               href: (trip ? new_club_trip_night_path(current_club, trip) : nil), cta: "Add a night" } %>
@@ -65,9 +67,9 @@
 <% end %>
 
 <% steps << { key: :activate, label: "Open trip registration",
-              desc: (open_ready ? "Open it to your crew so they can register." : "Add a round or a night first, then open the trip to your crew."),
+              desc: (open_ready ? "Open it to your crew so they can register." : "Add a round and a night first, then open the trip to your crew."),
               done: false, locked: trip.nil? || !open_ready,
-              locked_note: (trip.nil? ? nil : "Add a round or night"),
+              locked_note: (trip.nil? ? nil : "Add #{missing_itinerary.to_sentence}"),
               href: (trip ? activate_club_trip_path(current_club, trip) : nil), method: :patch, cta: "Open Trip Registration" } %>
 
 <% done_count = steps.count { |s| s[:done] } %>
@@ -82,6 +84,7 @@
   <div class="mt-4 divide-y divide-stone-100">
     <% steps.each do |s| %>
       <% locked = s[:locked] %>
+      <% primary = s[:primary] || s[:key] == next_key %>
       <div class="flex flex-col gap-2 py-4 first:pt-0 sm:flex-row sm:items-start sm:justify-between">
         <div class="flex items-start gap-3">
           <% if s[:done] %>
@@ -92,7 +95,7 @@
           <div>
             <p class="font-semibold <%= (locked && !s[:done]) ? "text-stone-400" : "text-stone-800" %>">
               <%= s[:label] %>
-              <% if s[:optional] %><span class="badge ml-1">Optional</span><% end %>
+              <% if s[:optional] %><span class="badge ml-1">optional</span><% end %>
             </p>
             <p class="mt-0.5 text-sm text-stone-500"><%= s[:desc] %></p>
           </div>
@@ -106,9 +109,9 @@
           <% elsif s[:href].nil? %>
             <span class="text-xs text-stone-400"><%= s[:locked_note] || "Ask an owner" %></span>
           <% elsif s[:method] == :patch %>
-            <%= button_to s[:cta], s[:href], method: :patch, class: (s[:key] == next_key ? "btn-primary" : "btn-outline") %>
+            <%= button_to s[:cta], s[:href], method: :patch, class: (primary ? "btn-primary" : "btn-outline") %>
           <% else %>
-            <%= link_to s[:cta], s[:href], class: (s[:key] == next_key ? "btn-primary" : "btn-outline") %>
+            <%= link_to s[:cta], s[:href], class: (primary ? "btn-primary" : "btn-outline") %>
           <% end %>
         </div>
       </div>

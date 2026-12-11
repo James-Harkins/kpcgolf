@@ -1,6 +1,6 @@
 module Clubs
   class RoundsController < BaseController
-    before_action :require_admin
+    before_action :require_owner # trip setup is owner-only
     before_action :set_trip
     before_action :set_round, only: [ :edit, :update, :destroy ]
 

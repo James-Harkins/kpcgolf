@@ -1,7 +1,9 @@
 module Clubs
   class TripsController < BaseController
-    before_action :require_admin, except: [ :show ]
-    before_action :require_owner, only: [ :complete, :settle, :unsettle ]
+    # The owner owns the trip structure: only they create, edit, set up, open, delete, or
+    # finalize a trip. Admins operate a trip (finances, beds, tournament, expenses) but don't
+    # shape it. `show` stays open to any club member.
+    before_action :require_owner, except: [ :show ]
     before_action :set_trip, only: [ :show, :edit, :update, :destroy, :activate, :complete, :settle, :unsettle ]
 
     def show
@@ -55,6 +57,11 @@ module Clubs
     end
 
     def activate
+      unless @trip.openable?
+        return redirect_to club_dashboard_path(current_club),
+          alert: "Add at least one round and one night before opening #{@trip.name} for registration."
+      end
+
       @trip.activate!
       redirect_to club_dashboard_path(current_club), notice: "#{@trip.name} is now open for registration."
     end

@@ -76,6 +76,14 @@ class TripTest < ActiveSupport::TestCase
     assert_not @trip.finalizable?, "not finalizable once finalized"
   end
 
+  test "openable? needs both a round and a night" do
+    assert_not @trip.openable?
+    @trip.rounds.create!(plays_on: Date.new(2026, 6, 1), cost: 120)
+    assert_not @trip.openable?, "a round alone isn't enough"
+    @trip.nights.create!(stay_on: Date.new(2026, 6, 1), cost: 100)
+    assert @trip.openable?
+  end
+
   test "cost_format_configured? is true for kpc and manual once the trip exists" do
     assert @club.trips.create!(name: "KPC", planning_format: :kpc).cost_format_configured?
     assert @club.trips.create!(name: "Manual", planning_format: :manual).cost_format_configured?

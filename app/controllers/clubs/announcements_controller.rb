@@ -1,9 +1,9 @@
 module Clubs
-  # An owner/admin broadcasts a Markdown message to the whole club. Recipients are
-  # strictly this club's golfers; the fan-out runs through BulkMailJob so the compose
-  # request returns immediately and never reaches another club's members.
+  # The owner broadcasts a Markdown message to the whole club. Recipients are strictly this
+  # club's golfers; the fan-out runs through BulkMailJob so the compose request returns
+  # immediately and never reaches another club's members.
   class AnnouncementsController < BaseController
-    before_action :require_admin
+    before_action :require_owner
 
     def new
     end

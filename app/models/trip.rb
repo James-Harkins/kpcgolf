@@ -124,6 +124,12 @@ class Trip < ApplicationRecord
     nights.exists? || rounds.exists?
   end
 
+  # The owner can only open a trip for registration once it has both a round and a night to
+  # sign up for, so no one registers for a half-built itinerary. Gates the activate action.
+  def openable?
+    rounds.exists? && nights.exists?
+  end
+
   # The trip's last day: the latest night or round on the calendar.
   def ends_on
     [ nights.maximum(:stay_on), rounds.maximum(:plays_on) ].compact.max

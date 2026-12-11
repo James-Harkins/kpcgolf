@@ -32,7 +32,9 @@ class SetupChecklistTest < ActionDispatch::IntegrationTest
 
     assert_select "h2", text: /Get KPC 2027 ready to open/
     assert_select "p", text: /Set a deposit due date/
-    assert_select "a[href=?]", new_club_trip_round_path(@club, trip), text: "Add a round"
+    # Both required itinerary steps get the green primary button.
+    assert_select "a.btn-primary[href=?]", new_club_trip_round_path(@club, trip), text: "Add a round"
+    assert_select "a.btn-primary[href=?]", new_club_trip_night_path(@club, trip), text: "Add a night"
 
     trip.nights.create!(stay_on: Date.new(2027, 6, 1), cost: 100)
     get club_dashboard_path(@club)

@@ -50,6 +50,21 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_select "summary", text: /Estimate it/
   end
 
+  test "opening a trip for registration needs both a round and a night" do
+    login(@owner_a)
+    trip = @club_a.trips.create!(name: "Bandon 2028", planning_format: :kpc)
+    trip.rounds.create!(cost: 120) # a round but no night
+
+    patch activate_club_trip_path(@club_a, trip)
+    assert_not trip.reload.active, "a rounds-only trip can't open"
+    assert_redirected_to club_dashboard_path(@club_a)
+    assert_match "Add at least one round and one night", flash[:alert]
+
+    trip.nights.create!(stay_on: Date.new(2028, 6, 1), cost: 100)
+    patch activate_club_trip_path(@club_a, trip)
+    assert trip.reload.active, "opens once both exist"
+  end
+
   test "the dashboard surfaces a draft trip for the committee but not default golfers" do
     draft = @club_a.trips.create!(name: "Draft 2027", planning_format: :kpc) # created but not activated => draft
 
@@ -180,6 +195,31 @@ class TripManagementTest < ActionDispatch::IntegrationTest
 
     patch complete_club_trip_path(@club_a, trip)
     assert trip.reload.completed
+  end
+
+  test "a non-owner admin cannot create, edit, set up, or delete a trip" do
+    admin = Account.create!(first_name: "Adm", email: "adm2@example.com", password: @pw)
+    Golfer.create!(account: admin, club: @club_a, role: :admin)
+    login(admin)
+
+    assert_no_difference "@club_a.trips.count" do
+      post club_trips_path(@club_a), params: { trip: { name: "Admin Trip", planning_format: "kpc" } }
+    end
+    assert_redirected_to club_dashboard_path(@club_a)
+
+    trip = @club_a.trips.create!(name: "Owned", planning_format: :kpc)
+    patch club_trip_path(@club_a, trip), params: { trip: { name: "Renamed" } }
+    assert_equal "Owned", trip.reload.name, "an admin can't edit the trip"
+
+    assert_no_difference "trip.rounds.count" do
+      post club_trip_rounds_path(@club_a, trip), params: { round: { cost: 100 } }
+    end
+    assert_no_difference "trip.nights.count" do
+      post club_trip_nights_path(@club_a, trip), params: { night: { cost: 100 } }
+    end
+
+    delete club_trip_path(@club_a, trip), params: { confirm: @club_a.name }
+    assert @club_a.trips.exists?(trip.id), "an admin can't delete the trip"
   end
 
   test "a non-owner admin cannot mark a trip complete" do

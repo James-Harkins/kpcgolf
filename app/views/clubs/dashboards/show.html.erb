@@ -13,19 +13,22 @@
         kpc.golf/c/<%= current_club.slug %><% if admin %> · you're the <%= current_golfer.role %><% end %>
       </p>
     </div>
-    <nav class="flex flex-wrap items-center gap-2">
-      <button type="button" data-action="walkthrough#open" class="btn-outline cursor-pointer">Show me around</button>
-      <% if admin %>
-        <%= link_to "Broadcast", new_club_announcement_path(current_club), class: "btn-outline" %>
-        <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
-        <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
-        <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
-        <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
-      <% end %>
-      <% if current_golfer.owner? %>
-        <%= link_to "Settings", club_settings_path(current_club), class: "btn-outline" %>
-      <% end %>
-    </nav>
+    <div class="flex flex-col items-end gap-2">
+      <button type="button" data-action="walkthrough#open"
+              class="cursor-pointer text-sm font-semibold text-emerald-700 hover:text-emerald-800">Show me around</button>
+      <nav class="flex flex-wrap items-center justify-end gap-2">
+        <% if admin %>
+          <%= link_to "Courses", club_courses_path(current_club), class: "btn-outline" %>
+          <%= link_to "Previous trips", club_previous_trips_path(current_club), class: "btn-outline" %>
+          <%= link_to "Roster", club_members_path(current_club), class: "btn-outline" %>
+        <% end %>
+        <% if current_golfer.owner? %>
+          <%= link_to "New trip", new_club_trip_path(current_club), class: "btn-outline" %>
+          <%= link_to "Broadcast", new_club_announcement_path(current_club), class: "btn-outline" %>
+          <%= link_to "Settings", club_settings_path(current_club), class: "btn-outline" %>
+        <% end %>
+      </nav>
+    </div>
   </div>
 
   <% if admin %>
@@ -36,7 +39,7 @@
     </div>
   <% end %>
 
-  <% if admin %>
+  <% if current_golfer.owner? %>
     <% @draft_trips.each do |trip| %>
       <%= render "clubs/dashboards/setup_checklist", trip: trip %>
     <% end %>
@@ -108,7 +111,9 @@
               <% end %>
               <%= link_to "Attendance", club_attendance_path(current_club, trip_id: trip.id), class: "btn-outline" %>
               <%= gated_feature_link trip, :beds, "Beds", club_trip_bed_assignments_path(current_club, trip) %>
-              <%= link_to "Edit", edit_club_trip_path(current_club, trip), class: "btn-outline" %>
+              <% if current_golfer.owner? %>
+                <%= link_to "Edit", edit_club_trip_path(current_club, trip), class: "btn-outline" %>
+              <% end %>
               <% if feature_locked?(trip, :email_automation) %>
                 <%= link_to "🔒 Email automation · Unlock", club_trip_unlock_path(current_club, trip, "email_automation"), class: "btn-outline" %>
               <% end %>
@@ -200,7 +205,7 @@
         </div>
       <% end %>
     </div>
-  <% elsif !admin %>
+  <% elsif !current_golfer.owner? %>
     <div class="mt-6 border-t border-stone-100 pt-6">
       <h2 class="font-bold">No active trips yet</h2>
       <p class="mt-2 text-sm text-stone-600">Your club owner hasn't set up the next trip yet.</p>
