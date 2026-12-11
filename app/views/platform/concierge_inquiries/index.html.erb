@@ -1,36 +1,85 @@
 <% content_for :title, "Concierge leads · KPC" %>
 
+<%
+  stages = ConciergeInquiry.statuses.keys
+  grouped = @inquiries.group_by(&:status)
+  open_count = ConciergeInquiry::OPEN_STATUSES.sum { |s| grouped[s]&.size.to_i }
+  stage_badge = ->(stage) { stage == "won" ? "badge bg-emerald-100 text-emerald-800" : "badge" }
+%>
+
 <div class="card">
   <div class="flex flex-wrap items-start justify-between gap-4">
     <div>
       <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Platform</p>
       <h1 class="mt-1 text-3xl font-black tracking-tight">Concierge leads</h1>
-      <p class="mt-1 text-sm text-stone-500"><%= pluralize(@inquiries.size, "inquiry", plural: "inquiries") %> from the "want us to run it?" form. Near-term revenue.</p>
+      <p class="mt-1 text-sm text-stone-500">
+        <%= pluralize(@inquiries.size, "lead") %> from the "want us to run it?" form, <%= open_count %> still open. Near-term revenue.
+      </p>
     </div>
     <nav class="flex items-center gap-2">
       <%= link_to "Dashboard", platform_root_path, class: "btn-outline" %>
     </nav>
   </div>
 
-  <% if @inquiries.any? %>
-    <ul class="mt-6 divide-y divide-stone-100 border-t border-stone-100">
-      <% @inquiries.each do |inq| %>
-        <li class="py-5 first:pt-6">
-          <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <div>
-              <span class="font-semibold text-stone-900"><%= inq.name %></span>
-              <%= mail_to inq.email, inq.email, class: "ml-2 text-sm text-emerald-700 hover:underline" %>
-            </div>
-            <div class="text-sm text-stone-500">
-              <% if inq.group_size.present? %><span class="badge mr-2"><%= inq.group_size %> golfers</span><% end %>
-              <%= inq.created_at.to_date.strftime("%b %-d, %Y") %>
-            </div>
-          </div>
-          <p class="mt-2 whitespace-pre-line text-sm text-stone-700"><%= inq.message %></p>
-        </li>
-      <% end %>
-    </ul>
-  <% else %>
-    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">No concierge leads yet. They land here as the form is submitted.</p>
-  <% end %>
+  <div class="mt-6 grid grid-cols-5 gap-2 border-t border-stone-100 pt-6 text-center">
+    <% stages.each do |stage| %>
+      <div class="subcard">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-stone-500"><%= stage %></p>
+        <p class="mt-1 text-xl font-black tracking-tight"><%= grouped[stage]&.size.to_i %></p>
+      </div>
+    <% end %>
+  </div>
 </div>
+
+<% if @inquiries.any? %>
+  <% stages.each do |stage| %>
+    <% leads = grouped[stage] %>
+    <% next if leads.blank? %>
+    <div class="card mt-6">
+      <div class="flex items-baseline gap-2">
+        <h2 class="text-xl font-black tracking-tight"><%= stage %></h2>
+        <span class="text-sm text-stone-500"><%= leads.size %></span>
+      </div>
+
+      <ul class="mt-4 space-y-4">
+        <% leads.each do |inq| %>
+          <li class="subcard">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+              <div>
+                <span class="font-semibold text-stone-900"><%= inq.name %></span>
+                <%= mail_to inq.email, inq.email, class: "ml-2 text-sm text-emerald-700 hover:underline" %>
+              </div>
+              <div class="text-sm text-stone-500">
+                <% if inq.group_size.present? %><span class="<%= stage_badge.call(stage) %> mr-2"><%= inq.group_size %> golfers</span><% end %>
+                came in <%= inq.created_at.to_date.strftime("%b %-d, %Y") %>
+                <% if inq.status_changed_at.present? && !inq.stage_new? %>
+                  <span class="text-stone-400">· <%= stage %> since <%= inq.status_changed_at.to_date.strftime("%b %-d") %></span>
+                <% end %>
+              </div>
+            </div>
+
+            <p class="mt-2 whitespace-pre-line text-sm text-stone-700"><%= inq.message %></p>
+
+            <%= form_with url: platform_concierge_inquiry_path(inq), method: :patch, scope: :concierge_inquiry, class: "mt-3 border-t border-stone-200 pt-3" do |f| %>
+              <div class="flex flex-wrap items-end gap-3">
+                <div>
+                  <%= f.label :status, "Stage", class: "label" %>
+                  <%= f.select :status, stages.map { |s| [ s, s ] }, { selected: inq.status }, class: "input w-40" %>
+                </div>
+                <div class="min-w-[16rem] flex-1">
+                  <%= f.label :notes, "Notes", class: "label" %>
+                  <%= f.text_area :notes, value: inq.notes, rows: 2, placeholder: "Who you talked to, next step, dates…", class: "input w-full" %>
+                </div>
+                <%= f.submit "Save", class: "btn-primary" %>
+              </div>
+            <% end %>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  <% end %>
+<% else %>
+  <div class="card mt-6">
+    <p class="text-sm text-stone-600">No concierge leads yet. They land here as the form is submitted.</p>
+  </div>
+<% end %>
