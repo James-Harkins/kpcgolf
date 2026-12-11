@@ -19,6 +19,7 @@
         Concierge leads
         <% if @concierge_count.positive? %><span class="badge ml-2" title="<%= @concierge_count %> total"><%= @concierge_open %> open</span><% end %>
       <% end %>
+      <%= link_to "Broadcast", new_platform_broadcast_path, class: "btn-outline" %>
       <%= link_to "Export emails (CSV)", platform_accounts_export_path(format: :csv), class: "btn-primary" %>
     </nav>
   </div>
