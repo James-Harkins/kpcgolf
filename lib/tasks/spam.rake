@@ -25,7 +25,23 @@ namespace :spam do
       puts "  #{inq.email}  #{inq.name.inspect}"
     end
 
-    puts "\nTo remove one club and its now-orphaned owner account, run:"
-    puts %(  rails runner 'c = Club.find_by(slug: "SLUG"); a = c&.owner&.account; c&.destroy!; a&.destroy! if a && a.golfers.reload.none?')
+    puts "\nTo remove one of these, run:  rails spam:remove_club[SLUG]"
+  end
+
+  desc "Remove a spam/ghost club and its orphaned owner account. Usage: rails spam:remove_club[SLUG]"
+  task :remove_club, [ :slug ] => :environment do |_t, args|
+    club = Club.find_by(slug: args[:slug])
+    abort "No club with slug #{args[:slug].inspect}." unless club
+    # Guard against nuking a real club: this path only cleans up empty spam/ghost signups.
+    abort "#{club.slug} has trips; refusing. Remove it by hand if you really mean to." if club.trips.exists?
+
+    owner_account = club.owner&.account
+    # delete_all is a raw delete that skips Golfer's last-owner guard (which otherwise aborts
+    # destroying a club's sole owner). Safe here because a trip-less club's golfers have no
+    # golfer_trips / nights / rounds to orphan.
+    club.golfers.delete_all
+    club.destroy!
+    owner_account.destroy! if owner_account && owner_account.golfers.reload.none?
+    puts "Removed #{args[:slug]}. Clubs now: #{Club.count}"
   end
 end
