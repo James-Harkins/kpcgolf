@@ -181,6 +181,15 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", platform_concierge_inquiries_path
   end
 
+  test "the overview shows how many concierge leads are still open" do
+    ConciergeInquiry.create!(name: "A", email: "a@example.com", message: "Hi", status: "new")
+    ConciergeInquiry.create!(name: "B", email: "b@example.com", message: "Hi", status: "contacted")
+    ConciergeInquiry.create!(name: "C", email: "c@example.com", message: "Hi", status: "won")
+    login(@operator)
+    get platform_root_path
+    assert_select "a[href=?]", platform_concierge_inquiries_path, text: /2 open/
+  end
+
   # --- Concierge pipeline: operator actions ---
 
   test "the operator can move a lead through the pipeline and save notes" do

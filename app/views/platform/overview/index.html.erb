@@ -17,7 +17,7 @@
     <nav class="flex flex-wrap items-center gap-2">
       <%= link_to platform_concierge_inquiries_path, class: "btn-outline" do %>
         Concierge leads
-        <% if @concierge_count.positive? %><span class="badge ml-2"><%= @concierge_count %></span><% end %>
+        <% if @concierge_count.positive? %><span class="badge ml-2" title="<%= @concierge_count %> total"><%= @concierge_open %> open</span><% end %>
       <% end %>
       <%= link_to "Export emails (CSV)", platform_accounts_export_path(format: :csv), class: "btn-primary" %>
     </nav>
