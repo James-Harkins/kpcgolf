@@ -85,6 +85,12 @@ class Club < ApplicationRecord
     treasurer&.email
   end
 
+  # Whether golfers have a way to pay: a treasurer with at least one payment handle. Drives
+  # the owner setup checklist and the dashboard pay instructions.
+  def payment_details_ready?
+    treasurer.present? && (treasurer_venmo.present? || treasurer_paypal.present?)
+  end
+
   # The club can take card payments once it has a connected Stripe account that finished
   # onboarding. Manual Venmo/PayPal stays the default; cards are opt-in per club.
   def stripe_connected?

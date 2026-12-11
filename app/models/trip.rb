@@ -67,6 +67,17 @@ class Trip < ApplicationRecord
     kpc? || planning_format.nil?
   end
 
+  # Whether the cost model is fully specified, for the owner setup checklist. Every format is
+  # chosen at creation, but an even_split trip also needs a basis, and a budget-basis trip a
+  # budget, before its share can be computed; the per-golfer formats are set once on create.
+  def cost_format_configured?
+    return true unless even_split?
+    return false if even_split_basis.blank?
+    return true if basis_live?
+
+    budget.to_d.positive?
+  end
+
   # Deposits (a 50% up-front commitment) only make sense when the per-golfer cost is known at
   # registration: KPC trips and even_split trips on the budget basis. An even_split live-basis
   # trip's cost floats with actual expenses, and a manual trip's cost is hand-set after signup,

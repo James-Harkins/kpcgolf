@@ -75,4 +75,23 @@ class TripTest < ActiveSupport::TestCase
     @trip.settle!
     assert_not @trip.finalizable?, "not finalizable once finalized"
   end
+
+  test "cost_format_configured? is true for kpc and manual once the trip exists" do
+    assert @club.trips.create!(name: "KPC", planning_format: :kpc).cost_format_configured?
+    assert @club.trips.create!(name: "Manual", planning_format: :manual).cost_format_configured?
+  end
+
+  test "cost_format_configured? requires a basis for even_split and a budget on the budget basis" do
+    trip = @club.trips.create!(name: "Commie", planning_format: :even_split)
+    assert_not trip.cost_format_configured?, "no basis chosen yet"
+
+    trip.update!(even_split_basis: :budget, budget: nil)
+    assert_not trip.cost_format_configured?, "budget basis still needs a budget"
+
+    trip.update!(budget: 12_000)
+    assert trip.cost_format_configured?
+
+    trip.update!(even_split_basis: :live, budget: nil)
+    assert trip.cost_format_configured?, "live basis needs no budget"
+  end
 end
