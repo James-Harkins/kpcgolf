@@ -28,8 +28,8 @@
           <li class="flex items-center justify-between py-3 first:pt-0">
             <div>
               <span class="font-medium"><%= round.course&.name || "Round" %></span>
-              <% if round.is_tournament_round %><span class="badge ml-2">Tournament</span><% end %>
-              <% if round.a_la_carte? %><span class="badge-warn ml-2">À la carte</span><% end %>
+              <% if round.is_tournament_round %><span class="badge ml-2">tournament</span><% end %>
+              <% if round.a_la_carte? %><span class="badge-warn ml-2">à la carte</span><% end %>
               <div class="text-sm text-stone-500">
                 <%= round.plays_on&.strftime("%a %b %-d") %><% if round.tee_time.present? %> · <%= round.tee_time %><% end %>
               </div>
