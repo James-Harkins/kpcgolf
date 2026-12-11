@@ -1,0 +1,11 @@
+<%= render "golfer_mailer/card_top", emoji: "📣", heading: @subject, subheading: "KPC" %>
+
+<p style="color:#333333; font-size:16px; margin:0 0 20px; line-height:1.5;">
+  Hey <strong><%= @account.first_name %></strong>,
+</p>
+
+<div style="color:#333333; font-size:16px; margin:0 0 8px; line-height:1.6;">
+  <%= markdown(@body) %>
+</div>
+
+<%= render "golfer_mailer/card_bottom" %>

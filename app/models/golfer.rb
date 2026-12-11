@@ -15,6 +15,10 @@ class Golfer < ApplicationRecord
   # Per-club role. `owner` replaces the single site admin; `admin` is the club committee.
   enum :role, { default: 0, admin: 1, owner: 2 }
 
+  # Golfers whose club is real (not a reserved-domain demo club). Used to build the deduped
+  # platform-broadcast audiences, which must never reach demo data. See ReservedDomain.
+  scope :in_real_clubs, -> { where(club_id: Club.real.select(:id)) }
+
   validates :account_id, uniqueness: { scope: :club_id }
 
   # A club must always have exactly one owner. These guard the invariant at the model

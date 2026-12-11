@@ -18,6 +18,22 @@ class Account < ApplicationRecord
   scope :real, -> { where.not("email ~* ?", ReservedDomain::SQL_PATTERN) }
   scope :test_data, -> { where("email ~* ?", ReservedDomain::SQL_PATTERN) }
 
+  # --- Platform-broadcast audiences (operator-only, cross-tenant) ---
+  # Deduped by person: a `where(id: ...)` subquery collapses a multi-club account to one row,
+  # so an "everyone" blast emails them once. Every audience is .real on both sides (the account
+  # and the club) so reserved-domain demo data never receives a broadcast. See ReservedDomain.
+
+  # Every real account that belongs to at least one real club: the whole-list audience.
+  scope :in_real_clubs, -> { real.where(id: Golfer.in_real_clubs.select(:account_id)) }
+
+  # Real accounts holding one of the given roles in at least one real club.
+  scope :with_real_club_role, ->(roles) {
+    real.where(id: Golfer.in_real_clubs.where(role: roles).select(:account_id))
+  }
+
+  # Real accounts that are members of one specific club.
+  scope :in_club, ->(club) { real.where(id: club.golfers.select(:account_id)) }
+
   def test_account?
     ReservedDomain.reserved?(email)
   end
