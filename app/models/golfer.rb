@@ -23,11 +23,24 @@ class Golfer < ApplicationRecord
   # new owner before demoting the old one so another owner always exists.
   before_destroy :guard_last_owner
   validate :club_keeps_an_owner
+  # A role change hands the golfer a different first-run walkthrough, so clear the flag
+  # when the role moves; the new owner/admin is walked through their new powers next visit.
+  after_update :reset_walkthrough_on_role_change
 
   delegate :email, :name, to: :account
 
   def admin_or_owner?
     admin? || owner?
+  end
+
+  # First-run onboarding: the role-specific walkthrough auto-shows on the dashboard until
+  # it's been seen (or until the golfer's role changes, which clears the flag).
+  def walkthrough_pending?
+    walkthrough_seen_at.nil?
+  end
+
+  def mark_walkthrough_seen!
+    update_column(:walkthrough_seen_at, Time.current)
   end
 
   # Clubs that don't use nicknames show legal first/last names everywhere instead.
@@ -89,6 +102,14 @@ class Golfer < ApplicationRecord
     return if other_owner_exists?
 
     errors.add(:base, "A club must always have an owner.")
+  end
+
+  # update_column skips callbacks, so this won't recurse; only writes when there's a flag
+  # to clear.
+  def reset_walkthrough_on_role_change
+    return unless saved_change_to_role? && walkthrough_seen_at.present?
+
+    update_column(:walkthrough_seen_at, nil)
   end
 
   def other_owner_exists?

@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_10_160000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_170000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -166,6 +166,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_10_160000) do
     t.string "t_shirt_size"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.datetime "walkthrough_seen_at"
     t.index ["account_id", "club_id"], name: "index_golfers_on_account_id_and_club_id", unique: true
     t.index ["account_id"], name: "index_golfers_on_account_id"
     t.index ["club_id"], name: "index_golfers_on_club_id"

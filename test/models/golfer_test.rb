@@ -50,4 +50,27 @@ class GolferTest < ActiveSupport::TestCase
     assert_equal "Vito Spatafore", member.reload.display_name
     assert_equal "Vito", member.email_name
   end
+
+  test "a new golfer's walkthrough is pending until marked seen" do
+    member = Golfer.create!(account: account("chris"), club: @club, role: :default)
+    assert member.walkthrough_pending?
+    member.mark_walkthrough_seen!
+    assert_not member.reload.walkthrough_pending?
+  end
+
+  test "a role change re-triggers the walkthrough" do
+    member = Golfer.create!(account: account("paulie"), club: @club, role: :default)
+    member.mark_walkthrough_seen!
+    assert_not member.reload.walkthrough_pending?
+
+    member.update!(role: :admin)
+    assert member.reload.walkthrough_pending?, "a promoted golfer sees the new role's walkthrough"
+  end
+
+  test "a non-role update leaves the walkthrough flag alone" do
+    member = Golfer.create!(account: account("sil"), club: @club, role: :default, nickname: "Sil")
+    member.mark_walkthrough_seen!
+    member.update!(nickname: "Silvio")
+    assert_not member.reload.walkthrough_pending?
+  end
 end
