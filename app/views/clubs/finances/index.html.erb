@@ -5,7 +5,7 @@
     <div>
       <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">Finances</p>
       <h1 class="mt-1 text-3xl font-black tracking-tight"><%= @trip&.name || current_club.name %></h1>
-      <% if @trip&.settled? %><span class="badge mt-2 inline-block">Expenses finalized · locked</span><% end %>
+      <% if @trip&.settled? %><span class="badge mt-2 inline-block">expenses finalized · locked</span><% end %>
     </div>
     <div class="flex flex-col items-end gap-2">
       <nav class="flex flex-wrap items-center justify-end gap-2">

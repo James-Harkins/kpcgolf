@@ -6,9 +6,9 @@
       <span class="text-stone-400 transition group-open:rotate-90">▸</span>
       <span class="font-semibold"><%= golfer_trip.golfer.display_name %></span>
       <% if free %>
-        <span class="badge">Free</span>
+        <span class="badge">free</span>
       <% elsif golfer_trip.is_paid %>
-        <span class="badge">Paid</span>
+        <span class="badge">paid</span>
       <% end %>
     </span>
     <span class="flex items-center gap-2 text-sm text-stone-600">

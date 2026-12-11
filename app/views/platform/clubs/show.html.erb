@@ -1,9 +1,9 @@
 <% content_for :title, "#{@club.name} · Platform" %>
 
 <% status = ->(trip) {
-     if trip.completed? then [ "Completed", "bg-stone-100 text-stone-600" ]
-     elsif trip.active? then [ "Active", "bg-emerald-100 text-emerald-800" ]
-     else [ "Draft", "bg-amber-100 text-amber-800" ]
+     if trip.completed? then [ "completed", "bg-stone-100 text-stone-600" ]
+     elsif trip.active? then [ "active", "bg-emerald-100 text-emerald-800" ]
+     else [ "draft", "bg-amber-100 text-amber-800" ]
      end
    } %>
 <% state_label = ->(row) {

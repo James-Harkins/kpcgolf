@@ -40,7 +40,7 @@
                   <%= check_box_tag "nights[]", night.id, false, disabled: full, class: "rounded border-stone-300",
                         data: { signup_cost_target: "night", cost: night.cost.to_f, action: "signup-cost#refresh" } %>
                   <span class="font-medium"><%= night.stay_on&.strftime("%A, %b %-d") || "Night" %></span>
-                  <% if full %><span class="badge-warn">Full</span><% end %>
+                  <% if full %><span class="badge-warn">full</span><% end %>
                 </span>
                 <span class="font-semibold"><%= money(night.cost) %></span>
               </label>
