@@ -13,7 +13,7 @@ Rails.application.routes.draw do
       # Operator-only: grant/remove no-charge comps for any club (the one write surface here).
       resource :unlocks, only: [ :create, :destroy ], controller: "unlocks"
     end
-    resources :concierge_inquiries, only: [ :index ]
+    resources :concierge_inquiries, only: [ :index, :update ]
     get "/export/accounts", to: "exports#accounts", as: :accounts_export
   end
 

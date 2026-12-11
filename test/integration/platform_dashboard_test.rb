@@ -181,6 +181,53 @@ class PlatformDashboardTest < ActionDispatch::IntegrationTest
     assert_select "a[href=?]", platform_concierge_inquiries_path
   end
 
+  # --- Concierge pipeline: operator actions ---
+
+  test "the operator can move a lead through the pipeline and save notes" do
+    lead = ConciergeInquiry.create!(name: "Phil", email: "phil@example.com", message: "Run it?")
+    login(@operator)
+
+    patch platform_concierge_inquiry_path(lead),
+      params: { concierge_inquiry: { status: "contacted", notes: "Called 12/8, wants late April." } }
+    assert_redirected_to platform_concierge_inquiries_path
+
+    lead.reload
+    assert lead.stage_contacted?
+    assert_equal "Called 12/8, wants late April.", lead.notes
+    assert_in_delta Time.current, lead.status_changed_at, 5
+  end
+
+  test "a non-allowlisted account cannot update a lead" do
+    lead = ConciergeInquiry.create!(name: "Phil", email: "phil@example.com", message: "Run it?")
+    login(@owner_acct)
+
+    patch platform_concierge_inquiry_path(lead), params: { concierge_inquiry: { status: "won" } }
+    assert_response :not_found
+    assert lead.reload.stage_new?
+  end
+
+  test "a reserved-domain test lead cannot be updated through the platform" do
+    test_lead = ConciergeInquiry.create!(name: "Fake", email: "fake@dimeo.test", message: "demo")
+    login(@operator)
+
+    patch platform_concierge_inquiry_path(test_lead), params: { concierge_inquiry: { status: "won" } }
+    assert_response :not_found
+    assert test_lead.reload.stage_new?
+  end
+
+  test "an unknown stage is ignored but the notes edit still saves" do
+    lead = ConciergeInquiry.create!(name: "Phil", email: "phil@example.com", message: "Run it?", status: "contacted")
+    login(@operator)
+
+    patch platform_concierge_inquiry_path(lead),
+      params: { concierge_inquiry: { status: "bogus", notes: "note kept" } }
+    assert_redirected_to platform_concierge_inquiries_path
+
+    lead.reload
+    assert lead.stage_contacted?
+    assert_equal "note kept", lead.notes
+  end
+
   # --- Email-list CSV export (Task D) ---
 
   test "the operator can export all account emails as CSV" do
