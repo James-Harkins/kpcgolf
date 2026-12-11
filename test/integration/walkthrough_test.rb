@@ -36,10 +36,11 @@ class WalkthroughTest < ActionDispatch::IntegrationTest
     assert_match "how the trip works", response.body
   end
 
-  test "the Show me around link is there for every role" do
+  test "the Show me around link and a Skip the tour opt-out are there for every role" do
     login(@member)
     get club_dashboard_path(@club)
     assert_select "button[data-action='walkthrough#open']"
+    assert_select "button[data-action='walkthrough#close']", text: "Skip the tour"
   end
 
   test "dismissing marks it seen so it no longer auto-opens" do
