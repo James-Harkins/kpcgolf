@@ -6,6 +6,10 @@ console_command = '/rails/bin/rails console'
 
 [env]
   APP_HOST = 'kpc.golf'
+  # Active Storage (trip photos) writes to the persistent volume mounted below, so uploads
+  # survive deploys (the container disk is ephemeral). storage.yml reads this; defaults to
+  # ./storage in dev. Inert until the kpc_storage volume exists and the app is redeployed.
+  ACTIVE_STORAGE_PATH = '/data/storage'
 
 [http_service]
   internal_port = 3000
@@ -26,3 +30,11 @@ console_command = '/rails/bin/rails console'
   memory = '1gb'
   cpu_kind = 'shared'
   cpus = 1
+
+# Persistent volume for Active Storage trip photos. Create once with:
+#   fly volumes create kpc_storage --region iad --size 3 -a kpcgolf
+# Keep the machine count at 1: a volume binds to a single machine, so scaling up would split
+# the photos across machines.
+[[mounts]]
+  source = 'kpc_storage'
+  destination = '/data'
