@@ -126,7 +126,12 @@ Rails.application.routes.draw do
     delete "/settings/stripe",         to: "stripe_accounts#disconnect",        as: :disconnect_stripe
     # The club roster (all members, with owner-only role + profile management).
     resources :members, only: [ :index, :new, :create, :edit, :update, :destroy ], path: "roster" do
-      member { patch :role }
+      member do
+        patch :role
+        # A golfer's multi-year career page. Own is viewable by any role; anyone else's is
+        # admin/owner-only, matching the roster (members#index is admin-only).
+        get :career, to: "careers#show"
+      end
     end
   end
 end

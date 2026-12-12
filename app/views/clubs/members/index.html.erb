@@ -29,6 +29,8 @@
               <% if member == current_golfer %><span class="text-sm font-normal text-stone-500">(you)</span><% end %>
             </p>
             <p class="text-sm text-stone-500"><%= member.email %></p>
+            <%= link_to "View career", career_club_member_path(current_club, member),
+                  class: "mt-1 inline-block text-sm font-semibold text-emerald-700 hover:text-emerald-800" %>
           </div>
           <div class="flex shrink-0 flex-wrap justify-end gap-1">
             <% unless member.default? %><span class="badge"><%= member.role %></span><% end %>
