@@ -92,6 +92,76 @@ class Golfer < ApplicationRecord
     golfer_trip.trip.nights.order(:stay_on).first&.cost || 0
   end
 
+  # --- Career history (read-only aggregates for the golfer's career page) ---
+
+  # The golfer's registered trips, newest first (by the trip's start date; undated last).
+  def career_golfer_trips
+    golfer_trips.includes(:trip, :bed).to_a
+                .sort_by { |gt| [ gt.trip.start_date || Date.new(0), gt.trip_id ] }
+                .reverse
+  end
+
+  def career_trip_count
+    golfer_trips.count
+  end
+
+  def career_rounds_played
+    golfer_rounds.count
+  end
+
+  def career_nights
+    golfer_nights.count
+  end
+
+  # Every non-blank round score the golfer has recorded, across all trips.
+  def career_scores
+    golfer_rounds.where.not(score: nil).pluck(:score)
+  end
+
+  def career_low_round
+    career_scores.min
+  end
+
+  def career_scoring_average
+    scores = career_scores
+    return nil if scores.empty?
+
+    (scores.sum.to_f / scores.size).round(1)
+  end
+
+  # Wins / losses / ties across every tournament matchup the golfer has played.
+  def career_tournament_record
+    golfer_trips.each_with_object({ wins: 0, losses: 0, ties: 0 }) do |gt, acc|
+      rec = gt.tournament_record
+      acc[:wins] += rec[:wins]
+      acc[:losses] += rec[:losses]
+      acc[:ties] += rec[:ties]
+    end
+  end
+
+  # Win rate over decided matchups, counting a tie as half a win; nil with no record.
+  def career_tournament_win_rate
+    rec = career_tournament_record
+    decided = rec[:wins] + rec[:losses] + rec[:ties]
+    return nil if decided.zero?
+
+    ((rec[:wins] + (rec[:ties] * 0.5)) / decided).round(3)
+  end
+
+  # Consecutive most-recent club trips (chronological) the golfer attended, ending at the
+  # club's latest dated trip. A miss on the most recent trip makes the streak 0.
+  def attendance_streak
+    dated = club.trips.to_a.select { |t| t.start_date.present? }.sort_by(&:start_date)
+    attended = golfer_trips.pluck(:trip_id).to_set
+    streak = 0
+    dated.reverse_each do |trip|
+      break unless attended.include?(trip.id)
+
+      streak += 1
+    end
+    streak
+  end
+
   private
 
   def guard_last_owner

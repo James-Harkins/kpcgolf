@@ -166,7 +166,66 @@ class GolferTrip < ApplicationRecord
     load.values.max.to_i
   end
 
+  # --- Career history (read-only per-trip pieces for the career page) ---
+
+  # The golfer's played rounds on this trip, each with its score, ordered by play date.
+  def round_results
+    golfer.golfer_rounds
+          .joins(:round)
+          .where(rounds: { trip_id: trip_id })
+          .includes(:round)
+          .to_a
+          .sort_by { |gr| [ gr.round.plays_on || Date.new(0), gr.round_id ] }
+  end
+
+  def tournament_participant?
+    golfer.tournament_assignments.where(trip_id: trip_id).exists?
+  end
+
+  # Distinct team letter(s) the golfer was drawn onto for this trip's tournament.
+  def tournament_teams
+    golfer.tournament_assignments.where(trip_id: trip_id).distinct.pluck(:team).sort
+  end
+
+  # Per-tournament-round outcome for the golfer: their team, the recorded result, and whether
+  # that's a win/loss/tie for them (outcome nil when no result is entered for the round yet).
+  def tournament_outcomes
+    assignments = golfer.tournament_assignments.where(trip_id: trip_id).includes(:round).to_a
+    return [] if assignments.empty?
+
+    results = TournamentMatchupResult.where(round_id: assignments.map(&:round_id))
+                                     .index_by { |r| [ r.round_id, r.matchup_group ] }
+    assignments.sort_by { |a| [ a.round.plays_on || Date.new(0), a.round_id ] }.map do |a|
+      result = results[[ a.round_id, a.matchup_group ]]&.result
+      { round: a.round, team: a.team, match_type: a.match_type, result: result,
+        outcome: tournament_outcome_for(a.team, result) }
+    end
+  end
+
+  def tournament_points
+    tournament_outcomes.sum { |o| o[:outcome] == :win ? 1.0 : (o[:outcome] == :tie ? 0.5 : 0.0) }
+  end
+
+  def tournament_record
+    outcomes = tournament_outcomes.map { |o| o[:outcome] }
+    { wins: outcomes.count(:win), losses: outcomes.count(:loss), ties: outcomes.count(:tie) }
+  end
+
+  # "House · Bedroom · bed description" for the golfer's assigned bed, or nil when unassigned.
+  def bed_label
+    return nil if bed.nil?
+
+    [ bed.house&.name, bed.bedroom&.name, bed.description ].compact_blank.join(" · ").presence
+  end
+
   private
+
+  def tournament_outcome_for(team, result)
+    return nil if result.nil?
+    return :tie if result == "tie"
+
+    result == team ? :win : :loss
+  end
 
   # The cost_adjustment bounds, widened for manual trips whose whole cost rides on it.
   def max_cost_adjustment
