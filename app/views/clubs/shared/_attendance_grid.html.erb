@@ -7,7 +7,7 @@
   <div class="overflow-x-auto">
     <div class="min-w-[28rem] hl-grid" data-controller="grid-highlight">
       <div class="flex items-end gap-1">
-        <div class="sticky left-0 z-10 w-28 shrink-0 bg-white"></div>
+        <div class="sticky left-0 z-10 w-28 shrink-0 self-stretch bg-white"></div>
         <div class="flex flex-1 gap-1">
           <% nights.each do |night| %>
             <div class="flex-1 text-center text-[11px] text-stone-500"><%= night.stay_on.strftime("%a") %><br><%= night.stay_on.day %></div>

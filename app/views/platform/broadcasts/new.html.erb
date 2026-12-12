@@ -66,7 +66,7 @@
             <ul class="space-y-1">
               <% @people.each do |person| %>
                 <li>
-                  <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-stone-700 hover:bg-white dark:hover:bg-stone-100">
+                  <label class="flex items-center gap-2 rounded-lg px-2 py-1 text-sm text-stone-700 hover:bg-white">
                     <%= check_box_tag "individual_ids[]", person.id, false,
                           id: "person_#{person.id}", class: "h-4 w-4",
                           data: { recipient_picker_target: "person", action: "recipient-picker#updateCount" } %>

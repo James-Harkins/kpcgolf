@@ -102,6 +102,11 @@ body {
 [data-theme="dark"] .card {
   background-color: #1c1917;
 }
+/* The hover variant of bg-white needs the same flip; a hovered row over a dark surface must
+   not go white (its light-on-light text would vanish). Used by the broadcast recipient pickers. */
+[data-theme="dark"] .hover\:bg-white:hover {
+  background-color: #292524;
+}
 [data-theme="dark"] .subcard {
   background-color: #292524;
   border-color: #44403c;
