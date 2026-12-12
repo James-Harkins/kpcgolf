@@ -71,6 +71,8 @@ Rails.application.routes.draw do
       # Each member signs up per trip; a club can have several trips open at once.
       get  "register", to: "registrations#new",    as: :register
       post "register", to: "registrations#create"
+      # A golfer downloads their own itinerary (selected rounds + nights) for the trip as .ics.
+      get  "calendar", to: "calendars#show",        as: :calendar
       resources :rounds, except: [ :show ] do
         resource :scores, only: [ :edit, :update ], controller: "scores"
       end

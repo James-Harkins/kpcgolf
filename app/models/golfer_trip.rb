@@ -218,6 +218,24 @@ class GolferTrip < ApplicationRecord
     [ bed.house&.name, bed.bedroom&.name, bed.description ].compact_blank.join(" · ").presence
   end
 
+  # --- Calendar export (the golfer's own itinerary for this trip as an .ics file) ---
+
+  def ics_filename
+    "#{trip.name.parameterize.presence || "trip"}-itinerary.ics"
+  end
+
+  # An iCalendar document with one event per round the golfer plays (timed when the tee time
+  # parses, all-day otherwise) and one all-day event per night they stay. Hand-built so there's
+  # no new dependency; text fields are escaped per RFC 5545.
+  def to_ics
+    lines = [ "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//KPC Golf//Trip Itinerary//EN",
+              "CALSCALE:GREGORIAN", "METHOD:PUBLISH" ]
+    lines.concat(ics_round_events)
+    lines.concat(ics_night_events)
+    lines << "END:VCALENDAR"
+    "#{lines.join("\r\n")}\r\n"
+  end
+
   private
 
   def tournament_outcome_for(team, result)
@@ -225,6 +243,63 @@ class GolferTrip < ApplicationRecord
     return :tie if result == "tie"
 
     result == team ? :win : :loss
+  end
+
+  def ics_round_events
+    golfer.rounds.where(trip_id: trip_id).order(:plays_on).includes(:course).flat_map do |round|
+      next [] if round.plays_on.nil?
+
+      summary = [ round.course&.name.presence || "Golf round", trip.name ].join(" · ")
+      summary += " (tee #{round.tee_time})" if round.tee_time.present?
+      event = [ "BEGIN:VEVENT", "UID:trip-#{trip_id}-round-#{round.id}-golfer-#{golfer_id}@kpc.golf",
+                "DTSTAMP:#{ics_stamp}" ]
+      event.concat(ics_dates(round.plays_on, ics_tee_time(round)))
+      event << "SUMMARY:#{ics_escape(summary)}"
+      event << "LOCATION:#{ics_escape(round.course.address)}" if round.course&.address.present?
+      event << "END:VEVENT"
+      event
+    end
+  end
+
+  def ics_night_events
+    golfer.nights.where(trip_id: trip_id).order(:stay_on).flat_map do |night|
+      next [] if night.stay_on.nil?
+
+      [ "BEGIN:VEVENT", "UID:trip-#{trip_id}-night-#{night.id}-golfer-#{golfer_id}@kpc.golf",
+        "DTSTAMP:#{ics_stamp}",
+        "DTSTART;VALUE=DATE:#{night.stay_on.strftime("%Y%m%d")}",
+        "DTEND;VALUE=DATE:#{(night.stay_on + 1).strftime("%Y%m%d")}",
+        "SUMMARY:#{ics_escape("Night · #{trip.name}")}",
+        "END:VEVENT" ]
+    end
+  end
+
+  # DTSTART/DTEND for a round: a four-hour timed block when the tee time parses (floating local
+  # time, so a calendar shows it in the viewer's zone), otherwise an all-day event.
+  def ics_dates(date, start_time)
+    if start_time
+      [ "DTSTART:#{start_time.strftime("%Y%m%dT%H%M%S")}",
+        "DTEND:#{(start_time + 4.hours).strftime("%Y%m%dT%H%M%S")}" ]
+    else
+      [ "DTSTART;VALUE=DATE:#{date.strftime("%Y%m%d")}",
+        "DTEND;VALUE=DATE:#{(date + 1).strftime("%Y%m%d")}" ]
+    end
+  end
+
+  def ics_tee_time(round)
+    return nil if round.tee_time.blank?
+
+    Time.zone.parse("#{round.plays_on} #{round.tee_time}")
+  rescue ArgumentError
+    nil
+  end
+
+  def ics_stamp
+    @ics_stamp ||= Time.current.utc.strftime("%Y%m%dT%H%M%SZ")
+  end
+
+  def ics_escape(text)
+    text.to_s.gsub(/([\\,;])/) { "\\#{Regexp.last_match(1)}" }.gsub("\n") { "\\n" }
   end
 
   # The cost_adjustment bounds, widened for manual trips whose whole cost rides on it.
