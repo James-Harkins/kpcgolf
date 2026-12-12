@@ -110,6 +110,26 @@
             </ul>
           </div>
         <% end %>
+
+        <% photos = @golfer.trip_photos.where(trip_id: trip.id).includes(image_attachment: :blob).newest_first.to_a %>
+        <% if photos.any? %>
+          <div class="mt-3 border-t border-stone-100 pt-3">
+            <div class="flex items-center justify-between gap-2">
+              <h3 class="text-xs font-semibold uppercase tracking-wide text-stone-500">Photos</h3>
+              <%= link_to "View all trip photos", club_trip_photos_path(current_club, trip),
+                    class: "text-sm font-semibold text-emerald-700 hover:text-emerald-800" %>
+            </div>
+            <div class="mt-2 grid grid-cols-3 gap-2 sm:grid-cols-4 lg:grid-cols-6">
+              <% photos.first(6).each do |photo| %>
+                <%= link_to rails_representation_path(photo.display), target: "_blank", rel: "noopener",
+                      class: "block overflow-hidden rounded-lg bg-stone-100" do %>
+                  <%= image_tag rails_representation_path(photo.thumbnail), loading: "lazy",
+                        class: "h-20 w-full object-cover", alt: photo.caption.presence || "Trip photo" %>
+                <% end %>
+              <% end %>
+            </div>
+          </div>
+        <% end %>
       </div>
     <% end %>
   </div>

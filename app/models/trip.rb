@@ -12,6 +12,7 @@ class Trip < ApplicationRecord
   has_many :tournament_assignments, dependent: :destroy
   has_many :expenses, dependent: :destroy
   has_many :bed_alert_opt_outs, dependent: :destroy
+  has_many :trip_photos, dependent: :destroy
   has_one :trip_financial_summary, dependent: :destroy
 
   belongs_to :captain_a, class_name: "Golfer", optional: true

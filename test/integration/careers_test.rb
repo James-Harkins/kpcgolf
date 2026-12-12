@@ -26,6 +26,12 @@ class CareersTest < ActionDispatch::IntegrationTest
     house = trip.houses.create!(name: "Lake House")
     bed = house.bedrooms.create!(name: "Master").beds.create!(description: "King", capacity: 1, rank: 1)
     gt.update!(bed: bed)
+
+    @trip = trip
+    photo = trip.trip_photos.new(golfer: @me, caption: "18th green")
+    photo.image.attach(io: File.open(Rails.root.join("test/fixtures/files/sample.png")),
+                       filename: "sample.png", content_type: "image/png")
+    photo.save!
   end
 
   def acct(local)
@@ -47,6 +53,7 @@ class CareersTest < ActionDispatch::IntegrationTest
     assert_match "Lake House", response.body   # the bed label
     assert_match "won", response.body          # the tournament outcome
     assert_match "100%", response.body         # career win rate (1 win of 1 decided matchup)
+    assert_select "a[href=?]", club_trip_photos_path(@club, @trip), text: /View all trip photos/
   end
 
   test "a default golfer cannot view another golfer's career" do

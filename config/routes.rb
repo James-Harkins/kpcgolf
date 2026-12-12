@@ -73,6 +73,8 @@ Rails.application.routes.draw do
       post "register", to: "registrations#create"
       # A golfer downloads their own itinerary (selected rounds + nights) for the trip as .ics.
       get  "calendar", to: "calendars#show",        as: :calendar
+      # Per-trip photo gallery: any member views; a registered member uploads; uploader/admin deletes.
+      resources :photos, only: [ :index, :create, :destroy ], controller: "photos"
       resources :rounds, except: [ :show ] do
         resource :scores, only: [ :edit, :update ], controller: "scores"
       end
