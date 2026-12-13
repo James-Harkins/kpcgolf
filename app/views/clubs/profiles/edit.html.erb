@@ -1,0 +1,58 @@
+<% content_for :title, "My account · #{current_club.name}" %>
+
+<div class="card">
+  <div class="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <p class="text-sm font-semibold uppercase tracking-wide text-emerald-700">My account</p>
+      <h1 class="mt-1 text-3xl font-black tracking-tight">Your details</h1>
+      <p class="mt-1 text-sm text-stone-500">Your name and email carry across every club you're in.</p>
+    </div>
+    <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
+  </div>
+
+  <%= form_with url: club_account_path(current_club), method: :patch,
+        class: "mt-6 space-y-4 border-t border-stone-100 pt-6" do %>
+    <% errors = @account.errors.full_messages + current_golfer.errors.full_messages %>
+    <% if errors.any? %>
+      <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <%= errors.to_sentence %>
+      </div>
+    <% end %>
+
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div>
+        <%= label_tag "account[first_name]", "First name", class: "label" %>
+        <%= text_field_tag "account[first_name]", @account.first_name, class: "input" %>
+      </div>
+      <div>
+        <%= label_tag "account[last_name]", "Last name", class: "label" %>
+        <%= text_field_tag "account[last_name]", @account.last_name, class: "input" %>
+      </div>
+    </div>
+
+    <% if current_club.uses_nicknames? %>
+      <div>
+        <%= label_tag "golfer[nickname]", "Nickname (optional)", class: "label" %>
+        <%= text_field_tag "golfer[nickname]", current_golfer.nickname, class: "input" %>
+        <p class="mt-1 text-xs text-stone-500">Shown to your club in <%= current_club.name %>.</p>
+      </div>
+    <% end %>
+
+    <div>
+      <%= label_tag "account[email]", "Email", class: "label" %>
+      <%= email_field_tag "account[email]", @account.email, class: "input" %>
+      <p class="mt-1 text-xs text-stone-500">This is also how you sign in and reset your password.</p>
+    </div>
+
+    <div class="pt-2">
+      <%= submit_tag "Save", class: "btn-primary" %>
+    </div>
+  <% end %>
+
+  <div class="mt-6 border-t border-stone-100 pt-6">
+    <h2 class="text-sm font-semibold text-stone-700">New here?</h2>
+    <p class="mt-1 text-xs text-stone-500">Take the quick tour of how <%= current_club.name %> works on kpc.golf.</p>
+    <%= link_to "Replay the tour", club_dashboard_path(current_club, tour: "1"),
+          class: "mt-2 inline-block text-sm font-semibold text-emerald-700 hover:text-emerald-800" %>
+  </div>
+</div>

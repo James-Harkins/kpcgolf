@@ -2,7 +2,7 @@
 <% admin = current_golfer.admin_or_owner? %>
 
 <div data-controller="walkthrough"
-     data-walkthrough-auto-value="<%= current_golfer.walkthrough_pending? %>"
+     data-walkthrough-auto-value="<%= current_golfer.walkthrough_pending? || params[:tour].present? %>"
      data-walkthrough-dismiss-url-value="<%= club_walkthrough_dismiss_path(current_club) %>">
 <div class="card">
   <div class="flex items-start justify-between gap-4">
@@ -16,8 +16,8 @@
     <div class="flex shrink-0 items-center gap-4">
       <%= link_to "My career", career_club_member_path(current_club, current_golfer),
             class: "text-sm font-semibold text-emerald-700 hover:text-emerald-800" %>
-      <button type="button" data-action="walkthrough#open"
-              class="cursor-pointer text-sm font-semibold text-emerald-700 hover:text-emerald-800">Show me around</button>
+      <%= link_to "Account", club_account_path(current_club),
+            class: "text-sm font-semibold text-emerald-700 hover:text-emerald-800" %>
     </div>
   </div>
 

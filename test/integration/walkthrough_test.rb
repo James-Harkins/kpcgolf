@@ -36,11 +36,25 @@ class WalkthroughTest < ActionDispatch::IntegrationTest
     assert_match "how the trip works", response.body
   end
 
-  test "the Show me around link and a Skip the tour opt-out are there for every role" do
+  test "the dashboard no longer carries a Show me around button; replay lives on the account page" do
     login(@member)
     get club_dashboard_path(@club)
-    assert_select "button[data-action='walkthrough#open']"
+    assert_select "button[data-action='walkthrough#open']", 0
+    assert_select "a[href=?]", club_account_path(@club), text: "Account"
     assert_select "button[data-action='walkthrough#close']", text: "Skip the tour"
+  end
+
+  test "the account page replays the tour by reopening it on the dashboard" do
+    login(@member)
+    get club_account_path(@club)
+    assert_select "a[href=?]", club_dashboard_path(@club, tour: "1"), text: /Replay the tour/
+  end
+
+  test "the dashboard force-opens the tour when reached with ?tour, even once seen" do
+    login(@member)
+    @member.mark_walkthrough_seen!
+    get club_dashboard_path(@club, tour: "1")
+    assert_select "[data-controller='walkthrough'][data-walkthrough-auto-value='true']"
   end
 
   test "dismissing marks it seen so it no longer auto-opens" do

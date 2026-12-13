@@ -56,6 +56,10 @@ Rails.application.routes.draw do
     # Mark the first-run walkthrough seen for the current golfer (closed or finished).
     post "/walkthrough/dismiss", to: "walkthroughs#dismiss", as: :walkthrough_dismiss
 
+    # A golfer's own account settings: email/name (global identity) + this club's nickname.
+    get   "/account", to: "profiles#edit",   as: :account
+    patch "/account", to: "profiles#update"
+
     # Join the club via invite token, then register for a trip from the dashboard.
     get  "/join", to: "memberships#new",    as: :join
     post "/join", to: "memberships#create"
