@@ -54,6 +54,26 @@ class CareersTest < ActionDispatch::IntegrationTest
     assert_match "won", response.body          # the tournament outcome
     assert_match "100%", response.body         # career win rate (1 win of 1 decided matchup)
     assert_select "a[href=?]", club_trip_photos_path(@club, @trip), text: /View all trip photos/
+    # On their own career, a golfer can upload a photo to any of their trips.
+    assert_select "form[action=?] input[type=file]", club_trip_photos_path(@club, @trip)
+  end
+
+  test "the career page shows the whole trip's photos, not just the viewer's own" do
+    # A photo uploaded by someone else on @me's trip must still appear on @me's career.
+    other_photo = @trip.trip_photos.new(golfer: @owner, caption: "Owner's shot")
+    other_photo.image.attach(io: File.open(Rails.root.join("test/fixtures/files/sample.png")),
+                             filename: "sample.png", content_type: "image/png")
+    other_photo.save!
+    login(@me)
+    get career_club_member_path(@club, @me)
+    assert_select "a[href=?]", club_trip_photos_path(@club, @trip), text: /View all trip photos \(2\)/
+  end
+
+  test "an admin viewing another golfer's career gets no upload form" do
+    login(@admin)
+    get career_club_member_path(@club, @me)
+    assert_response :success
+    assert_select "input[type=file]", 0
   end
 
   test "a default golfer cannot view another golfer's career" do
