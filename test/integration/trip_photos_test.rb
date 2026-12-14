@@ -1,7 +1,7 @@
 require "test_helper"
 
-# Per-trip photo gallery: any club member views; only a member registered for the trip uploads;
-# the uploader or an admin/owner deletes. Club-scoped.
+# Per-trip photo gallery: visible and uploadable only to golfers signed up for the trip, and
+# only from the trip's start date on; the uploader or an admin/owner deletes. Club-scoped.
 class TripPhotosTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
@@ -11,7 +11,8 @@ class TripPhotosTest < ActionDispatch::IntegrationTest
     @uploader = Golfer.create!(account: acct("chris"), club: @club, role: :default)
     @nonmember_of_trip = Golfer.create!(account: acct("bobby"), club: @club, role: :default)
 
-    @trip = @club.trips.create!(name: "Pebble 2026", active: true)
+    # Already under way, so photos are open (gated to on/after the start date).
+    @trip = @club.trips.create!(name: "Pebble 2026", active: true, starts_on: Date.current - 1)
     GolferTrip.create!(golfer: @uploader, trip: @trip, cost: 100)
     @admin_gt = GolferTrip.create!(golfer: @admin, trip: @trip, cost: 0)
     # @nonmember_of_trip has NO golfer_trip for @trip.
@@ -54,8 +55,19 @@ class TripPhotosTest < ActionDispatch::IntegrationTest
     assert_no_difference "TripPhoto.count" do
       post club_trip_photos_path(@club, @trip), params: { trip_photo: { image: png } }
     end
-    assert_redirected_to club_trip_photos_path(@club, @trip)
-    assert_match(/Sign up for Pebble 2026/, flash[:alert])
+    assert_redirected_to club_dashboard_path(@club)
+    assert_match(/Sign up for Pebble 2026 to see its photos/, flash[:alert])
+  end
+
+  test "photos cannot be uploaded before the trip starts" do
+    future = @club.trips.create!(name: "Augusta 2027", active: true, starts_on: Date.current + 30)
+    GolferTrip.create!(golfer: @uploader, trip: future, cost: 100)
+    login(@uploader)
+    assert_no_difference "TripPhoto.count" do
+      post club_trip_photos_path(@club, future), params: { trip_photo: { image: png } }
+    end
+    assert_redirected_to club_dashboard_path(@club)
+    assert_match(/open once the trip starts/, flash[:alert])
   end
 
   test "a bad file type is rejected with an error" do
@@ -67,14 +79,30 @@ class TripPhotosTest < ActionDispatch::IntegrationTest
     assert_match(/JPEG, PNG, HEIC, or WebP/, flash[:alert])
   end
 
-  test "any club member can view the gallery, even without a reservation" do
+  test "a signed-up member can view the gallery once the trip has started" do
     seed_photo(caption: "Clubhouse")
-    login(@nonmember_of_trip)
+    login(@uploader)
     get club_trip_photos_path(@club, @trip)
     assert_response :success
     assert_match "Clubhouse", response.body
-    # No upload form for a non-registered member.
-    assert_select "input[type=file]", count: 0
+    assert_select "input[type=file]" # signed-up members can upload here
+  end
+
+  test "a member who did not sign up cannot view the gallery" do
+    seed_photo(caption: "Clubhouse")
+    login(@nonmember_of_trip)
+    get club_trip_photos_path(@club, @trip)
+    assert_redirected_to club_dashboard_path(@club)
+    assert_match(/Sign up for Pebble 2026 to see its photos/, flash[:alert])
+  end
+
+  test "the gallery is not viewable before the trip starts" do
+    future = @club.trips.create!(name: "Augusta 2027", active: true, starts_on: Date.current + 30)
+    GolferTrip.create!(golfer: @uploader, trip: future, cost: 100)
+    login(@uploader)
+    get club_trip_photos_path(@club, future)
+    assert_redirected_to club_dashboard_path(@club)
+    assert_match(/open once the trip starts/, flash[:alert])
   end
 
   test "the uploader can delete their own photo" do

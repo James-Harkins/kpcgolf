@@ -142,6 +142,11 @@ class Trip < ApplicationRecord
     [ starts_on, nights.minimum(:stay_on), rounds.minimum(:plays_on) ].compact.min
   end
 
+  # Whether the trip's first day has arrived. Trip photos only surface from this point on.
+  def started?
+    start_date.present? && Date.current >= start_date
+  end
+
   # The last calendar day for display: checkout is the morning after the last night,
   # unless a later round (with no night that day) runs past it.
   def checkout_date

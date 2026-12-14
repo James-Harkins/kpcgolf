@@ -5,14 +5,16 @@ module Clubs
     before_action :set_trip
 
     def index
+      if (reason = photos_blocked_reason)
+        return redirect_to club_dashboard_path(current_club), alert: reason
+      end
+
       @photos = @trip.trip_photos.includes(:golfer, image_attachment: :blob).newest_first
-      @can_upload = registered_for_trip?
     end
 
     def create
-      unless registered_for_trip?
-        return redirect_to club_trip_photos_path(current_club, @trip),
-                           alert: "Sign up for #{@trip.name} to add photos."
+      if (reason = photos_blocked_reason)
+        return redirect_to club_dashboard_path(current_club), alert: reason
       end
 
       photo = @trip.trip_photos.new(golfer: current_golfer, caption: photo_params[:caption])
@@ -49,6 +51,15 @@ module Clubs
 
     def registered_for_trip?
       current_golfer.golfer_trips.exists?(trip_id: @trip.id)
+    end
+
+    # Photos are visible and uploadable only from the trip's start date, and only to golfers
+    # who signed up for it. Returns the reason to block, or nil when access is allowed.
+    def photos_blocked_reason
+      return "Photos for #{@trip.name} open once the trip starts." unless @trip.started?
+      return "Sign up for #{@trip.name} to see its photos." unless registered_for_trip?
+
+      nil
     end
   end
 end

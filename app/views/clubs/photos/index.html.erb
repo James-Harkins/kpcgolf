@@ -10,27 +10,23 @@
     <%= link_to "Dashboard", club_dashboard_path(current_club), class: "btn-outline" %>
   </div>
 
-  <% if @can_upload %>
-    <%= form_with url: club_trip_photos_path(current_club, @trip), method: :post, scope: :trip_photo,
-          class: "mt-6 border-t border-stone-100 pt-6" do |f| %>
-      <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
-        <div class="grow">
-          <%= f.label :image, "Add a photo", class: "label" %>
-          <%= f.file_field :image, accept: "image/jpeg,image/png,image/heic,image/heif,image/webp", required: true,
-                class: "input" %>
-        </div>
-        <div class="grow">
-          <%= f.label :caption, "Caption (optional)", class: "label" %>
-          <%= f.text_field :caption, maxlength: 280, class: "input" %>
-        </div>
-        <%= f.submit "Upload", class: "btn-primary" %>
+  <%# Only golfers signed up for the trip reach this page (from its start date on), so the
+      upload form is always available here. %>
+  <%= form_with url: club_trip_photos_path(current_club, @trip), method: :post, scope: :trip_photo,
+        class: "mt-6 border-t border-stone-100 pt-6" do |f| %>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-end">
+      <div class="grow">
+        <%= f.label :image, "Add a photo", class: "label" %>
+        <%= f.file_field :image, accept: "image/jpeg,image/png,image/heic,image/heif,image/webp", required: true,
+              class: "input" %>
       </div>
-      <p class="mt-2 text-xs text-stone-500">JPEG, PNG, HEIC, or WebP, up to 15 MB.</p>
-    <% end %>
-  <% else %>
-    <p class="mt-6 border-t border-stone-100 pt-6 text-sm text-stone-600">
-      Sign up for <%= @trip.name %> to add your own photos. You can still see everyone else's below.
-    </p>
+      <div class="grow">
+        <%= f.label :caption, "Caption (optional)", class: "label" %>
+        <%= f.text_field :caption, maxlength: 280, class: "input" %>
+      </div>
+      <%= f.submit "Upload", class: "btn-primary" %>
+    </div>
+    <p class="mt-2 text-xs text-stone-500">JPEG, PNG, HEIC, or WebP, up to 15 MB.</p>
   <% end %>
 
   <div class="mt-6 border-t border-stone-100 pt-6">

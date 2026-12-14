@@ -112,6 +112,8 @@
           </div>
         <% end %>
 
+        <%# Photos surface only from the trip's start date, and only to golfers who were on it. %>
+        <% if trip.started? && @viewer_trip_ids.include?(trip.id) %>
         <% photos = trip.trip_photos.includes(image_attachment: :blob).newest_first.to_a %>
         <div class="mt-3 border-t border-stone-100 pt-3">
           <div class="flex items-center justify-between gap-2">
@@ -144,6 +146,7 @@
             <% end %>
           <% end %>
         </div>
+        <% end %>
       </div>
     <% end %>
   </div>

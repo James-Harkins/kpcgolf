@@ -10,6 +10,8 @@ module Clubs
       end
 
       @career_trips = @golfer.career_golfer_trips
+      # Trips the viewer signed up for: photos only surface to golfers who were on the trip.
+      @viewer_trip_ids = current_golfer.golfer_trips.pluck(:trip_id).to_set
     end
   end
 end
