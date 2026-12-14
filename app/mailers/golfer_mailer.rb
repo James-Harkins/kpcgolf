@@ -1,6 +1,18 @@
 class GolferMailer < ApplicationMailer
   helper :application # for the money() currency helper in the templates
 
+  # Staged deposit-reminder copy (header emoji/heading + subject) keyed by stage. The body
+  # paragraph for each stage lives in deposit_reminder.html/text.erb. Stages fire at the
+  # leads in Trip#deposit_reminder_schedule; the final call on the due date is separate.
+  DEPOSIT_REMINDER_STAGES = {
+    1 => { emoji: "💸", heading: "Deposit season is open",
+           subject: ->(trip) { "Deposit time for #{trip.name}" } },
+    2 => { emoji: "⏳", heading: "One week to the deposit deadline",
+           subject: ->(trip) { "One week left on your #{trip.name} deposit" } },
+    3 => { emoji: "⏰", heading: "Deposit deadline is tomorrow",
+           subject: ->(trip) { "Last day before the #{trip.name} deposit deadline" } }
+  }.freeze
+
   # Sent to a golfer when they register for a trip.
   def trip_signup(golfer_trip)
     assign_context(golfer_trip)
@@ -92,10 +104,14 @@ class GolferMailer < ApplicationMailer
   end
 
   # One week before the deposit deadline, to golfers who haven't met their deposit.
-  def deposit_reminder(golfer, trip)
+  def deposit_reminder(golfer, trip, stage = 1)
     assign_trip_context(golfer, trip)
     load_deposit
-    mail(to: @golfer.email, subject: "Deposit due #{@due_date.strftime('%B %-d')} for #{@trip.name}")
+    @stage = stage
+    meta = DEPOSIT_REMINDER_STAGES.fetch(stage, DEPOSIT_REMINDER_STAGES[1])
+    @reminder_emoji = meta[:emoji]
+    @reminder_heading = meta[:heading]
+    mail(to: @golfer.email, subject: meta[:subject].call(@trip))
   end
 
   # On the deposit deadline itself, to golfers who still haven't met it.

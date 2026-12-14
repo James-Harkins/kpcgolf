@@ -345,19 +345,31 @@ class Trip < ApplicationRecord
     ENV.fetch("DEPOSIT_REMINDER_LEAD_DAYS", 7).to_i
   end
 
+  # Days before the deposit due date to send each staged reminder, keyed lead => stage.
+  # Stage 1 uses the configurable lead (12 in prod -> Dec 20 for a Jan 1 deadline); stages 2
+  # and 3 are a fixed week-of (Dec 27) and day-before (Dec 31) nudge. The staged copy is
+  # holiday-themed (see GolferMailer::DEPOSIT_REMINDER_STAGES).
+  def deposit_reminder_schedule
+    { self.class.deposit_reminder_lead_days => 1, 5 => 2, 1 => 3 }
+  end
+
   def dispatch_deposit_reminders(today: Date.current)
     return unless unlocked?("email_automation")
     return unless deposits_enabled?
     return unless deposit_due_date
 
-    mailer_method =
-      if today == deposit_due_date - self.class.deposit_reminder_lead_days.days then "deposit_reminder"
-      elsif today == deposit_due_date then "deposit_final_call"
-      end
-    return unless mailer_method
+    days_until = (deposit_due_date - today).to_i
+    if (stage = deposit_reminder_schedule[days_until])
+      enqueue_deposit_mail("deposit_reminder", stage)
+    elsif today == deposit_due_date
+      enqueue_deposit_mail("deposit_final_call")
+    end
+  end
 
+  # Fan a deposit mail out to the default golfers who still haven't met their 50% deposit.
+  def enqueue_deposit_mail(mailer_method, *args)
     ids = default_golfer_trips.includes(:payments).reject(&:deposit_met?).map(&:golfer_id)
-    BulkMailJob.perform_later(mailer_method, ids, self) if ids.any?
+    BulkMailJob.perform_later(mailer_method, ids, self, *args) if ids.any?
   end
 
   # The weekly bed-availability blast to unregistered golfers plus a count report to the

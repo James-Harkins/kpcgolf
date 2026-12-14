@@ -80,12 +80,33 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_match "@paulie", body
   end
 
-  test "deposit_reminder shows the deposit figures and due date" do
+  test "deposit_reminder stage 1 shows the deposit figures and the Christmas greeting" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     mail = GolferMailer.deposit_reminder(@golfer, @trip)
-    assert_equal "Deposit due May 1 for Myrtle 2026", mail.subject
+    assert_equal "Deposit time for Myrtle 2026", mail.subject
     body = mail.body.encoded
     assert_match "$90", body # 50% of 180
+    assert_match "Merry Christmas", body
+  end
+
+  test "deposit_reminder stages 2 and 3 carry their own subjects and greetings" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    week = GolferMailer.deposit_reminder(@golfer, @trip, 2)
+    assert_equal "One week left on your Myrtle 2026 deposit", week.subject
+    assert_match "hope you had an excellent Christmas", week.body.encoded
+
+    eve = GolferMailer.deposit_reminder(@golfer, @trip, 3)
+    assert_equal "Last day before the Myrtle 2026 deposit deadline", eve.subject
+    assert_match "Happy New Year", eve.body.encoded
+  end
+
+  test "deposit_final_call body is just the youtube link, no figures" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    mail = GolferMailer.deposit_final_call(@golfer, @trip)
+    assert_equal "Deposit due today for Myrtle 2026", mail.subject
+    text = mail.text_part.body.decoded
+    assert_match "youtube.com/watch?v=3XGAmPRxV48", text
+    assert_no_match(/Still owed/, mail.html_part.body.decoded)
   end
 
   test "bed_availability carries a register link and a per-golfer opt-out link" do

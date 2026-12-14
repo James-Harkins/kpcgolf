@@ -55,9 +55,26 @@ class ReminderDispatchTest < ActiveSupport::TestCase
 
   test "deposit reminder one week before the deadline hits only default golfers who haven't met it" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
-    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 24))
+    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 24)) # stage 1: lead (7) days out
     # @paid met the deposit (balance 0), @unpaid has not; @owner is committee, excluded.
     assert_equal [ @unpaid.id ], recipients_for("deposit_reminder")
+    assert_equal 1, jobs_for("deposit_reminder").first[:args].last # stage passed through
+  end
+
+  test "staged deposit reminders fire at the week-of and day-before leads" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+
+    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 26)) # 5 days out: stage 2
+    assert_equal [ @unpaid.id ], recipients_for("deposit_reminder")
+    assert_equal 2, jobs_for("deposit_reminder").first[:args].last
+
+    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 30)) # 1 day out: stage 3
+    assert_equal 3, jobs_for("deposit_reminder").last[:args].last
+  end
+
+  test "deposit reminders stay silent on an off-schedule day" do
+    @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
+    assert_no_enqueued_jobs { @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 20)) }
   end
 
   test "deposit final call fires on the deadline day" do
