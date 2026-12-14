@@ -2,11 +2,11 @@
 
 <% case @stage %>
 <% when 2 %>
-Hey <%= @golfer.email_name %>, hope you had an excellent Christmas. Your 50% deposit for <%= @trip.name %> is due <%= @due_date.strftime("%B %-d") %>, about a week out. Beds are awarded by who pays earliest, so getting in ahead of the deadline keeps you high in line.
+Hey <%= @golfer.email_name %>, Merry Christmas. Your 50% deposit for <%= @trip.name %> is due <%= @due_date.strftime("%B %-d") %>, ten days out. Beds are awarded by who pays earliest, so getting in ahead of the deadline keeps you high in line.
 <% when 3 %>
 Hey <%= @golfer.email_name %>, Happy New Year. Time to pony up. The 50% deposit for <%= @trip.name %> is due tomorrow, <%= @due_date.strftime("%B %-d") %>. Deposits in by the deadline hold your bed priority; anything later drops you a tier. Send it today or tomorrow to keep your spot locked.
 <% else %>
-Hey <%= @golfer.email_name %>, Merry Christmas. It's time to get your 50% deposit in for <%= @trip.name %>. The deadline is <%= @due_date.strftime("%B %-d") %>, and paying early locks in your bed priority; the earlier you pay, the better your digs. Here's where you stand:
+Hey <%= @golfer.email_name %>, it's time to get your 50% deposit in for <%= @trip.name %>. The deadline is <%= @due_date.strftime("%B %-d") %>, and paying early locks in your bed priority; the earlier you pay, the better your digs. Here's where you stand:
 <% end %>
 
 Deposit: <%= money(@deposit_amount) %>

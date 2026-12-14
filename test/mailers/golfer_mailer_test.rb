@@ -80,20 +80,21 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_match "@paulie", body
   end
 
-  test "deposit_reminder stage 1 shows the deposit figures and the Christmas greeting" do
+  test "deposit_reminder stage 1 shows the deposit figures and carries no holiday greeting" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     mail = GolferMailer.deposit_reminder(@golfer, @trip)
     assert_equal "Deposit time for Myrtle 2026", mail.subject
     body = mail.body.encoded
     assert_match "$90", body # 50% of 180
-    assert_match "Merry Christmas", body
+    assert_match "it's time to get your 50% deposit in", body
+    assert_no_match(/Merry Christmas/, body)
   end
 
   test "deposit_reminder stages 2 and 3 carry their own subjects and greetings" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
     week = GolferMailer.deposit_reminder(@golfer, @trip, 2)
-    assert_equal "One week left on your Myrtle 2026 deposit", week.subject
-    assert_match "hope you had an excellent Christmas", week.body.encoded
+    assert_equal "Ten days left on your Myrtle 2026 deposit", week.subject
+    assert_match "Merry Christmas", week.body.encoded
 
     eve = GolferMailer.deposit_reminder(@golfer, @trip, 3)
     assert_equal "Last day before the Myrtle 2026 deposit deadline", eve.subject

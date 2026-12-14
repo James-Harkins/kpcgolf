@@ -7,8 +7,8 @@ class GolferMailer < ApplicationMailer
   DEPOSIT_REMINDER_STAGES = {
     1 => { emoji: "💸", heading: "Deposit season is open",
            subject: ->(trip) { "Deposit time for #{trip.name}" } },
-    2 => { emoji: "⏳", heading: "One week to the deposit deadline",
-           subject: ->(trip) { "One week left on your #{trip.name} deposit" } },
+    2 => { emoji: "⏳", heading: "Ten days to the deposit deadline",
+           subject: ->(trip) { "Ten days left on your #{trip.name} deposit" } },
     3 => { emoji: "⏰", heading: "Deposit deadline is tomorrow",
            subject: ->(trip) { "Last day before the #{trip.name} deposit deadline" } }
   }.freeze

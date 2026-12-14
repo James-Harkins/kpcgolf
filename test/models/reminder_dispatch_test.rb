@@ -53,18 +53,18 @@ class ReminderDispatchTest < ActiveSupport::TestCase
 
   # --- Deposit reminders ---
 
-  test "deposit reminder one week before the deadline hits only default golfers who haven't met it" do
+  test "the first staged deposit reminder hits only default golfers who haven't met it" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
-    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 24)) # stage 1: lead (7) days out
+    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 14)) # stage 1: 17 days out
     # @paid met the deposit (balance 0), @unpaid has not; @owner is committee, excluded.
     assert_equal [ @unpaid.id ], recipients_for("deposit_reminder")
     assert_equal 1, jobs_for("deposit_reminder").first[:args].last # stage passed through
   end
 
-  test "staged deposit reminders fire at the week-of and day-before leads" do
+  test "staged deposit reminders fire at each lead before the deadline" do
     @trip.update!(deposit_due_date: Date.new(2026, 5, 1))
 
-    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 26)) # 5 days out: stage 2
+    @trip.dispatch_deposit_reminders(today: Date.new(2026, 4, 21)) # 10 days out: stage 2
     assert_equal [ @unpaid.id ], recipients_for("deposit_reminder")
     assert_equal 2, jobs_for("deposit_reminder").first[:args].last
 
@@ -111,6 +111,13 @@ class ReminderDispatchTest < ActiveSupport::TestCase
   test "bed availability no-ops once the trip has started" do
     @trip.houses.create!(name: "Main").bedrooms.create!(name: "Room 1").beds.create!(capacity: 2, rank: 1)
     @trip.update!(starts_on: Date.current - 1)
+    assert_no_enqueued_jobs { @trip.dispatch_bed_availability }
+  end
+
+  test "bed availability stops once the deposit deadline has passed" do
+    @trip.houses.create!(name: "Main").bedrooms.create!(name: "Room 1").beds.create!(capacity: 2, rank: 1)
+    make_golfer("bobby", :default) # an unregistered golfer who would otherwise be nudged
+    @trip.update!(starts_on: Date.current + 30, deposit_due_date: Date.current - 1)
     assert_no_enqueued_jobs { @trip.dispatch_bed_availability }
   end
 

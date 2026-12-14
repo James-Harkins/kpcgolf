@@ -3,11 +3,11 @@
 <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
   <% case @stage %>
   <% when 2 %>
-    Hey <strong><%= @golfer.email_name %></strong>, hope you had an excellent Christmas. Your 50% deposit for <strong><%= @trip.name %></strong> is due <strong><%= @due_date.strftime("%B %-d") %></strong>, about a week out. Beds are awarded by who pays earliest, so getting in ahead of the deadline keeps you high in line.
+    Hey <strong><%= @golfer.email_name %></strong>, Merry Christmas. Your 50% deposit for <strong><%= @trip.name %></strong> is due <strong><%= @due_date.strftime("%B %-d") %></strong>, ten days out. Beds are awarded by who pays earliest, so getting in ahead of the deadline keeps you high in line.
   <% when 3 %>
     Hey <strong><%= @golfer.email_name %></strong>, Happy New Year. Time to pony up. The 50% deposit for <strong><%= @trip.name %></strong> is due <strong>tomorrow, <%= @due_date.strftime("%B %-d") %></strong>. Deposits in by the deadline hold your bed priority; anything later drops you a tier. Send it today or tomorrow to keep your spot locked.
   <% else %>
-    Hey <strong><%= @golfer.email_name %></strong>, Merry Christmas. It's time to get your 50% deposit in for <strong><%= @trip.name %></strong>. The deadline is <strong><%= @due_date.strftime("%B %-d") %></strong>, and paying early locks in your bed priority; the earlier you pay, the better your digs. Here's where you stand:
+    Hey <strong><%= @golfer.email_name %></strong>, it's time to get your 50% deposit in for <strong><%= @trip.name %></strong>. The deadline is <strong><%= @due_date.strftime("%B %-d") %></strong>, and paying early locks in your bed priority; the earlier you pay, the better your digs. Here's where you stand:
   <% end %>
 </p>
 

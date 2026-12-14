@@ -298,6 +298,8 @@ class Trip < ApplicationRecord
   def bed_availability_emailable?
     return false if completed?
     return false if starts_on.present? && starts_on <= Date.current
+    # Bed priority locks at the deposit deadline, so stop nudging unregistered golfers past it.
+    return false if deposit_due_date.present? && Date.current > deposit_due_date
     return false unless registration_open?
     return false if total_bed_spots.zero?
 
@@ -338,19 +340,17 @@ class Trip < ApplicationRecord
     end
   end
 
-  # DEPOSIT_REMINDER_LEAD_DAYS (default 7) before the deposit deadline: a reminder to default
-  # golfers who haven't met their 50% deposit. On the deadline itself: a last-day final call.
-  # No-op otherwise.
+  # A reminder lead still used by tests to place a deposit due date comfortably in the future.
   def self.deposit_reminder_lead_days
     ENV.fetch("DEPOSIT_REMINDER_LEAD_DAYS", 7).to_i
   end
 
-  # Days before the deposit due date to send each staged reminder, keyed lead => stage.
-  # Stage 1 uses the configurable lead (12 in prod -> Dec 20 for a Jan 1 deadline); stages 2
-  # and 3 are a fixed week-of (Dec 27) and day-before (Dec 31) nudge. The staged copy is
-  # holiday-themed (see GolferMailer::DEPOSIT_REMINDER_STAGES).
+  # Days before the deposit due date to send each staged reminder, keyed lead => stage. For a
+  # Jan 1 deadline these land on Dec 15 (stage 1), Dec 22 (stage 2), and Dec 31 (stage 3); the
+  # final call fires on the deadline itself. The staged copy is holiday-themed (see
+  # GolferMailer::DEPOSIT_REMINDER_STAGES).
   def deposit_reminder_schedule
-    { self.class.deposit_reminder_lead_days => 1, 5 => 2, 1 => 3 }
+    { 17 => 1, 10 => 2, 1 => 3 }
   end
 
   def dispatch_deposit_reminders(today: Date.current)
