@@ -1,9 +1,0 @@
-One week out
-
-Hey <%= @golfer.email_name %>, <%= @trip.name %> is a week away and your balance is still open. Please square up before we leave. Here's your itinerary:
-<%= render "itinerary" %>
-<%= render "self_lodging", audience: :golfer %>
-Balance due: <%= money(@golfer_trip.balance) %>
-
-<%= render "pay_instructions" %>
-<%= @club.name %> · powered by KPC

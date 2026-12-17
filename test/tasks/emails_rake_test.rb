@@ -31,9 +31,11 @@ class EmailsRakeTest < ActiveSupport::TestCase
                    club: @club, role: role)
   end
 
-  test "send_reminders delivers the one-month reminders inline, not merely enqueued" do
+  test "send_reminders delivers the one-month reminder inline, not merely enqueued" do
+    # One month out, only the paid-up golfer (@owner) gets the friendly reminder; the unpaid
+    # golfer is handled by the balance cadence, which is idle here (no final payment due date).
     travel_to Date.new(2026, 5, 1) do
-      assert_difference -> { ActionMailer::Base.deliveries.size }, 2 do
+      assert_difference -> { ActionMailer::Base.deliveries.size }, 1 do
         Rake::Task["emails:send_reminders"].invoke
       end
     end

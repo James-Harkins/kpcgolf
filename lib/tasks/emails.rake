@@ -7,6 +7,7 @@ namespace :emails do
       club.active_trips.each do |trip|
         trip.dispatch_trip_reminders(today: today)
         trip.dispatch_deposit_reminders(today: today)
+        trip.dispatch_balance_reminders(today: today)
       end
     end
   end

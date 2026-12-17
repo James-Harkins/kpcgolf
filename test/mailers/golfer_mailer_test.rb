@@ -71,13 +71,31 @@ class GolferMailerTest < ActionMailer::TestCase
     assert_match "your trip treasurer", mail.body.encoded
   end
 
-  test "trip_reminder_unpaid shows the itinerary and the balance due" do
-    mail = GolferMailer.trip_reminder_unpaid(@golfer, @trip)
+  test "balance_reminder stage 1 shows the balance figures and pay instructions" do
+    @trip.update!(balance_due_date: Date.new(2026, 5, 15))
+    mail = GolferMailer.balance_reminder(@golfer, @trip, 1)
     assert_equal [ "tony@example.com" ], mail.to
-    assert_equal "One month out (balance due): Myrtle 2026", mail.subject
+    assert_equal "Your Myrtle 2026 balance", mail.subject
     body = mail.body.encoded
-    assert_match "$180", body
-    assert_match "@paulie", body
+    assert_match "$180", body        # the balance due
+    assert_match "two months out", body
+    assert_match "@paulie", body     # the treasurer pay instructions
+  end
+
+  test "balance_reminder stages carry their own subjects" do
+    @trip.update!(balance_due_date: Date.new(2026, 5, 15))
+    assert_equal "Myrtle 2026 is about six weeks away", GolferMailer.balance_reminder(@golfer, @trip, 2).subject
+    assert_match "Friendly reminder", GolferMailer.balance_reminder(@golfer, @trip, 2).body.encoded
+    assert_equal "One week until your Myrtle 2026 balance is due", GolferMailer.balance_reminder(@golfer, @trip, 3).subject
+    assert_equal "Your Myrtle 2026 balance is due tomorrow", GolferMailer.balance_reminder(@golfer, @trip, 4).subject
+  end
+
+  test "balance_reminder stage 5 is just the youtube link, no figures" do
+    @trip.update!(balance_due_date: Date.new(2026, 5, 15))
+    mail = GolferMailer.balance_reminder(@golfer, @trip, 5)
+    assert_equal "Your Myrtle 2026 balance is due today", mail.subject
+    assert_match "youtube.com/watch?v=3XGAmPRxV48", mail.text_part.body.decoded
+    assert_no_match(/Balance due/, mail.html_part.body.decoded)
   end
 
   test "deposit_reminder stage 1 shows the deposit figures and carries no holiday greeting" do
@@ -152,12 +170,6 @@ class GolferMailerTest < ActionMailer::TestCase
     body = mail.html_part.body.decoded
     assert_match "is arranging his own lodging", body
     assert_match "Selfie", body
-  end
-
-  test "trip_reminder_unpaid repeats the self-lodging warning" do
-    gt = self_lodging_gt
-    mail = GolferMailer.trip_reminder_unpaid(gt.golfer, @trip)
-    assert_match "arrange your own lodging", mail.text_part.body.decoded
   end
 
   test "trip_signup has no lodging warning when the golfer has a bed" do

@@ -35,20 +35,45 @@ class ReminderDispatchTest < ActiveSupport::TestCase
 
   # --- Pre-trip reminders (one month out) ---
 
-  test "one month out enqueues paid and unpaid reminders split by balance" do
+  test "one month out sends the friendly reminder only to paid-up golfers" do
     @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 1))
-    assert_equal [ @unpaid.id ], recipients_for("trip_reminder_unpaid")
     assert_equal [ @owner.id, @paid.id ].sort, recipients_for("trip_reminder_paid").sort
+    assert_empty jobs_for("trip_reminder_unpaid") # unpaid golfers are chased by the balance cadence
   end
 
   test "trip reminders no-op on an off date" do
     assert_no_enqueued_jobs { @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 15)) }
   end
 
-  test "one week out sends the final notice to unpaid balances only" do
-    @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 25))
-    assert_equal [ @unpaid.id ], recipients_for("balance_final_notice")
-    assert_empty jobs_for("trip_reminder_paid")
+  # --- Balance reminders (unpaid cadence, keyed to the final payment due date) ---
+
+  test "the balance cadence fires its five stages and only reaches golfers who still owe" do
+    # starts_on 2026-06-01; due 2026-05-15. Stages: trip-2mo, trip-45d, due-7, due-1, due.
+    @trip.update!(balance_due_date: Date.new(2026, 5, 15))
+    {
+      Date.new(2026, 4,  1) => 1, # 2 months before the trip
+      Date.new(2026, 4, 17) => 2, # 45 days before the trip
+      Date.new(2026, 5,  8) => 3, # 7 days before the due date
+      Date.new(2026, 5, 14) => 4, # 1 day before the due date
+      Date.new(2026, 5, 15) => 5  # the due date
+    }.each do |day, stage|
+      clear_enqueued_jobs
+      @trip.dispatch_balance_reminders(today: day)
+      assert_equal [ @unpaid.id ], recipients_for("balance_reminder"), "stage #{stage} recipients"
+      assert_equal stage, jobs_for("balance_reminder").first[:args].last, "stage number on #{day}"
+    end
+  end
+
+  test "balance reminders no-op without a due date or on an off day" do
+    assert_no_enqueued_jobs { @trip.dispatch_balance_reminders(today: Date.new(2026, 5, 15)) }
+    @trip.update!(balance_due_date: Date.new(2026, 5, 15))
+    assert_no_enqueued_jobs { @trip.dispatch_balance_reminders(today: Date.new(2026, 5, 10)) }
+  end
+
+  test "a trip-anchored nudge is suppressed when it would fall on or after the due date" do
+    # Due date earlier than two months before the trip: the 2-months-out nudge must not fire.
+    @trip.update!(balance_due_date: Date.new(2026, 3, 15))
+    assert_no_enqueued_jobs { @trip.dispatch_balance_reminders(today: Date.new(2026, 4, 1)) }
   end
 
   # --- Deposit reminders ---
@@ -144,7 +169,7 @@ class ReminderDispatchTest < ActiveSupport::TestCase
     with_monetization do
       @trip.trip_unlocks.create!(feature: "email_automation")
       @trip.dispatch_trip_reminders(today: Date.new(2026, 5, 1))
-      assert_equal [ @unpaid.id ], recipients_for("trip_reminder_unpaid")
+      assert_equal [ @owner.id, @paid.id ].sort, recipients_for("trip_reminder_paid").sort
     end
   end
 

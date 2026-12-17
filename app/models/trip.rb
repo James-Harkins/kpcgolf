@@ -322,22 +322,44 @@ class Trip < ApplicationRecord
   # honor the paywall per trip. While monetization is off, unlocked? is always true and the
   # dispatch runs exactly as before. (The manual club broadcast stays free; it's club-level.)
 
-  # One month out: a reminder to every registered golfer (paid or unpaid variant).
-  # One week out: a final balance notice to anyone who still owes. No-op otherwise.
+  # One month out: a friendly "see you soon" to golfers who are paid in full. Unpaid golfers
+  # are chased by the balance-reminder cadence instead (dispatch_balance_reminders). No-op otherwise.
   def dispatch_trip_reminders(today: Date.current)
     return unless unlocked?("email_automation")
     return unless starts_on
+    return unless today == starts_on - 1.month
 
-    if today == starts_on - 1.month
-      gts = golfer_trips.to_a
-      paid_ids   = gts.select { |gt| gt.balance.zero? }.map(&:golfer_id)
-      unpaid_ids = gts.reject { |gt| gt.balance.zero? }.map(&:golfer_id)
-      BulkMailJob.perform_later("trip_reminder_paid", paid_ids, self) if paid_ids.any?
-      BulkMailJob.perform_later("trip_reminder_unpaid", unpaid_ids, self) if unpaid_ids.any?
-    elsif today == starts_on - 1.week
-      unpaid_ids = golfer_trips.where("balance > 0").pluck(:golfer_id)
-      BulkMailJob.perform_later("balance_final_notice", unpaid_ids, self) if unpaid_ids.any?
+    paid_ids = golfer_trips.where(balance: 0).pluck(:golfer_id)
+    BulkMailJob.perform_later("trip_reminder_paid", paid_ids, self) if paid_ids.any?
+  end
+
+  # The unpaid-balance cadence, keyed to the trip's final payment due date. Two gentle nudges
+  # anchored to the trip (2 months and 45 days out), then three tied to the due date (7 days
+  # before, 1 day before, and the day itself). The trip-anchored nudges are suppressed if they
+  # would land on or after the due date, so an early due date can't fire them past the deadline.
+  # Recipients are everyone who still owes; paying drops a golfer off the next send. No-op
+  # without a due date, or on any off-schedule day.
+  def dispatch_balance_reminders(today: Date.current)
+    return unless unlocked?("email_automation")
+    return unless balance_due_date
+
+    stage = balance_reminder_stage(today)
+    return unless stage
+
+    ids = golfer_trips.where("balance > 0").pluck(:golfer_id)
+    BulkMailJob.perform_later("balance_reminder", ids, self, stage) if ids.any?
+  end
+
+  def balance_reminder_stage(today)
+    if starts_on
+      return 1 if today == starts_on - 2.months && starts_on - 2.months < balance_due_date
+      return 2 if today == starts_on - 45.days && starts_on - 45.days < balance_due_date
     end
+    return 3 if today == balance_due_date - 7.days
+    return 4 if today == balance_due_date - 1.day
+    return 5 if today == balance_due_date
+
+    nil
   end
 
   # A reminder lead still used by tests to place a deposit due date comfortably in the future.

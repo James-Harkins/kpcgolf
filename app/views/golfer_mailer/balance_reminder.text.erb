@@ -1,0 +1,23 @@
+<%= @reminder_heading %>
+
+<% if @stage == 5 %>
+https://www.youtube.com/watch?v=3XGAmPRxV48&t=14s
+<% else %>
+<% case @stage %>
+<% when 2 %>
+Hey <%= @golfer.email_name %>, <%= @trip.name %> is about six weeks out. Friendly reminder that your full balance is due by <%= @due_date.strftime("%B %-d") %>. Here's where you stand.
+<% when 3 %>
+Hey <%= @golfer.email_name %>, your <%= @trip.name %> balance is due in a week, by <%= @due_date.strftime("%B %-d") %>. If you haven't settled up yet, now's the time.
+<% when 4 %>
+Hey <%= @golfer.email_name %>, heads-up that your <%= @trip.name %> balance is due tomorrow, <%= @due_date.strftime("%B %-d") %>. Please get it in to stay square for the trip.
+<% else %>
+Hey <%= @golfer.email_name %>, <%= @trip.name %> is about two months out. No rush yet, but here's your balance and when it's due so there are no surprises down the line. The full amount is due by <%= @due_date.strftime("%B %-d") %>.
+<% end %>
+
+Trip cost: <%= money(@cost) %>
+Paid so far: <%= money(@paid_so_far) %>
+Balance due: <%= money(@balance_due) %>
+
+<%= render "pay_instructions" %>
+<% end %>
+<%= @club.name %> · powered by KPC

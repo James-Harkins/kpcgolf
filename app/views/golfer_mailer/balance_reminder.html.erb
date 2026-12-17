@@ -1,0 +1,39 @@
+<%= render "card_top", emoji: @reminder_emoji, heading: @reminder_heading, subheading: @trip.name %>
+
+<% if @stage == 5 %>
+  <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+    <a href="https://www.youtube.com/watch?v=3XGAmPRxV48&amp;t=14s" style="color:#047857;">https://www.youtube.com/watch?v=3XGAmPRxV48&amp;t=14s</a>
+  </p>
+<% else %>
+  <p style="color:#333333; font-size:16px; margin:0 0 24px; line-height:1.5;">
+    <% case @stage %>
+    <% when 2 %>
+      Hey <strong><%= @golfer.email_name %></strong>, <%= @trip.name %> is about six weeks out. Friendly reminder that your full balance is due by <strong><%= @due_date.strftime("%B %-d") %></strong>. Here's where you stand.
+    <% when 3 %>
+      Hey <strong><%= @golfer.email_name %></strong>, your <%= @trip.name %> balance is due in a week, by <strong><%= @due_date.strftime("%B %-d") %></strong>. If you haven't settled up yet, now's the time.
+    <% when 4 %>
+      Hey <strong><%= @golfer.email_name %></strong>, heads-up that your <%= @trip.name %> balance is due tomorrow, <strong><%= @due_date.strftime("%B %-d") %></strong>. Please get it in to stay square for the trip.
+    <% else %>
+      Hey <strong><%= @golfer.email_name %></strong>, <%= @trip.name %> is about two months out. No rush yet, but here's your balance and when it's due so there are no surprises down the line. The full amount is due by <strong><%= @due_date.strftime("%B %-d") %></strong>.
+    <% end %>
+  </p>
+
+  <table width="100%" cellpadding="0" cellspacing="0" border="0" style="margin-bottom:24px;">
+    <tr style="background-color:#f0fdf4;">
+      <td style="padding:10px 12px; color:#777777; font-size:14px; width:140px; border-bottom:1px solid #e8e8e8;">Trip cost</td>
+      <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= money(@cost) %></td>
+    </tr>
+    <tr>
+      <td style="padding:10px 12px; color:#777777; font-size:14px; border-bottom:1px solid #e8e8e8;">Paid so far</td>
+      <td style="padding:10px 12px; color:#333333; font-size:15px; text-align:right; border-bottom:1px solid #e8e8e8;"><%= money(@paid_so_far) %></td>
+    </tr>
+    <tr style="background-color:#f0fdf4;">
+      <td style="padding:10px 12px; color:#777777; font-size:14px; border-bottom:1px solid #e8e8e8;">Balance due</td>
+      <td style="padding:10px 12px; color:#333333; font-size:15px; font-weight:bold; text-align:right; border-bottom:1px solid #e8e8e8;"><%= money(@balance_due) %></td>
+    </tr>
+  </table>
+
+  <%= render "pay_instructions" %>
+<% end %>
+
+<%= render "card_bottom" %>

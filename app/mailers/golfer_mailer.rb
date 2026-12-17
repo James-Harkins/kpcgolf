@@ -13,6 +13,22 @@ class GolferMailer < ApplicationMailer
            subject: ->(trip) { "Last day before the #{trip.name} deposit deadline" } }
   }.freeze
 
+  # Staged unpaid-balance reminder copy (header emoji/heading + subject) keyed by stage. The
+  # body paragraph for each stage lives in balance_reminder.html/text.erb; stage 5 is a bare
+  # send-off. Stages fire from Trip#balance_reminder_stage.
+  BALANCE_REMINDER_STAGES = {
+    1 => { emoji: "🏌️", heading: "Looking ahead",
+           subject: ->(trip) { "Your #{trip.name} balance" } },
+    2 => { emoji: "⛳", heading: "Six weeks to go",
+           subject: ->(trip) { "#{trip.name} is about six weeks away" } },
+    3 => { emoji: "⏳", heading: "One week to the deadline",
+           subject: ->(trip) { "One week until your #{trip.name} balance is due" } },
+    4 => { emoji: "⏰", heading: "Due tomorrow",
+           subject: ->(trip) { "Your #{trip.name} balance is due tomorrow" } },
+    5 => { emoji: "🚨", heading: "Due today",
+           subject: ->(trip) { "Your #{trip.name} balance is due today" } }
+  }.freeze
+
   # Sent to a golfer when they register for a trip.
   def trip_signup(golfer_trip)
     assign_context(golfer_trip)
@@ -89,18 +105,17 @@ class GolferMailer < ApplicationMailer
     mail(to: @golfer.email, subject: "One month out: #{@trip.name}")
   end
 
-  # One month out, to golfers who still owe a balance.
-  def trip_reminder_unpaid(golfer, trip)
+  # The staged unpaid-balance cadence, keyed to the trip's final payment due date (see
+  # Trip#dispatch_balance_reminders). Stage drives the subject, header, and body copy; the
+  # final stage (5, the due date itself) is a bare send-off.
+  def balance_reminder(golfer, trip, stage = 1)
     assign_trip_context(golfer, trip)
-    load_itinerary
-    mail(to: @golfer.email, subject: "One month out (balance due): #{@trip.name}")
-  end
-
-  # One week out, to golfers who still owe a balance.
-  def balance_final_notice(golfer, trip)
-    assign_trip_context(golfer, trip)
-    load_itinerary
-    mail(to: @golfer.email, subject: "One week out, balance due: #{@trip.name}")
+    load_balance
+    @stage = stage
+    meta = BALANCE_REMINDER_STAGES.fetch(stage, BALANCE_REMINDER_STAGES[1])
+    @reminder_emoji = meta[:emoji]
+    @reminder_heading = meta[:heading]
+    mail(to: @golfer.email, subject: meta[:subject].call(@trip))
   end
 
   # One week before the deposit deadline, to golfers who haven't met their deposit.
@@ -183,6 +198,13 @@ class GolferMailer < ApplicationMailer
     @paid_so_far       = @golfer_trip.total_paid
     @deposit_remaining = [ @deposit_amount - @paid_so_far, 0 ].max
     @due_date          = @trip.deposit_due_date
+  end
+
+  def load_balance
+    @cost        = @golfer_trip.cost
+    @paid_so_far = @golfer_trip.total_paid
+    @balance_due = @golfer_trip.balance
+    @due_date    = @trip.balance_due_date
   end
 
   def assign_context(golfer_trip)
