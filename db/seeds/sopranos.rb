@@ -225,6 +225,16 @@ def seed_expenses(trip, committee, revenue)
   end
 end
 
+# Upcoming (not-yet-happened) trips have only early money out the door: a house deposit and a
+# tee-time hold fronted by the committee, not the full house + dinners of a finished trip.
+def seed_early_expenses(trip, committee)
+  treasurer = trip.club.treasurer || committee.find(&:owner?) || committee.first
+  other = committee.find { |g| g != treasurer } || treasurer
+  deposit = (trip.total_projected_revenue * 0.25).round
+  trip.expenses.create!(golfer: treasurer, description: "House rental deposit", amount: deposit) if deposit.positive?
+  trip.expenses.create!(golfer: other, description: "Tee-time deposits", amount: 300)
+end
+
 def run_tournament(trip, golfers, rounds)
   non_tournament = rounds.reject(&:is_tournament_round)
   golfers.each do |golfer|
@@ -408,23 +418,22 @@ def build_xxvi_houses(trip)
   4.times { |i| over.bedrooms.create!(name: "Cottage Bedroom #{i + 2}").beds.create!(description: "Two queens", capacity: 2, rank: i + 9) }
 end
 
-# A few real course photos (from public/) for the trip gallery and career pages, by different
-# golfers so the "uploaded by" attribution varies. Dev-only; attaches via Active Storage disk.
-def seed_trip_photos(trip, committee, registered)
-  specs = [
-    [ registered[0], "course_1.jpg", "Sunrise on the first tee" ],
-    [ registered[4], "course_2.jpg", "Back nine at Red Wing Lake" ],
-    [ committee[0],  "course_3.jpg", "The whole crew at Honey Bee" ],
-    [ registered[1], "course_4.jpg", "Closing day, Virginia Beach National" ]
-  ]
-  specs.each do |golfer, file, caption|
-    path = Rails.root.join("public", file)
-    next unless golfer && File.exist?(path)
+# Sopranos golf stills (dropped into public/ by James) for the trip gallery and career pages,
+# attributed to golfers who are actually in each shot so the "uploaded by" line varies.
+# Dev-only; attaches via Active Storage disk. Content type is sniffed, so swapping formats is fine.
+def attach_trip_photo(trip, golfer, file, caption)
+  path = Rails.root.join("public", file)
+  return unless golfer && File.exist?(path) # graceful no-op if the still isn't on this machine
 
-    photo = trip.trip_photos.new(golfer: golfer, caption: caption)
-    photo.image.attach(io: File.open(path), filename: file, content_type: "image/jpeg")
-    photo.save!
-  end
+  photo = trip.trip_photos.new(golfer: golfer, caption: caption)
+  photo.image.attach(io: File.open(path), filename: file, content_type: Marcel::MimeType.for(path))
+  photo.save!
+end
+
+def seed_trip_photos(trip, committee, registered)
+  attach_trip_photo(trip, registered[0], "tony big hitter.webp",                   "Big Tony lets one fly off the first tee")
+  attach_trip_photo(trip, registered[2], "tony and furio bump into a friend.webp", "Tony and Furio run into an old friend at the turn")
+  attach_trip_photo(trip, committee[1],  "tony sil mikey junior.webp",             "The crew out at Honey Bee")
 end
 
 def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
@@ -545,7 +554,7 @@ soldiers = NORTH_SOLDIERS.map { |full, nick, local| make_golfer(north, full, nic
 showcase = build_active_trip(north, "Scottsdale 2027", Date.new(2027, 5, 10),
                              [ "TPC Scottsdale", "Troon North" ], [ tony, paulie, silvio, christopher ], soldiers.first(12),
                              a_la_carte_rounds: 2) # opening two rounds are pay-at-the-course
-seed_expenses(showcase, [ tony, paulie, silvio, christopher ], showcase.total_projected_revenue) # committee expenses for the Expenses tab
+seed_early_expenses(showcase, [ tony, paulie, silvio, christopher ]) # early deposits only (upcoming trip)
 pay_by_card(soldiers[3].golfer_trips.find_by(trip: showcase), 600) # a card payment -> auto card-fee expense + Pay-by-card UI
 # Discount a golfer who is NOT paid in full (soldiers[7] = deposit only), so the discount
 # doesn't leave them overpaid and the finances summary still reconciles.
@@ -557,7 +566,7 @@ purchase_unlock(showcase, :tournament, by: silvio)                 # purchased (
 
 # Beds-work active trip: UNASSIGNED beds, a full first night, reminder-aligned dates.
 lake = build_beds_work_trip(north, "Lake George 2027", [ "Lake George National", "Sagamore Golf" ], soldiers.first(8), tony)
-seed_expenses(lake, [ tony, paulie, silvio, christopher ], lake.total_projected_revenue) # committee expenses for the Expenses tab
+seed_early_expenses(lake, [ tony, paulie, silvio, christopher ]) # early deposits only (upcoming trip)
 BedAlertOptOut.create!(golfer: soldiers[8], trip: lake) # an unregistered soldier who opted out of bed-availability mail
 
 # KPC XXVI centerpiece (the demo tour's star): completed + settled, every feature populated.
@@ -593,6 +602,7 @@ ny_soldiers = NY_SOLDIERS.map { |full, nick, local| make_golfer(newyork, full, n
 ny_history = build_completed_trip(newyork, "Hilton Head 2024", Date.new(2024, 5, 20),
                                   [ "Harbour Town Golf Links", "Palmetto Dunes" ], [ carmine, johnny, phil ] + ny_soldiers.first(6))
 comp_unlocks(ny_history, %w[tournament history], carmine) # a different unlock mix than North Jersey
+attach_trip_photo(ny_history, johnny, "johnny sack tees off.jpg", "Johnny Sack tees off at Harbour Town")
 
 # Pebble Beach ships with the first-night-free incentive OFF, so full-timers pay every night
 # (contrast with North Jersey's trips, which keep it on).
@@ -633,6 +643,10 @@ build_draft_trip(juniors, "Pinehurst 2028")
 hesh = make_golfer(north, "Hesh Rabkin", "Hesh", "hesh", "dimeo.test", :default)
 add_membership(hesh.account, newyork, :default, "Hesh")
 puts "\nCross-club: #{hesh.email} is in North Jersey and New York"
+
+# Johnny Sack runs New York but is also a (default) member of North Jersey.
+add_membership(johnny.account, north, :default, "Johnny Sack")
+puts "Cross-club: #{johnny.email} is in New York and North Jersey"
 
 # ============================================================================
 # Concierge inquiries (platform concierge list)
