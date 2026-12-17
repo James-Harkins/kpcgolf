@@ -42,7 +42,7 @@
 #   deposit_due_date to today (deposit_final_call), then re-run the rake task.
 #
 # ============================================================================
-# KPC XXVI CENTERPIECE (North Jersey "KPC XXVI", the public demo tour's star trip)
+# VIRGINIA BEACH 2026 CENTERPIECE (North Jersey "Virginia Beach 2026", the demo tour's star trip)
 # ----------------------------------------------------------------------------
 #   A completed + settled Virginia Beach trip that reproduces the real KPC XXVI books to the
 #   dollar, with every feature populated (beds, deposits, tournament, careers, photos). Unlike a
@@ -343,8 +343,15 @@ def build_beds_work_trip(club, name, course_names, registered, owner)
     attend_rounds.each { |round| golfer.golfer_rounds.create!(round: round) }
     cost = golfer.trip_net_total_cost(trip.id)
     golfer_trip.update!(cost: cost, balance: cost)
-    # Pay two in full (trip_reminder_paid); leave the rest owing with no deposit (deposit_reminder).
-    golfer_trip.mark_paid! if idx < 2
+    # Populate the ledger across states: two paid in full (trip_reminder_paid), two deposit-only
+    # (met their 50%), the rest still owing with nothing down so deposit_reminder keeps firing.
+    if idx < 2
+      golfer_trip.mark_paid!
+    elsif idx < 4
+      deposit = golfer_trip.deposit_amount
+      golfer_trip.payments.create!(amount: deposit) if deposit.positive?
+      golfer_trip.recompute_balance!
+    end
   end
 
   comp_unlocks(trip, %w[beds email_automation], owner) # beds reachable + reminders fire under monetization
@@ -354,9 +361,9 @@ def build_beds_work_trip(club, name, course_names, registered, owner)
   trip
 end
 
-# The KPC XXVI centerpiece: a completed, fully-worked Virginia Beach trip reproducing the real
-# books to the dollar, with costs DERIVED from real selections (not forced). The star of the
-# public read-only demo tour.
+# The Virginia Beach 2026 centerpiece: a completed, fully-worked trip reproducing the real
+# KPC XXVI books to the dollar, with costs DERIVED from real selections (not forced). The star of
+# the public read-only demo tour.
 KPC_XXVI_START = Date.new(2026, 4, 18).freeze
 KPC_XXVI_COURSES = [
   "Virginia Beach National Golf Club", "Heron Ridge Golf Club", "Honey Bee Golf Club",
@@ -422,7 +429,7 @@ end
 
 def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
   start = KPC_XXVI_START
-  trip = club.trips.create!(name: "KPC XXVI", starts_on: start, planning_format: "kpc",
+  trip = club.trips.create!(name: "Virginia Beach 2026", starts_on: start, planning_format: "kpc",
                             first_night_free: true, deposit_due_date: start - 21)
 
   courses = KPC_XXVI_COURSES.map { |name| club.courses.find_or_create_by!(name: name) { |c| c.region = "Virginia Beach" } }
@@ -483,7 +490,7 @@ def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
 
   trip.settle!
   trip.complete!
-  puts "  completed: KPC XXVI (derived revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses}, man-nights #{trip.total_man_nights})"
+  puts "  completed: Virginia Beach 2026 (derived revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses}, man-nights #{trip.total_man_nights})"
   trip
 end
 
@@ -530,18 +537,15 @@ NORTH_SOLDIERS = [
 
 soldiers = NORTH_SOLDIERS.map { |full, nick, local| make_golfer(north, full, nick, local, "dimeo.test", :default) }
 
-# Two completed trips: the first keeps history comped (reveals under monetization), the second
-# is left locked so the Previous Trips teaser shows.
-history_trip = build_completed_trip(north, "Atlantic City 2024", Date.new(2024, 6, 3),
-                                    [ "Atlantic City Country Club", "Seaview Bay" ], [ tony, paulie, silvio, christopher ] + soldiers.first(12))
-comp_unlocks(history_trip, %w[beds tournament history email_automation], tony)
-build_completed_trip(north, "Myrtle Beach 2025", Date.new(2025, 6, 2),
-                     [ "TPC Myrtle Beach", "Caledonia Golf & Fish Club" ], [ tony, paulie, silvio, christopher ] + soldiers.first(12))
+# North Jersey's only completed trip is the Virginia Beach 2026 centerpiece below (history comped,
+# so it reveals under monetization). The locked-history Previous Trips teaser is demoed by
+# Junior's Crew (Boca Raton 2024), which has no history unlock.
 
 # Premium showcase active trip (Stripe + paywall centerpiece). NOT the parity trip.
 showcase = build_active_trip(north, "Scottsdale 2027", Date.new(2027, 5, 10),
                              [ "TPC Scottsdale", "Troon North" ], [ tony, paulie, silvio, christopher ], soldiers.first(12),
                              a_la_carte_rounds: 2) # opening two rounds are pay-at-the-course
+seed_expenses(showcase, [ tony, paulie, silvio, christopher ], showcase.total_projected_revenue) # committee expenses for the Expenses tab
 pay_by_card(soldiers[3].golfer_trips.find_by(trip: showcase), 600) # a card payment -> auto card-fee expense + Pay-by-card UI
 # Discount a golfer who is NOT paid in full (soldiers[7] = deposit only), so the discount
 # doesn't leave them overpaid and the finances summary still reconciles.
@@ -553,6 +557,7 @@ purchase_unlock(showcase, :tournament, by: silvio)                 # purchased (
 
 # Beds-work active trip: UNASSIGNED beds, a full first night, reminder-aligned dates.
 lake = build_beds_work_trip(north, "Lake George 2027", [ "Lake George National", "Sagamore Golf" ], soldiers.first(8), tony)
+seed_expenses(lake, [ tony, paulie, silvio, christopher ], lake.total_projected_revenue) # committee expenses for the Expenses tab
 BedAlertOptOut.create!(golfer: soldiers[8], trip: lake) # an unregistered soldier who opted out of bed-availability mail
 
 # KPC XXVI centerpiece (the demo tour's star): completed + settled, every feature populated.
