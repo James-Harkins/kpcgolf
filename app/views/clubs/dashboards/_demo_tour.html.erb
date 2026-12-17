@@ -5,7 +5,7 @@
 <% star = current_club.golfers.where(role: :default).order(:id).first %>
 <% steps = [
      { title: "Welcome to the KPC demo",
-       body: "You're signed in as Tony, who runs the North Jersey crew. This is their real, finished #{trip&.name} trip to Virginia Beach: 22 guys, 7 nights, 6 rounds. Everything here is live sample data and read-only, so click around freely." },
+       body: "You're signed in as Tony, who runs the North Jersey crew. This is his real, finished #{trip&.name} trip to Virginia Beach: 22 guys, 7 nights, 6 rounds. Everything here is live sample data and read-only, so click around freely." },
      { title: "The money, settled",
        body: "KPC tracks every golfer's cost, deposit, and balance, then squares the committee up at the end. The full committee settlement lives on the Previous Trips page.",
        label: "See the settlement →", path: club_previous_trips_path(current_club) },
