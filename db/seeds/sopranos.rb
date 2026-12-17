@@ -5,7 +5,7 @@
 # LOGIN ACCOUNTS (shared password for every account: "longenoughpass1")
 # ----------------------------------------------------------------------------
 #   North Jersey (DiMeo)  boss/owner ... tony@dimeo.test        (also PLATFORM admin -> /platform)
-#     admins ............. paulie@dimeo.test (treasurer), silvio@dimeo.test, christopher@dimeo.test
+#     admins ............. silvio@dimeo.test (treasurer), paulie@dimeo.test, christopher@dimeo.test
 #     18 soldiers ........ bobby@, ralph@, furio@ ... (role default) @dimeo.test
 #   New York (Lupertazzi) boss/owner ... carmine@lupertazzi.test
 #     admins ............. johnny@lupertazzi.test (treasurer), phil@lupertazzi.test
@@ -42,18 +42,22 @@
 #   deposit_due_date to today (deposit_final_call), then re-run the rake task.
 #
 # ============================================================================
-# KPC-2026 SETTLE-UP PARITY (North Jersey "Virginia Beach 2026" active trip)
+# KPC XXVI CENTERPIECE (North Jersey "KPC XXVI", the public demo tour's star trip)
 # ----------------------------------------------------------------------------
-#   This trip is finalized + completed (the Part 5 walkthrough outcome), so it lives on the
-#   Previous Trips page with its committee settlement (history is comped so it shows under
-#   monetization). Reproduces the real KPC 2026 books exactly so the settlement matches prod:
+#   A completed + settled Virginia Beach trip that reproduces the real KPC XXVI books to the
+#   dollar, with every feature populated (beds, deposits, tournament, careers, photos). Unlike a
+#   forced-cost parity trip, each golfer's cost DERIVES from a real night/round selection, so the
+#   finances reconcile if a visitor checks the math. Lives on Previous Trips (history comped so it
+#   shows under monetization).
+#     7 nights @ $120 (first night free) from 4/18/2026; 6 rounds 4/19-4/24 on the five real
+#     courses, the two openers a la carte ($0 on the bill), the last four $75, last three tournament.
 #     Projected revenue $13,460 (18 soldiers)   Total expenses $15,573   Deficit $2,113
-#     fair_share = 2113 / 4 = $528
-#   Expected settle-up (Sopranos name = KPC role):
-#     Tony (owner,  "James") owes $468  ->  pays Silvio
-#     Christopher (admin, "Pat") owes $203  ->  pays Silvio
-#     Paulie (treasurer, "Joe") owes $129  ->  pays Silvio
-#     Silvio (admin, "Tom") is owed $801 (the sole creditor)
+#     fair_share = 2113 / 4 = $528.25
+#   Expected settle-up (everyone reimburses the treasurer):
+#     Tony (owner)        owes $468.25  ->  pays Silvio
+#     Christopher (admin) owes $328.25  ->  pays Silvio
+#     Paulie (admin)      owes $203.25  ->  pays Silvio
+#     Silvio (treasurer)  is owed $999.75 (sole creditor; fronted the house + dinners)
 # ============================================================================
 
 abort("Refusing to run the Sopranos seed in production.") if Rails.env.production?
@@ -66,7 +70,7 @@ puts "Wiping existing data..."
 # which otherwise aborts the cascade when a club's sole owner is removed and leaves the boss
 # accounts behind. Child to parent so every foreign key stays satisfied. Dev-only hard reset.
 [ Payment, GolferNight, GolferRound, TournamentAssignment, TournamentMatchupResult, Expense,
-  BedAlertOptOut, TripUnlock, ClubUnlock, GolferTrip, Bed, Bedroom, House, Night, Round,
+  BedAlertOptOut, TripUnlock, ClubUnlock, TripPhoto, GolferTrip, Bed, Bedroom, House, Night, Round,
   TripFinancialSummary, Trip, Course, Golfer, Club, ConciergeInquiry, Account ].each(&:delete_all)
 
 # --- Golfer / membership helpers ---
@@ -350,51 +354,116 @@ def build_beds_work_trip(club, name, course_names, registered, owner)
   trip
 end
 
-# The KPC-2026 exact-parity trip. Costs and expenses are forced to the real prod figures so the
-# committee settlement reproduces prod exactly; the itinerary is illustrative only.
-KPC_2026_COSTS = [ 125, 315, 315, 585, 585, 630, 630, 705, 750, 780, 900, 1020, 1020, 1020, 1020, 1020, 1020, 1020 ].freeze
+# The KPC XXVI centerpiece: a completed, fully-worked Virginia Beach trip reproducing the real
+# books to the dollar, with costs DERIVED from real selections (not forced). The star of the
+# public read-only demo tour.
+KPC_XXVI_START = Date.new(2026, 4, 18).freeze
+KPC_XXVI_COURSES = [
+  "Virginia Beach National Golf Club", "Heron Ridge Golf Club", "Honey Bee Golf Club",
+  "Stumpy Lake Golf Course", "Red Wing Lake Golf Course"
+].freeze
+KPC_XXVI_TEE_TIMES = %w[07:40 08:00 07:50 08:10 07:30 08:20].freeze
 
-def build_parity_trip(club, owner, treasurer, creditor, other_admin, soldiers)
-  # starts_on in the past so the trip is already over (ended?): the finances page shows the
-  # "Finalize expenses" button, and clicking it reveals the KPC-2026 parity settlement.
-  trip = club.trips.create!(name: "Virginia Beach 2026", starts_on: Date.current - 2.months)
-  nights, rounds = add_itinerary(trip, trip.starts_on, [ "Virginia Beach National", "Bay Creek Resort" ], 150, 140)
+# The 18 real signups, each as [attended night day-indexes (0..6 => 4/18..4/24),
+# round day-indexes played (0..5 => 4/19..4/24), cost adjustment]. Rounds 0,1 are a-la-carte
+# openers ($0 on the bill); rounds 2..5 cost $75; rounds 3,4,5 are the tournament. Every cost
+# derives from the selection, so revenue sums to exactly $13,460.
+KPC_XXVI_SELECTIONS = [
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # whole trip, all rounds -> $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 0, 1, 2, 3, 4, 5, 6 ], [ 0, 1, 2, 3, 4, 5 ], 0 ], # $1,020
+  [ [ 3, 4, 5, 6 ],          [ 2, 3, 4, 5 ],       0 ], # 4 nights, 4 paid rounds -> $780
+  [ [ 3, 4, 5, 6 ],          [ 2, 3, 4 ],          0 ], # 4 nights, 3 paid rounds -> $705
+  [ [ 0 ],                   [],                   5 ], # 1 night, no rounds, +$5 -> $125
+  [ [ 1, 2, 3, 4 ],          [ 0, 1, 2, 3 ],       0 ], # 4 nights, 2 openers + 2 paid -> $630
+  [ [ 1, 2, 3, 4 ],          [ 0, 1, 2, 3 ],       0 ], # 4 nights, 2 openers + 2 paid -> $630
+  [ [ 2, 3, 4 ],             [ 2, 3, 4 ],          0 ], # 3 nights, 3 paid rounds -> $585
+  [ [ 2, 3, 4 ],             [ 2, 3, 4 ],          0 ], # 3 nights, 3 paid rounds -> $585
+  [ [ 2, 3 ],                [ 2 ],                0 ], # 2 nights, 1 paid round -> $315
+  [ [ 2, 3 ],                [ 2 ],                0 ], # 2 nights, 1 paid round -> $315
+  [ [ 1, 2, 3, 4, 5 ],       [ 2, 3, 4, 5 ],       0 ], # 5 nights, 4 paid rounds -> $900
+  [ [ 1, 2, 3, 4, 5 ],       [ 0, 1, 2, 3 ],       0 ]  # 5 nights, 2 openers + 2 paid -> $750
+].freeze
 
-  [ owner, treasurer, creditor, other_admin ].each { |g| register(trip, g, nights, rounds) }
+# Two houses (main + overflow), 22 bed spots total, ranked 1..12 across the trip. Sized so the
+# peak night (21 in the house) fits with a spot to spare.
+def build_xxvi_houses(trip)
+  main = trip.houses.create!(name: "Sandbridge Oceanfront House", address: "2 Sandfiddler Road, Virginia Beach, VA", url: "https://www.airbnb.com")
+  main.bedrooms.create!(name: "Primary Suite").beds.create!(description: "King, private bath", capacity: 1, rank: 1)
+  6.times { |i| main.bedrooms.create!(name: "Main Bedroom #{i + 2}").beds.create!(description: "Two queens", capacity: 2, rank: i + 2) }
 
-  soldiers.first(18).each_with_index do |golfer, idx|
-    golfer_trip = GolferTrip.create!(golfer: golfer, trip: trip, is_full_trip: true)
-    nights.each { |night| golfer.golfer_nights.create!(night: night) }
-    rounds.each { |round| golfer.golfer_rounds.create!(round: round) }
-    cost = KPC_2026_COSTS[idx]
-    golfer_trip.update!(cost: cost, balance: cost) # forced to prod; itinerary math is not used here
-    # The trip already happened, so most golfers are paid up; two stragglers still owe. Payments
-    # do not affect the parity settlement (that keys off cost, not collected revenue).
-    paid = idx < 16 ? cost : cost / 3
-    golfer_trip.payments.create!(amount: paid, created_at: (trip.starts_on + 5).to_time) if paid.positive?
-    golfer_trip.recompute_balance!
+  over = trip.houses.create!(name: "The Overflow Cottage", address: "6 Sandpiper Road, Virginia Beach, VA", url: "https://www.airbnb.com")
+  over.bedrooms.create!(name: "Cottage Primary").beds.create!(description: "King", capacity: 1, rank: 8)
+  4.times { |i| over.bedrooms.create!(name: "Cottage Bedroom #{i + 2}").beds.create!(description: "Two queens", capacity: 2, rank: i + 9) }
+end
+
+def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
+  start = KPC_XXVI_START
+  trip = club.trips.create!(name: "KPC XXVI", starts_on: start, planning_format: "kpc",
+                            first_night_free: true, deposit_due_date: start - 21)
+
+  courses = KPC_XXVI_COURSES.map { |name| club.courses.find_or_create_by!(name: name) { |c| c.region = "Virginia Beach" } }
+  nights = (0..6).map { |i| trip.nights.create!(stay_on: start + i, cost: 120) }
+  rounds = (0..5).map do |i|
+    trip.rounds.create!(plays_on: start + 1 + i, course: courses[i % courses.size],
+                        cost: (i < 2 ? 0 : 75), a_la_carte: i < 2, is_tournament_round: i >= 3,
+                        tee_time: KPC_XXVI_TEE_TIMES[i])
+  end
+
+  committee = [ owner, treasurer, admin2, admin3 ]
+  committee.each { |g| register(trip, g, nights, rounds) } # ride free, reserved all week
+
+  registered = soldiers.first(18)
+  registered.each_with_index do |golfer, idx|
+    night_ix, round_ix, adj = KPC_XXVI_SELECTIONS[idx]
+    gt = GolferTrip.create!(golfer: golfer, trip: trip, is_full_trip: night_ix.size == nights.size)
+    night_ix.each { |i| golfer.golfer_nights.create!(night: nights[i]) }
+    round_ix.each { |i| golfer.golfer_rounds.create!(round: rounds[i]) }
+    gt.reprice! # derive cost from the selection
+    gt.adjust_cost(adjustment: adj, note: "Late single-night add") unless adj.zero?
+
+    # A finished trip: most paid in full, with deposit timing varied so the bed-priority tiers
+    # (met on time / met late / not met) all populate. A couple still owe.
+    deposit = gt.deposit_amount
+    due = trip.deposit_due_date
+    dep_at = (idx.even? ? due - rand(2..10) : due + rand(2..8)).to_time
+    if idx < 15
+      gt.payments.create!(amount: deposit, created_at: dep_at) if deposit.positive?
+      gt.payments.create!(amount: gt.cost - deposit, created_at: (start - rand(2..7)).to_time) if gt.cost > deposit
+    elsif idx < 17
+      gt.payments.create!(amount: deposit, created_at: dep_at) if deposit.positive? # deposit met, balance still owed
+    else
+      gt.payments.create!(amount: (deposit / 2).ceil(2), created_at: dep_at) if deposit.positive? # below deposit (tier 3)
+    end
+    gt.recompute_balance!
   end
 
   expenses = [
-    [ owner,       "Tournament tech and scoring app", 60 ],
-    [ treasurer,   "Event insurance",                630 ],
-    [ treasurer,   "Welcome bags and shirts",       1320 ],
-    [ treasurer,   "House rental",                  8303 ],
-    [ treasurer,   "Thursday dinner",               1027 ],
-    [ treasurer,   "Wednesday dinner",               723 ],
-    [ treasurer,   "Tuesday dinner",                 728 ],
-    [ treasurer,   "Friday closing dinner",          928 ],
-    [ treasurer,   "Range balls and practice",       200 ],
-    [ creditor,    "Carts and greens fees overage", 1329 ],
-    [ other_admin, "Bar tab",                        325 ]
+    [ owner,     "Tournament scoring and tech",     60 ],
+    [ admin2,    "Opening-night bar tab",          325 ],
+    [ admin3,    "Range balls and practice",       200 ],
+    [ treasurer, "House rental (7 nights)",       8303 ],
+    [ treasurer, "Tuesday dinner",                1027 ],
+    [ treasurer, "Wednesday dinner",               723 ],
+    [ treasurer, "Thursday dinner",                728 ],
+    [ treasurer, "Friday closing dinner",          928 ],
+    [ treasurer, "Welcome bags and shirts",       1320 ],
+    [ treasurer, "Carts and greens-fee overage",  1329 ],
+    [ treasurer, "Caddies and forecaddies",        630 ]
   ]
   expenses.each { |payer, description, amount| trip.expenses.create!(golfer: payer, description: description, amount: amount) }
 
-  # Reflects the end state after the Part 5 finalize -> complete walkthrough: the books are
-  # finalized and the trip is marked complete, so it lives on the Previous Trips page.
+  build_xxvi_houses(trip)
+  assign_beds(trip)
+  run_tournament(trip, committee + registered, rounds)
+
   trip.settle!
   trip.complete!
-  puts "  completed: #{trip.name} (KPC-2026 parity, finalized + complete: revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses})"
+  puts "  completed: KPC XXVI (derived revenue $#{trip.total_projected_revenue}, expenses $#{trip.total_expenses}, man-nights #{trip.total_man_nights})"
   trip
 end
 
@@ -415,7 +484,7 @@ paulie      = make_golfer(north, "Peter Gualtieri", "Paulie Walnuts", "paulie", 
 silvio      = make_golfer(north, "Silvio Dante", "Silvio", "silvio", "dimeo.test", :admin)
 christopher = make_golfer(north, "Christopher Moltisanti", "Christopher", "christopher", "dimeo.test", :admin)
 
-north.update!(treasurer: paulie, treasurer_venmo: "@paulie-walnuts", treasurer_paypal: "paypal.me/paulie")
+north.update!(treasurer: silvio, treasurer_venmo: "@silvio-dante", treasurer_paypal: "paypal.me/silviodante")
 connect_stripe(north)
 
 NORTH_SOLDIERS = [
@@ -466,9 +535,9 @@ purchase_unlock(showcase, :tournament, by: silvio)                 # purchased (
 lake = build_beds_work_trip(north, "Lake George 2027", [ "Lake George National", "Sagamore Golf" ], soldiers.first(8), tony)
 BedAlertOptOut.create!(golfer: soldiers[8], trip: lake) # an unregistered soldier who opted out of bed-availability mail
 
-# KPC-2026 exact-parity trip (its own clean trip, no card fee), finalized + completed per Part 5.
-va_beach = build_parity_trip(north, tony, paulie, silvio, christopher, soldiers)
-comp_unlocks(va_beach, %w[history], tony) # so the parity settlement shows on Previous Trips under monetization
+# KPC XXVI centerpiece (the demo tour's star): completed + settled, every feature populated.
+xxvi = build_kpc_xxvi(north, tony, silvio, paulie, christopher, soldiers)
+comp_unlocks(xxvi, %w[beds tournament history email_automation], tony) # all features show under monetization
 
 build_draft_trip(north, "Bandon Dunes 2028")
 
