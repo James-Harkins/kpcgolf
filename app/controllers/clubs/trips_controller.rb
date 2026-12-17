@@ -94,8 +94,9 @@ module Clubs
     end
 
     def trip_params
-      permitted = params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :first_night_free,
-                                               :treasurer_id, :planning_format, :even_split_basis, :budget)
+      permitted = params.require(:trip).permit(:name, :starts_on, :deposit_due_date, :balance_due_date,
+                                               :first_night_free, :treasurer_id, :planning_format,
+                                               :even_split_basis, :budget)
       # Blank enum values would raise on assignment; normalize the "pick one" placeholders to nil.
       permitted[:planning_format] = permitted[:planning_format].presence
       permitted[:even_split_basis] = permitted[:even_split_basis].presence

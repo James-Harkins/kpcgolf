@@ -108,6 +108,12 @@
     <p class="mt-1 text-xs text-stone-500">Set this to turn on the 50% deposit policy and bed-priority tiers.</p>
   </div>
 
+  <div>
+    <%= f.label :balance_due_date, "Final payment due date (optional)", class: "label" %>
+    <%= f.date_field :balance_due_date, class: "input" %>
+    <p class="mt-1 text-xs text-stone-500">The date every golfer's full balance must be in by. Setting it turns on reminder emails to anyone who still owes.</p>
+  </div>
+
   <div class="flex items-center gap-3 pt-2">
     <%= f.submit(trip.persisted? ? "Save trip" : "Create trip", class: "btn-primary") %>
     <%= link_to "Cancel", (trip.persisted? ? club_trip_path(current_club, trip) : club_dashboard_path(current_club)), class: "btn-outline" %>

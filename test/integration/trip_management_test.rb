@@ -129,6 +129,14 @@ class TripManagementTest < ActionDispatch::IntegrationTest
     assert_equal 12_000, trip.budget
   end
 
+  test "a trip stores a final payment due date" do
+    login(@owner_a)
+    post club_trips_path(@club_a), params: { trip: {
+      name: "Due Date Trip", planning_format: "kpc", balance_due_date: "2027-03-17"
+    } }
+    assert_equal Date.new(2027, 3, 17), @club_a.trips.last.balance_due_date
+  end
+
   test "a non-even_split trip drops any stray basis and budget" do
     login(@owner_a)
     post club_trips_path(@club_a), params: { trip: {

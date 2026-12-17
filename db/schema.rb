@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_12_195900) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_000000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -332,6 +332,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_12_195900) do
     t.string "planning_format"
     t.string "even_split_basis"
     t.decimal "budget", precision: 10, scale: 2
+    t.date "balance_due_date"
     t.index ["captain_a_id"], name: "index_trips_on_captain_a_id"
     t.index ["captain_b_id"], name: "index_trips_on_captain_b_id"
     t.index ["club_id", "active"], name: "index_trips_on_club_id_and_active"
