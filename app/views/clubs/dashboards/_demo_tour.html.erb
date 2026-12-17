@@ -1,0 +1,63 @@
+<%# The public demo's guided tour overlay (rendered only in a demo session). Points the visitor
+    at each KPC feature on the completed KPC XXVI sample trip. Purely client-side; writes nothing.
+    Deep-link buttons just navigate to the (read-only) feature pages. %>
+<% trip = current_club.trips.select(&:completed?).max_by { |t| t.starts_on || Date.new(0) } || current_club.trips.first %>
+<% star = current_club.golfers.where(role: :default).order(:id).first %>
+<% steps = [
+     { title: "Welcome to the KPC demo",
+       body: "You're signed in as Tony, who runs the North Jersey crew. This is their real, finished #{trip&.name} trip to Virginia Beach: 22 guys, 7 nights, 6 rounds. Everything here is live sample data and read-only, so click around freely." },
+     { title: "The money, settled",
+       body: "KPC tracks every golfer's cost, deposit, and balance, then squares the committee up at the end. The full committee settlement lives on the Previous Trips page.",
+       label: "See the settlement →", path: club_previous_trips_path(current_club) },
+     { title: "Beds by priority",
+       body: "Beds are earned. The golfers who stay the most nights and pay their deposit earliest get first pick, and KPC ranks everyone automatically.",
+       label: ("See bed assignments →" if trip), path: (club_trip_bed_assignments_path(current_club, trip) if trip) },
+     { title: "The tournament",
+       body: "KPC splits the crew into balanced teams by handicap, runs the pairings, tracks the scores, and keeps the standings.",
+       label: ("See the scoreboard →" if trip), path: (club_trip_scoreboard_path(current_club, trip) if trip) },
+     { title: "Career pages",
+       body: "Every golfer has a career page: trips played, scores, tournament record, and bed history, across every year.",
+       label: ("See a career page →" if star), path: (career_club_member_path(current_club, star) if star) },
+     { title: "Trip photos",
+       body: "The crew uploads photos from the trip. They live on each trip's gallery and on the players' career pages.",
+       label: ("See the photos →" if trip), path: (club_trip_photos_path(current_club, trip) if trip) },
+     { title: "Make it yours",
+       body: "That's KPC. Spin up your own club in a minute, invite your crew, and run your trip the same way, for real.",
+       label: "Start your own club →", path: start_path }
+   ] %>
+
+<div data-controller="demo-tour" data-demo-tour-auto-value="<%= params[:demo_tour].present? %>">
+  <div data-demo-tour-target="modal" data-action="click->demo-tour#backdrop"
+       class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+    <div class="card relative w-full max-w-md">
+      <div class="flex items-center justify-between">
+        <p class="text-xs font-semibold uppercase tracking-wide text-emerald-700">
+          KPC demo tour · <span data-demo-tour-target="counter">1 of <%= steps.size %></span>
+        </p>
+        <button type="button" data-action="demo-tour#close" aria-label="Close"
+                class="cursor-pointer text-xl leading-none text-stone-400 hover:text-stone-600">&times;</button>
+      </div>
+
+      <% steps.each do |step| %>
+        <div data-demo-tour-target="slide" class="hidden pt-3">
+          <h3 class="text-lg font-black tracking-tight"><%= step[:title] %></h3>
+          <p class="mt-2 text-sm text-stone-600"><%= step[:body] %></p>
+          <% if step[:label] && step[:path] %>
+            <%= link_to step[:label], step[:path],
+                  class: "mt-4 inline-block rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800" %>
+          <% end %>
+        </div>
+      <% end %>
+
+      <div class="mt-5 flex items-center justify-between">
+        <button type="button" data-demo-tour-target="back" data-action="demo-tour#back"
+                class="invisible text-sm font-semibold text-stone-500 hover:text-stone-700">← Back</button>
+        <div class="flex gap-1.5">
+          <% steps.size.times do %><span data-demo-tour-target="dot" class="h-2 w-2 rounded-full bg-stone-300"></span><% end %>
+        </div>
+        <button type="button" data-demo-tour-target="next" data-action="demo-tour#next"
+                class="rounded-lg bg-emerald-700 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-800">Next →</button>
+      </div>
+    </div>
+  </div>
+</div>

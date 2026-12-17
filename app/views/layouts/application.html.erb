@@ -56,6 +56,19 @@
       </div>
     </header>
 
+    <% if demo_mode? %>
+      <div class="bg-emerald-700 text-white">
+        <div class="mx-auto flex max-w-5xl flex-wrap items-center justify-between gap-2 px-5 py-2 text-sm">
+          <span class="font-semibold">👋 You're exploring a live KPC demo. It's real sample data and read-only, so click around freely, nothing you touch will change it.</span>
+          <span class="flex items-center gap-3">
+            <%= link_to "Take the tour", demo_path, class: "underline decoration-white/50 hover:decoration-white" %>
+            <%= link_to "Start your own club", start_path, class: "rounded-md bg-white px-3 py-1 font-semibold text-emerald-800 hover:bg-emerald-50" %>
+            <%= button_to "Exit demo", logout_path, method: :delete, class: "px-1 py-1 text-white/90 underline hover:text-white" %>
+          </span>
+        </div>
+      </div>
+    <% end %>
+
     <% if notice || alert %>
       <div class="mx-auto max-w-5xl px-5 pt-4">
         <% if notice %>

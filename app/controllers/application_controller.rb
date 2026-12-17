@@ -5,7 +5,10 @@ class ApplicationController < ActionController::Base
   # Absorb the retired kitchenpassclassic.com domain: 301 any request on it to kpc.golf.
   prepend_before_action :redirect_legacy_host
 
-  helper_method :current_account, :logged_in?, :platform_admin?, :authenticated_home_path
+  # Public read-only demo: block every write from a demo session (see DemoController).
+  before_action :block_demo_writes
+
+  helper_method :current_account, :logged_in?, :platform_admin?, :authenticated_home_path, :demo_mode?
 
   private
 
@@ -26,9 +29,29 @@ class ApplicationController < ActionController::Base
   end
 
   # Whether the signed-in account is on the platform-operator allowlist. Drives the
-  # /platform gate and the header link that reveals the dashboard only to James.
+  # /platform gate and the header link that reveals the dashboard only to James. A read-only
+  # demo session never counts, so a public visitor can't reach the cross-tenant operator views
+  # even when the demo owner happens to be on the allowlist (e.g. tony@dimeo.test in dev).
   def platform_admin?
+    return false if demo_mode?
+
     current_account&.platform_admin? || false
+  end
+
+  # True while the visitor is in the public read-only demo (set by DemoController).
+  def demo_mode?
+    session[:demo].present?
+  end
+
+  # In a demo session, allow only safe requests (and signing out); bounce any write with a
+  # friendly nudge instead of mutating the shared sample data.
+  def block_demo_writes
+    return unless demo_mode?
+    return if request.get? || request.head?
+    return if controller_name == "sessions" # let the visitor sign out / back in
+
+    redirect_back fallback_location: root_path, status: :see_other,
+                  alert: "You're in a live read-only demo, so changes are turned off. Start your own club to make it real."
   end
 
   def require_account

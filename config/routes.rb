@@ -22,6 +22,9 @@ Rails.application.routes.draw do
     get "/export/accounts", to: "exports#accounts", as: :accounts_export
   end
 
+  # Public read-only demo: sign in as the demo club's owner and tour a live, populated club.
+  get  "/demo",   to: "demo#show",     as: :demo
+
   # Start your club (the funnel) + auth
   get  "/start",  to: "clubs#new",     as: :start
   get  "/clubs",  to: "clubs#index",   as: :clubs

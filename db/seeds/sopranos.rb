@@ -401,6 +401,25 @@ def build_xxvi_houses(trip)
   4.times { |i| over.bedrooms.create!(name: "Cottage Bedroom #{i + 2}").beds.create!(description: "Two queens", capacity: 2, rank: i + 9) }
 end
 
+# A few real course photos (from public/) for the trip gallery and career pages, by different
+# golfers so the "uploaded by" attribution varies. Dev-only; attaches via Active Storage disk.
+def seed_trip_photos(trip, committee, registered)
+  specs = [
+    [ registered[0], "course_1.jpg", "Sunrise on the first tee" ],
+    [ registered[4], "course_2.jpg", "Back nine at Red Wing Lake" ],
+    [ committee[0],  "course_3.jpg", "The whole crew at Honey Bee" ],
+    [ registered[1], "course_4.jpg", "Closing day, Virginia Beach National" ]
+  ]
+  specs.each do |golfer, file, caption|
+    path = Rails.root.join("public", file)
+    next unless golfer && File.exist?(path)
+
+    photo = trip.trip_photos.new(golfer: golfer, caption: caption)
+    photo.image.attach(io: File.open(path), filename: file, content_type: "image/jpeg")
+    photo.save!
+  end
+end
+
 def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
   start = KPC_XXVI_START
   trip = club.trips.create!(name: "KPC XXVI", starts_on: start, planning_format: "kpc",
@@ -460,6 +479,7 @@ def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
   build_xxvi_houses(trip)
   assign_beds(trip)
   run_tournament(trip, committee + registered, rounds)
+  seed_trip_photos(trip, committee, registered)
 
   trip.settle!
   trip.complete!
