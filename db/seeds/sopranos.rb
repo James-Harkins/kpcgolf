@@ -1,10 +1,11 @@
-# Comprehensive Sopranos demo + test seed. Deterministic (srand), re-runnable, dev-only.
+# Comprehensive Sopranos demo + test seed. Deterministic (srand), re-runnable. Dev does a full
+# hard reset; PROD is safe (scoped teardown removes only demo data, see SCOPED_WIPE below).
 # Run: RBENV_VERSION=3.4.10 rbenv exec ruby bin/rails runner db/seeds/sopranos.rb
 #
 # ============================================================================
-# LOGIN ACCOUNTS (shared password for every account: "longenoughpass1")
+# LOGIN ACCOUNTS (dev password for every account: "longenoughpass1"; PROD uses a random one)
 # ----------------------------------------------------------------------------
-#   North Jersey (DiMeo)  boss/owner ... tony@dimeo.test        (also PLATFORM admin -> /platform)
+#   North Jersey (DiMeo)  boss/owner ... tony@dimeo.test        (PLATFORM admin -> /platform in DEV only)
 #     admins ............. silvio@dimeo.test (treasurer), paulie@dimeo.test, christopher@dimeo.test
 #     18 soldiers ........ bobby@, ralph@, furio@ ... (role default) @dimeo.test
 #   New York (Lupertazzi) boss/owner ... carmine@lupertazzi.test
@@ -60,18 +61,77 @@
 #     Silvio (treasurer)  is owed $999.75 (sole creditor; fronted the house + dinners)
 # ============================================================================
 
-abort("Refusing to run the Sopranos seed in production.") if Rails.env.production?
-
 srand(1821)
-PASSWORD = "longenoughpass1".freeze
 
-puts "Wiping existing data..."
-# delete_all (not destroy_all) skips model callbacks, including Golfer's last-owner guard,
-# which otherwise aborts the cascade when a club's sole owner is removed and leaves the boss
-# accounts behind. Child to parent so every foreign key stays satisfied. Dev-only hard reset.
-[ Payment, GolferNight, GolferRound, TournamentAssignment, TournamentMatchupResult, Expense,
-  BedAlertOptOut, TripUnlock, ClubUnlock, TripPhoto, GolferTrip, Bed, Bedroom, House, Night, Round,
-  TripFinancialSummary, Trip, Course, Golfer, Club, ConciergeInquiry, Account ].each(&:delete_all)
+# PRODUCTION-SAFE. The demo is entirely reserved-domain (.test) data, which is invisible to the
+# platform operator views and undeliverable by mail (see ReservedDomain), so it is safe to seed in
+# prod. The ONLY prod risk is the teardown, so in prod (or a forced scoped rehearsal) we remove
+# ONLY demo data and never touch a real club or account. Set DEMO_RESEED_SCOPED=1 to exercise the
+# scoped path against a copy of prod in a non-prod env.
+SCOPED_WIPE = Rails.env.production? || ENV["DEMO_RESEED_SCOPED"] == "1"
+
+# In prod the demo accounts get an unguessable password: /demo auto-signs-in the owner without
+# one, and these emails + this file are public, so a fixed password would let anyone log into the
+# demo clubs and vandalize them. Dev keeps the known password for signing in as any character.
+PASSWORD = (Rails.env.production? ? SecureRandom.base58(24) : "longenoughpass1").freeze
+
+# delete_all (not destroy_all) skips model callbacks, notably Golfer's last-owner guard, which
+# otherwise :aborts a cascading destroy of a club's sole owner. Child to parent so every foreign
+# key stays satisfied.
+def wipe_everything!
+  [ Payment, GolferNight, GolferRound, TournamentAssignment, TournamentMatchupResult, Expense,
+    BedAlertOptOut, TripUnlock, ClubUnlock, TripPhoto, GolferTrip, Bed, Bedroom, House, Night, Round,
+    TripFinancialSummary, Trip, Course, Golfer, Club, ConciergeInquiry, Account ].each(&:delete_all)
+end
+
+# Remove ONLY demo data: clubs whose OWNER is on a reserved .test-style domain (positively
+# selected, so an edge-case ownerless real club is never swept up), the golfers/trips under them,
+# reserved-domain accounts, and reserved-domain concierge leads. Real clubs and accounts are
+# untouched. Photos are destroyed (not delete_all'd) first so their blobs leave the storage volume.
+def wipe_demo_only!
+  demo_club_ids    = Golfer.owner.joins(:account).merge(Account.test_data).distinct.pluck(:club_id)
+  demo_acct_ids    = Account.test_data.pluck(:id)
+  demo_golfer_ids  = Golfer.where(club_id: demo_club_ids).or(Golfer.where(account_id: demo_acct_ids)).pluck(:id)
+  demo_trip_ids    = Trip.where(club_id: demo_club_ids).pluck(:id)
+  demo_gt_ids      = GolferTrip.where(trip_id: demo_trip_ids).pluck(:id)
+  demo_round_ids   = Round.where(trip_id: demo_trip_ids).pluck(:id)
+  demo_night_ids   = Night.where(trip_id: demo_trip_ids).pluck(:id)
+  demo_house_ids   = House.where(trip_id: demo_trip_ids).pluck(:id)
+  demo_bedroom_ids = Bedroom.where(house_id: demo_house_ids).pluck(:id)
+  demo_bed_ids     = Bed.where(bedroom_id: demo_bedroom_ids).pluck(:id)
+
+  TripPhoto.where(trip_id: demo_trip_ids).find_each(&:destroy) # purge Active Storage blobs/files
+  Payment.where(golfer_trip_id: demo_gt_ids).delete_all
+  GolferNight.where(golfer_id: demo_golfer_ids).delete_all
+  GolferRound.where(golfer_id: demo_golfer_ids).delete_all
+  TournamentAssignment.where(trip_id: demo_trip_ids).delete_all
+  TournamentMatchupResult.where(round_id: demo_round_ids).delete_all
+  Expense.where(trip_id: demo_trip_ids).delete_all
+  BedAlertOptOut.where(trip_id: demo_trip_ids).delete_all
+  TripUnlock.where(trip_id: demo_trip_ids).delete_all
+  ClubUnlock.where(club_id: demo_club_ids).delete_all
+  TripFinancialSummary.where(trip_id: demo_trip_ids).delete_all
+  GolferTrip.where(id: demo_gt_ids).delete_all
+  Bed.where(id: demo_bed_ids).delete_all
+  Bedroom.where(id: demo_bedroom_ids).delete_all
+  House.where(id: demo_house_ids).delete_all
+  Night.where(id: demo_night_ids).delete_all
+  Round.where(id: demo_round_ids).delete_all
+  Trip.where(id: demo_trip_ids).delete_all
+  Course.where(club_id: demo_club_ids).delete_all
+  Golfer.where(id: demo_golfer_ids).delete_all
+  Club.where(id: demo_club_ids).delete_all
+  ConciergeInquiry.where("email ~* ?", ReservedDomain::SQL_PATTERN).delete_all
+  Account.where(id: demo_acct_ids).delete_all
+end
+
+if SCOPED_WIPE
+  puts "Reseeding demo data only (real clubs and accounts untouched)..."
+  wipe_demo_only!
+else
+  puts "Wiping existing data..."
+  wipe_everything!
+end
 
 # --- Golfer / membership helpers ---
 
