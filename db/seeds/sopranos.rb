@@ -491,9 +491,9 @@ def attach_trip_photo(trip, golfer, file, caption)
 end
 
 def seed_trip_photos(trip, committee, registered)
-  attach_trip_photo(trip, registered[0], "tony big hitter.webp",                   "Big Tony lets one fly off the first tee")
-  attach_trip_photo(trip, registered[2], "tony and furio bump into a friend.webp", "Tony and Furio run into an old friend at the turn")
-  attach_trip_photo(trip, committee[1],  "tony sil mikey junior.webp",             "The crew out at Honey Bee")
+  attach_trip_photo(trip, registered[0], "tony big hitter.webp",                   "T murders one off the first tee")
+  attach_trip_photo(trip, registered[2], "tony and furio bump into a friend.webp", "Tony and I run into an old friend at the turn")
+  attach_trip_photo(trip, committee[1],  "tony sil mikey junior.webp",             "Uncle Jun's in the muff")
 end
 
 def build_kpc_xxvi(club, owner, treasurer, admin2, admin3, soldiers)
