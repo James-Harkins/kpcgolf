@@ -5,6 +5,14 @@ if [ -z "${LD_PRELOAD+x}" ] && [ -f /usr/lib/*/libjemalloc.so.2 ]; then
   export LD_PRELOAD="$(echo /usr/lib/*/libjemalloc.so.2)"
 fi
 
+# Ensure the Active Storage directory exists and is owned by the app user. The server
+# runs as a non-root user; if this directory is first created by a root process (e.g. a
+# seed run over `fly ssh`), the app cannot write image variants into it and photo
+# thumbnails 404. Creating it here on boot (before any such write) keeps it app-owned.
+if [ -n "${ACTIVE_STORAGE_PATH:-}" ]; then
+  mkdir -p "${ACTIVE_STORAGE_PATH}"
+fi
+
 # If running the rails server then create or migrate existing database
 if [ "${1}" == "./bin/rails" ] && [ "${2}" == "server" ]; then
   ./bin/rails db:prepare
