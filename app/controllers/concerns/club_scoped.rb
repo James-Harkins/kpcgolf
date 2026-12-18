@@ -24,9 +24,16 @@ module ClubScoped
   end
 
   def current_golfer
-    return nil unless current_account && @current_club
+    return nil unless @current_club
 
-    @current_golfer ||= current_account.golfers.find_by(club: @current_club)
+    # A public demo visitor has no account; let them browse the demo club as its owner so
+    # role-gated pages (finances, bed assignments, the tournament) render read-only. Every
+    # write is still bounced by ApplicationController#block_demo_writes.
+    if demo_mode? && @current_club.slug == demo_club_slug
+      @current_golfer ||= @current_club.owner
+    elsif current_account
+      @current_golfer ||= current_account.golfers.find_by(club: @current_club)
+    end
   end
 
   # A logged-in account with no membership in this club gets a 404; we don't

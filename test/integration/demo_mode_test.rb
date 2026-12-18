@@ -1,7 +1,9 @@
 require "test_helper"
 
-# The public read-only demo: /demo signs the visitor in as the demo club's owner and flags the
-# session read-only, so every write is blocked and the cross-tenant platform surface stays hidden.
+# The public read-only demo: /demo flags a read-only session WITHOUT signing anyone in, so the
+# visitor browses the demo club anonymously (resolved as its owner for role-gated pages). Every
+# write is blocked, the cross-tenant platform surface stays hidden, and the flag drops the moment
+# the visitor leaves the demo club.
 class DemoModeTest < ActionDispatch::IntegrationTest
   setup do
     @pw = "longenoughpass1"
@@ -20,12 +22,28 @@ class DemoModeTest < ActionDispatch::IntegrationTest
     ENV["DEMO_CLUB_SLUG"] = @prev_demo_slug
   end
 
-  test "GET /demo signs in as the owner and starts a read-only session" do
+  test "GET /demo starts a read-only session without signing anyone in" do
     get demo_path
     assert_redirected_to club_dashboard_path(@club, demo_tour: 1)
     follow_redirect!
     assert_response :success
-    assert_match(/read-only/i, response.body) # the persistent demo banner
+    assert_match(/read-only/i, response.body)        # the persistent demo banner
+    assert_match(/Start your club/i, response.body)   # the logged-out conversion CTA
+    assert_no_match(/Sign out/i, response.body)       # nobody is signed in
+    assert_no_match(@owner.account.email, response.body) # not impersonating the owner
+  end
+
+  test "a role-gated admin page is readable in the demo (resolved as the owner)" do
+    get demo_path
+    get club_finances_path(@club)
+    assert_response :success
+  end
+
+  test "the demo flag drops once the visitor leaves the demo club" do
+    get demo_path
+    get root_path
+    assert_response :success
+    assert_no_match(/read-only/i, response.body) # the demo banner does not follow them home
   end
 
   test "the demo falls back gracefully when the club is absent" do

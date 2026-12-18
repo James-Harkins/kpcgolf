@@ -5,7 +5,9 @@ class ApplicationController < ActionController::Base
   # Absorb the retired kitchenpassclassic.com domain: 301 any request on it to kpc.golf.
   prepend_before_action :redirect_legacy_host
 
-  # Public read-only demo: block every write from a demo session (see DemoController).
+  # Public read-only demo: the flag is sticky only while viewing the demo club; drop it the
+  # moment the visitor navigates elsewhere, then block every write from a demo session.
+  before_action :end_demo_if_outside_club
   before_action :block_demo_writes
 
   helper_method :current_account, :logged_in?, :platform_admin?, :authenticated_home_path, :demo_mode?
@@ -43,6 +45,23 @@ class ApplicationController < ActionController::Base
     session[:demo].present?
   end
 
+  # The slug of the club the public demo tours. Read from ENV (no DB hit) so the demo
+  # access checks can run before current_club is resolved.
+  def demo_club_slug
+    ENV.fetch("DEMO_CLUB_SLUG", "north-jersey")
+  end
+
+  # The demo is a tour of one club. Keep the flag only while the visitor is on that club's
+  # pages (or the /demo entry point); as soon as they land anywhere else, the marketing home,
+  # the signup flow, drop it so the demo banner and read-only mode don't follow them out.
+  def end_demo_if_outside_club
+    return unless demo_mode?
+    return if controller_name == "demo"
+    return if params[:club_slug] == demo_club_slug
+
+    session.delete(:demo)
+  end
+
   # In a demo session, allow only safe requests (and signing out); bounce any write with a
   # friendly nudge instead of mutating the shared sample data.
   def block_demo_writes
@@ -56,6 +75,8 @@ class ApplicationController < ActionController::Base
 
   def require_account
     return if logged_in?
+    # A public demo visitor has no account but may read the demo club's pages.
+    return if demo_mode? && params[:club_slug] == demo_club_slug
 
     redirect_to login_path, alert: "Please sign in to continue."
   end

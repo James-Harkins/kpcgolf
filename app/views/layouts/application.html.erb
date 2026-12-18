@@ -36,7 +36,11 @@
         <nav class="flex items-center gap-3 text-sm font-medium">
           <button type="button" data-controller="theme" data-action="theme#toggle"
                   class="rounded-md px-2 py-1.5 text-stone-600 hover:bg-stone-100" title="Toggle dark mode">🌙</button>
-          <% if logged_in? %>
+          <% if demo_mode? %>
+            <%= link_to "The KPC Model", kpc_model_path, class: "hidden rounded-md px-3 py-1.5 text-stone-600 hover:bg-stone-100 sm:inline" %>
+            <%= link_to "Start your club", start_path,
+                  class: "rounded-md bg-emerald-700 px-3 py-1.5 font-semibold text-white hover:bg-emerald-800" %>
+          <% elsif logged_in? %>
             <% if platform_admin? %>
               <%= link_to "Platform", platform_root_path, class: "rounded-md px-3 py-1.5 font-semibold text-emerald-700 hover:bg-stone-100" %>
             <% end %>
@@ -62,7 +66,6 @@
           <span class="font-semibold">👋 You're exploring a live KPC demo. It's real sample data and read-only, so click around freely, nothing you touch will change it.</span>
           <span class="flex items-center gap-3">
             <%= link_to "Take the tour", demo_path, class: "underline decoration-white/50 hover:decoration-white" %>
-            <%= link_to "Start your own club", start_path, class: "rounded-md bg-white px-3 py-1 font-semibold text-emerald-800 hover:bg-emerald-50" %>
             <%= button_to "Exit demo", logout_path, method: :delete, class: "px-1 py-1 text-white/90 underline hover:text-white" %>
           </span>
         </div>
