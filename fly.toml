@@ -10,6 +10,9 @@ console_command = '/rails/bin/rails console'
   # survive deploys (the container disk is ephemeral). storage.yml reads this; defaults to
   # ./storage in dev. Inert until the kpc_storage volume exists and the app is redeployed.
   ACTIVE_STORAGE_PATH = '/data/storage'
+  # Run the Solid Queue supervisor inside Puma (see config/puma.rb) so background jobs are
+  # processed on this single machine without a separate worker process.
+  SOLID_QUEUE_IN_PUMA = 'true'
 
 [http_service]
   internal_port = 3000

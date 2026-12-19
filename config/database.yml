@@ -83,3 +83,6 @@ production:
   database: kpcgolf_production
   username: kpcgolf
   password: <%= ENV["KPCGOLF_DATABASE_PASSWORD"] %>
+  # Headroom beyond the web threads for the in-Puma Solid Queue supervisor, dispatcher and
+  # worker threads, which share this connection pool (single-database setup).
+  pool: <%= Integer(ENV.fetch("RAILS_MAX_THREADS", 3)) + 8 %>

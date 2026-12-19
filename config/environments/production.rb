@@ -70,9 +70,10 @@ Rails.application.configure do
   # Use a different cache store in production.
   # config.cache_store = :mem_cache_store
 
-  # Use a real queuing backend for Active Job (and separate queues per environment).
-  # config.active_job.queue_adapter = :resque
-  # config.active_job.queue_name_prefix = "kpcgolf_production"
+  # Durable background jobs via Solid Queue (tables live in the primary database). Replaces the
+  # in-process :async adapter, which lost queued/in-flight jobs on any restart or deploy. The
+  # supervisor runs inside Puma (see config/puma.rb, gated by SOLID_QUEUE_IN_PUMA).
+  config.active_job.queue_adapter = :solid_queue
 
   # Disable caching for Action Mailer templates even if Action Controller
   # caching is enabled.
