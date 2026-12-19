@@ -5,6 +5,8 @@ require "test_helper"
 # write is blocked, the cross-tenant platform surface stays hidden, and the flag drops the moment
 # the visitor leaves the demo club.
 class DemoModeTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   setup do
     @pw = "longenoughpass1"
     # A unique name (hence slug) so this test's demo club can't collide with a "North Jersey"
@@ -57,6 +59,17 @@ class DemoModeTest < ActionDispatch::IntegrationTest
     get demo_path
     assert_no_difference -> { @club.courses.count } do
       post club_courses_path(@club), params: { course: { name: "Sneaky Links", region: "VA" } }
+    end
+    assert_response :see_other
+    assert_redirected_to root_path
+  end
+
+  test "a demo visitor cannot send a broadcast" do
+    get demo_path
+    # The demo resolves current_golfer to the owner, so the broadcast form's own require_owner
+    # gate passes; block_demo_writes must still bounce the POST so no mail is ever enqueued.
+    assert_no_enqueued_jobs do
+      post club_announcements_path(@club), params: { subject: "Hi", body: "Everyone", recipients: "all" }
     end
     assert_response :see_other
     assert_redirected_to root_path
