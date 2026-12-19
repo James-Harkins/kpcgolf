@@ -11,7 +11,13 @@ class BulkMailJob < ApplicationJob
   def perform(mailer_method, golfer_ids, *args)
     Golfer.where(id: golfer_ids).find_each do |golfer|
       begin
-        GolferMailer.public_send(mailer_method, golfer, *args).deliver_now
+        message = GolferMailer.public_send(mailer_method, golfer, *args)
+        # Surface delivery rejections (e.g. a Resend error) to the rescue below so a failed
+        # send is logged instead of silently swallowed. Scoped to this message only, so
+        # transactional mail sent elsewhere keeps the app's global raise_delivery_errors setting.
+        message.raise_delivery_errors = true
+        message.deliver_now
+        Rails.logger.info("BulkMailJob #{mailer_method} delivered to golfer #{golfer.id} <#{golfer.email}>")
       rescue StandardError => e
         Rails.logger.error("BulkMailJob #{mailer_method} to golfer #{golfer.id} failed: #{e.class}: #{e.message}")
       end

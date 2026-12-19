@@ -10,7 +10,10 @@ class PlatformBroadcastJob < ApplicationJob
   def perform(account_ids, subject, body)
     Account.where(id: account_ids).find_each do |account|
       begin
-        PlatformMailer.broadcast(account, subject, body).deliver_now
+        message = PlatformMailer.broadcast(account, subject, body)
+        message.raise_delivery_errors = true
+        message.deliver_now
+        Rails.logger.info("PlatformBroadcastJob delivered to account #{account.id} <#{account.email}>")
       rescue StandardError => e
         Rails.logger.error("PlatformBroadcastJob to account #{account.id} failed: #{e.class}: #{e.message}")
       end
