@@ -75,10 +75,12 @@
     <% if notice || alert %>
       <div class="mx-auto max-w-5xl px-5 pt-4">
         <% if notice %>
-          <div class="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800"><%= notice %></div>
+          <div data-controller="flash" data-flash-delay-value="5000" data-action="click->flash#dismiss"
+               class="cursor-pointer rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800 transition-opacity duration-300"><%= notice %></div>
         <% end %>
         <% if alert %>
-          <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800"><%= alert %></div>
+          <div data-controller="flash" data-flash-delay-value="8000" data-action="click->flash#dismiss"
+               class="cursor-pointer rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 transition-opacity duration-300"><%= alert %></div>
         <% end %>
       </div>
     <% end %>
